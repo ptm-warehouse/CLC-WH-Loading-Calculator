@@ -2911,31 +2911,46 @@ function autoStackOnOverflow(){
   return null;
 }
 // v3.31 · Overflow -> fill the Pallet เศษ. A Stack = Y Model whose quantity is not a whole number of pairs ends with a LAST pallet that carries the rest on top of a full one
-// (NVF-0239ZS0A: 324 pcs = 2 pairs + 64 + 4 pcs -> a top pallet with ONE carton 39.9 cm high; AVH-0529ZS03: a top pallet of 10 cartons). That row cannot join a Mix Pallet (it is "doubled"),
-// so a nearly empty pallet took a floor position of its own. Such a row is cut into a full pallet and a remainder; the remainder goes through the same Mix grouping as every other
-// Pallet เศษ (same / similar carton size first, up to 130 cm) and fills the room that is still free there. Done one row at a time, smallest remainder first, and a cut is KEPT only when
-// the floor use (positions, then physical pallets) goes down; otherwise it is undone. Only runs while the floor is still over capacity, so a plan that fits is never touched.
+// (NVF-0239ZS09: 380 pcs = 2 pairs + 124 pcs = 64 + 60; AVH-0529ZS03: 60 = 48 + 12). That row is "doubled", so it could never join a Mix Pallet and the room left on its top pallet was lost.
+// Such a row is cut into a full pallet and a remainder; the remainder goes through the same Mix grouping as every other Pallet เศษ (same / similar carton size first, up to 130 cm).
+// v3.32 · the rows are tried in COMBINATIONS: one cut alone often changes nothing (ZS09's 60 pcs + 4 pcs of AVH-0259ZS02 fill one pallet, but the 36 pcs of NVF-0029 that were sharing the
+// Mix Pallet with those 4 pcs now stand alone) and only together with the next cut (AVH-0529ZS03's 12 pcs + the 36 pcs of NVF-0029 = one full pallet) the floor use goes down
+// (the 9 Dec Excel order: 21 -> 20 positions = the warehouse's own plan). Smallest set of cuts first; the best result is kept only when it is BETTER than before
+// (positions over capacity, positions used, pallets), otherwise everything is undone. Only runs while the floor is still over capacity. A time budget stops a very big plan early.
 function fillRemainderOnOverflow(){
   const moved=[];if(ltype()==='carton')return moved;
   const sp=$('stackPallet');if(!sp||!sp.checked)return moved;   // the measure is the floor use WITH the 2-high pairing
   const score=()=>{const st=planStacking();return [Math.max(0,st.floorUsed-st.cap),st.floorUsed,st.pls.reduce((t,pl)=>t+(pl.units?2:1),0)]};
   const better=(a,b)=>a[0]!==b[0]?a[0]<b[0]:a[1]!==b[1]?a[1]<b[1]:a[2]<b[2];
-  let guard=0;
-  while(score()[0]>0&&guard++<12){
-    const rows=allocations.filter(a=>a.isRemainder&&!isManualRow(a)&&!a.mixLock&&isDoubled(a)).sort((x,y)=>(n(x.qtyPallet)-qpOf(x))-(n(y.qtyPallet)-qpOf(y)));
-    let progressed=false;
-    for(const a of rows){
-      const p=partFor(a.packingModel)||partFor(a.shipmentModel),m=models.find(x=>x.model===a.shipmentModel),qp=qpOf(a),tot=n(a.qtyPallet);
-      if(!p||!m||!(qp>0)||!(tot>qp+1e-9))continue;
-      const base=score(),snap=JSON.stringify(allocations),i=allocations.indexOf(a);
-      const full=makeAlloc(m,p,1,tot,qp,'Y','N',1),rest=makeAlloc(m,p,2,tot-qp,tot-qp,'Y','N',2);
-      full.isRemainder=false;rest.isRemainder=true;
-      allocations.splice(i,1,full,rest);regroupAutoMix();recalcDerived();
-      if(better(score(),base)){moved.push({model:a.shipmentModel,qty:tot-qp});progressed=true;break}
-      allocations=JSON.parse(snap);
-    }
-    if(!progressed)break;
+  const base=score();if(!(base[0]>0))return moved;
+  const snap0=JSON.stringify(allocations),t0=Date.now(),BUDGET=1500;
+  const isCand=a=>a.isRemainder&&!isManualRow(a)&&!a.mixLock&&isDoubled(a)&&qpOf(a)>0&&n(a.qtyPallet)>qpOf(a)+1e-9;
+  const keyOf=a=>a.shipmentModel+'\u0001'+a.packingModel;
+  const keys=allocations.filter(isCand).sort((x,y)=>(n(x.qtyPallet)-qpOf(x))-(n(y.qtyPallet)-qpOf(y))).map(keyOf).filter((k,i,l)=>l.indexOf(k)===i);
+  if(!keys.length)return moved;
+  const cut=key=>{   // cut the doubled remainder row of this Model into a full pallet + a remainder; returns what moved
+    const a=allocations.find(x=>keyOf(x)===key&&isCand(x));if(!a)return null;
+    const p=partFor(a.packingModel)||partFor(a.shipmentModel),m=models.find(x=>x.model===a.shipmentModel),qp=qpOf(a),tot=n(a.qtyPallet),i=allocations.indexOf(a);
+    if(!p||!m)return null;
+    const full=makeAlloc(m,p,1,tot,qp,'Y','N',1),rest=makeAlloc(m,p,2,tot-qp,tot-qp,'Y','N',2);
+    full.isRemainder=false;rest.isRemainder=true;allocations.splice(i,1,full,rest);
+    return {model:a.shipmentModel,qty:tot-qp};
+  };
+  let masks=[];const N=keys.length;
+  if(N<=5){for(let m=1;m<(1<<N);m++)masks.push(m);const pc=m=>{let c=0;while(m){c+=m&1;m>>=1}return c};masks.sort((x,y)=>pc(x)-pc(y)||x-y)}
+  else for(let k=1;k<=N;k++)masks.push((1<<k)-1);   // many rows: the smallest remainders first, one more each time
+  let best=null;
+  for(const m of masks){
+    if(Date.now()-t0>BUDGET)break;
+    allocations=JSON.parse(snap0);
+    const done=[];keys.forEach((k,i)=>{if(m&(1<<i)){const c=cut(k);if(c)done.push(c)}});
+    if(!done.length)continue;
+    regroupAutoMix();recalcDerived();
+    const sc=score();
+    if(better(sc,best?best.sc:base))best={sc,snap:JSON.stringify(allocations),moved:done};
   }
+  if(best){allocations=JSON.parse(best.snap);return best.moved}
+  allocations=JSON.parse(snap0);
   return moved;
 }
 function qpOf(a){const p=partFor(a.packingModel)||partFor(a.shipmentModel)||{};return n(p.qtyPallet)}

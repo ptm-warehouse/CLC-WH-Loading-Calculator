@@ -194,6 +194,18 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+## v3.32 – Overflow: the Pallet เศษ fill tries the cuts in combinations (the warehouse's Excel plan: 20 positions)
+
+Reported on the Excel request sheet of DEC-26: NVF-0239ZS09 (380 pcs) ends with a pallet of **124 pcs = 64 + 60**, and the **4 pcs of AVH-0259ZS02 can go on it** (60 + 4 = 64 = a full pallet). The warehouse's own plan is 20 skids = 20 positions of the 40HC (40 pallets); the app still said 21.
+
+- Cause: v3.31 cut the "doubled" remainder rows one at a time and kept a cut only when it helped on its own. Here neither cut helps alone: with ZS09 cut, the 36 pcs of NVF-0029ZS05 that shared a Mix Pallet with the 4 pcs now stand alone; only together with the second cut (AVH-0529ZS03: 60 = 48 + 12, and its 12 pcs + the 36 pcs of NVF-0029ZS05 = one full pallet of 48) does the floor use go down.
+- Now the cuts are tried **in combinations** (smallest set first; with more than 5 such rows, one more row each time). The best result is kept only when it is better than before (positions over capacity, positions used, pallets); otherwise everything is undone. A time budget of 1.5 s stops a very big plan early. Still only while the floor is over capacity; a plan that fits, Manual pallets and the switch "ล้นตู้ → ตั้ง Stack = Y ให้อัตโนมัติ" (off) are as in v3.31.
+- Result on the Excel order (Actual WH Qty 60 and 1,056): **20 / 20 positions, 40 pallets, nothing outside the container**, the same skids as the sheet: ZS09 60 + ZS02 4 on one pallet, AVH-0529ZS03 12 + NVF-0029ZS05 36 on one pallet. The order of the earlier screenshot (42 pallets) stays at 21, its minimum.
+- Part Master to check (not changed): NVF-0239ZS09/XNJP has **Pallet H 92.7 cm** for 64 pcs (16 cartons of 26.9 cm = 4 layers, so about 120 cm; NVF-0239ZS0A says 122 and the Excel pair is 239 cm). The app takes 92.7 cm for the pallet.
+- Tests: `tests/fillcombo332.test.js` (new: the Excel order, the earlier order, a plan that fits, the switch off).
+
+No database change in v3.32.
+
 ## v3.31 – Overflow: the cartons left alone on a Stack = Y top pallet go into the Pallet เศษ
 
 Seen on the order of 9 Dec 2026 (12 Models, 40HC = 20 floor positions): after Stack = Y and the 2-high pairing the plan still needed **22 positions** and two pallets stood outside the container (#15 and #20 in the 3D view).
