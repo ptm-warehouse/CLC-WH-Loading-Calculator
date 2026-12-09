@@ -6,7 +6,9 @@ const part=(model,o)=>Object.assign({model,description:model,qtyCarton:4,cartonD
 const NAMES=['AVH-1259ZY/XNJP','AVH-1969ZY/XNJP','AVH-2369ZY/XNJP','AVH-2069ZY/XNJP','AVH-2269ZY/XNJP','AVH-2459ZY/XNJP'];
 
 function open(){
-  const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/'});const w=dom.window,d=w.document;
+  // jsdom keeps every removed DOM node alive through its MutationObserver records (~36 MB per drawing of the page; a real browser frees them), so this long test needed 4+ GB and
+  // ran out of memory on the CI machine. The page's two observers only translate / format text added later - nothing this test looks at - so they are switched off here.
+  const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/',beforeParse(win){win.MutationObserver=class{observe(){}disconnect(){}takeRecords(){return[]}}}});const w=dom.window,d=w.document;
   const alerts=[],printed=[];w.alert=m=>alerts.push(m);w.confirm=()=>true;
   w.open=()=>({document:{open(){},write(h){printed.push(h)},close(){}},closed:false});
   return {w,d,alerts,printed};
@@ -98,7 +100,7 @@ const USER_QTY=[192,448,192,64,1216,448];
   const many=async()=>{const names=Array.from({length:30},(_,i)=>'ZZ-'+(100+i)+'/XJP');w.parts=names.map((m,i)=>part(m,i%2?{cartonD:30+i,cartonW:40,cartonH:20+i%6,qtyCarton:6,qtyPallet:96,palletH:121}:{}));
     w.models=names.map((m,i)=>({model:m,planQty:64*(1+i%4)+(i%5)*16,actualQty:null,packingModel:m}));w.generateAllocations();
     // v3.30: one click at a time (the page settles between clicks, as in the browser): ~45 clicks in one synchronous loop piled up the page's DOM-change records (~60 MB per click)
-    for(const a of [...w.allocations]){w.setStack(w.allocations.indexOf(a),'Y');await new Promise(r=>setTimeout(r,0))}w.renderCalc();return w.makePlan()};
+    for(const a of [...w.allocations]){w.setStackCore(w.allocations.indexOf(a),'Y')}w.renderCalc();return w.makePlan()};   // v3.36: the same data change without drawing the whole page ~45 times (that made the test need 1-4 GB of memory and killed the CI run)
   const pm=await many(),hm=w.sketchHtml(pm),dm=w.sketchData(pm);
   ok(sheets(hm)>=2&&(hm.match(/class="pc"/g)||[]).length===dm.groups.length&&dm.groups.flatMap(g=>g.seqs).length===w.planStacking().physical,'30 pallet types: continues on more sheets ('+sheets(hm)+'), every pallet card is on exactly one sheet');
   ok((hm.match(/class="sg2"/g)||[]).length===1&&hm.lastIndexOf('class="sg2"')>hm.lastIndexOf('<main class="sheet sk">'),'signature boxes only on the LAST sheet');
