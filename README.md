@@ -194,6 +194,18 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+## v3.31 – Overflow: the cartons left alone on a Stack = Y top pallet go into the Pallet เศษ
+
+Seen on the order of 9 Dec 2026 (12 Models, 40HC = 20 floor positions): after Stack = Y and the 2-high pairing the plan still needed **22 positions** and two pallets stood outside the container (#15 and #20 in the 3D view).
+
+- Cause: a Stack = Y Model whose quantity is not a whole number of pairs ends with a last pallet carrying the rest **on top of a full pallet**. NVF-0239ZS0A (324 pcs) had a top pallet with **one carton (4 pcs), 39.9 cm high**. That row is "doubled", so it could never join a Mix Pallet, and the nearly empty pallet took a floor position of its own while the Mix Pallet of the same-size Model NVF-0239ZS09 had room.
+- Now, **only while the floor is still over capacity** (after Stack = Y and the 2-high pairing were tried), such a row is cut into a full pallet and a remainder. The remainder goes through the same Mix grouping as every other Pallet เศษ (same / similar carton size first, up to 130 cm). One row at a time, smallest remainder first; a cut is **kept only when the floor use goes down** (positions, then pallets), otherwise it is undone. The green note on the floor status says what was moved.
+- Result on that order: **22 → 21 positions / 20**, the 4 pcs ride in Mix Pallet 1, and only ONE position (a pair of two Pallet เศษ, #23 ▲ #25) is still outside. **21 is the lowest possible** for this order: it needs 42 pallets (36 full + 6 remainder pallets, the 49 + 15 + 16 cartons of the remainders cannot be packed into fewer), and 42 pallets stacked 2-high need 21 positions. The rest has to go in a second container or by Slide.
+- A plan that fits the floor is never touched; Manual pallets are never cut; the switch "ล้นตู้ → ตั้ง Stack = Y ให้อัตโนมัติ" (off) switches this off as well. Quantities per Model are unchanged.
+- Tests: `tests/fillrem331.test.js` (new: the real order, a plan that fits, the switch off).
+
+No database change in v3.31. Depends on v3.30 (PR #53).
+
 ## v3.30 – Mix Pallet: a Pinwheel of 4 also when several Models wait for the pallet
 
 Seen on the order of 9 Dec 2026 (12 Models): NVF-0139ZS07/XNEU (carton 64 × 44.6 cm) was laid **3 per layer (Split, 70.77%)** although **4 fit as a Pinwheel (94.36%)**, the same as the Part Master (48 pcs = 16 cartons = 4 layers × 4). The Mix Pallets came out at 151 / 179 / 317 cm.
