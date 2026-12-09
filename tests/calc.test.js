@@ -41,7 +41,7 @@ setTimeout(()=>{
   w.addManualAllocation();
   ok(d.getElementById('manualModal').classList.contains('open')&&d.querySelectorAll('#manualRows tr').length===2,'Add Manual Pallet opens a pop-up listing the Shipment Order models');
   const r0=[...d.querySelectorAll('#manualRows tr')[0].children].map(c=>c.textContent.trim());
-  ok(r0[0]==='A'&&r0[2]==='500'&&r0[3]==='500'&&r0[4]==='0','pop-up shows Shipment Qty 500 / already on pallets 500 / balance 0 ('+r0.slice(0,5).join(' | ')+')');
+  ok(r0[0]==='A'&&r0[4]==='500'&&r0[5]==='500'&&r0[6]==='0','pop-up shows Shipment Qty 500 / already on pallets 500 / balance 0 ('+r0.slice(0,7).join(' | ')+')');
   ok(d.getElementById('manualOk').disabled===true,'cannot add until a quantity is entered');
   w.manSet(1,'999');ok(d.getElementById('manualOk').disabled===true&&/เกิน Shipment Qty/.test(d.getElementById('manualPreview').textContent),'quantity above the Shipment Qty is rejected');
   const before=w.allocations.length;
@@ -64,7 +64,7 @@ setTimeout(()=>{
   // balance first: unallocated quantity is used before existing pallets are reduced
   setup([['A',500]],[part('A')]);const rowsBefore=w.allocations.map(a=>a.qtyPallet).join();
   w.editAlloc(0,'qtyPallet','50');w.addManualAllocation();
-  ok(/150/.test(d.querySelectorAll('#manualRows tr')[0].children[4].textContent),'after reducing a row the balance (BL) is 150');
+  ok(/150/.test(d.querySelectorAll('#manualRows tr')[0].children[6].textContent),'after reducing a row the balance (BL) is 150');
   w.manFill(0);ok(d.getElementById('manQ0').value==='150','"เหลือ" fills the unallocated balance');
   w.manualConfirm();ok(sumOf('A')===500&&w.allocations.filter(a=>a.remark==='Manual')[0].qtyPallet===150&&w.allocations[0].qtyPallet===50,'balance used first: existing pallets untouched (rows before: '+rowsBefore+')');
   // ---- Layer 1 levelled, Layer 2 free

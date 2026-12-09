@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.36 · Print Slip & Sketch ใน Plan Detail + ปรับ Add Manual Pallet
+- WH FG · Dimension › Plan Detail: ปุ่ม "Print Sketch" เปลี่ยนเป็น **"Print Slip & Sketch"** — พิมพ์ Shipment Slip (A4 แนวตั้ง) และ Sketch (A4 แนวนอน) ในหน้าต่างพิมพ์เดียว
+- ＋ Add Manual Pallet: เอาคอลัมน์ Description ออก เพิ่ม **Carton D×W×H**, **Pack STD**, **Pallet STD** ของแต่ละ Model (ไม่มีข้อมูลใน Part Master แสดง "-")
+- ทดสอบ: `tests/slipsketch336.test.js`; `tests/sketch.test.js` ใช้หน่วยความจำน้อยลงมาก (1–3.7 GB → ~50 MB)
+
 ### v3.35 · กล่องขนาดเดียวกันจัดชั้นร่วมกัน (อัตโนมัติ)
 - กล่องที่ขนาดเท่ากันทุกมิติ (เช่น 64×44.6×27.6 ซม. ของ 6 Model) จัดชั้นเป็นกล่องชนิดเดียว ชั้น Pinwheel 4 ใบจึงมีได้หลาย Model — ใช้ **เฉพาะเมื่อได้ชั้นน้อยลง** ถ้าไม่ประหยัด แต่ละชั้นยังเป็น Model เดียวเหมือนเดิม; การ์ด Mix Pallet ขึ้นข้อความ "ผสม Model ในชั้นเพื่อลดชั้น / Pallet"
 - Pallet เศษที่ยังไม่เต็มและกล่องสูงเท่ากัน รวมเป็นกลุ่มเดียวเมื่อใช้ Pallet น้อยลง (Order 9 ธ.ค. Plan Qty: 42 → 41 Pallet เท่ากับ Manual Slip ของคลัง)
