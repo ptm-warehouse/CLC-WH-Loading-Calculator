@@ -194,6 +194,13 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.35 · กล่องขนาดเดียวกันจัดชั้นร่วมกัน (อัตโนมัติ)
+- กล่องที่ขนาดเท่ากันทุกมิติ (เช่น 64×44.6×27.6 ซม. ของ 6 Model) จัดชั้นเป็นกล่องชนิดเดียว ชั้น Pinwheel 4 ใบจึงมีได้หลาย Model — ใช้ **เฉพาะเมื่อได้ชั้นน้อยลง** ถ้าไม่ประหยัด แต่ละชั้นยังเป็น Model เดียวเหมือนเดิม; การ์ด Mix Pallet ขึ้นข้อความ "ผสม Model ในชั้นเพื่อลดชั้น / Pallet"
+- Pallet เศษที่ยังไม่เต็มและกล่องสูงเท่ากัน รวมเป็นกลุ่มเดียวเมื่อใช้ Pallet น้อยลง (Order 9 ธ.ค. Plan Qty: 42 → 41 Pallet เท่ากับ Manual Slip ของคลัง)
+- ต้องการแยก Model ชัดเจน: ใช้ Manual Pallet
+- แก้บั๊ก: รวมแถวเศษที่ถูกแบ่งกลับเป็นแถวเดียว ไม่รวมจำนวนลัง ทำให้ Mix Pallet สูงเกิน 130 ซม. (151 ซม.)
+- ทดสอบ: `tests/classpack335.test.js`
+
 ### v3.34 · กล่องเล็กวางในช่องกลาง Pinwheel
 - กล่องเล็กที่ต้องใช้ชั้นของตัวเอง (เช่น AVH-SZ600ZS 27×22 ซม.) จะถูกวางในช่องว่างกลางชั้น Pinwheel ของกล่อง 68.8×40.2 ซม. (ช่องกลางกว้าง 28.6 ซม.) ถ้าพอดีและไม่สูงกว่าชั้นนั้น — ประหยัด 1 ชั้น (27 ซม.) ต่อ Pallet
 - กล่องที่ใหญ่เกินช่อง (เช่น 57×48 ซม.) หรือสูงกว่าชั้น ยังใช้ชั้นของตัวเองเหมือนเดิม
