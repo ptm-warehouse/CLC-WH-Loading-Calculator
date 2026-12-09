@@ -6,7 +6,9 @@ const part=(model,o)=>Object.assign({model,description:model,qtyCarton:4,cartonD
 const NAMES=['AVH-1259ZY/XNJP','AVH-1969ZY/XNJP','AVH-2369ZY/XNJP','AVH-2069ZY/XNJP','AVH-2269ZY/XNJP','AVH-2459ZY/XNJP'];
 
 function open(){
-  const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/'});const w=dom.window,d=w.document;
+  // jsdom keeps every removed DOM node alive through its MutationObserver records (~36 MB per drawing of the page; a real browser frees them), so this long test needed 4+ GB and
+  // ran out of memory on the CI machine. The page's two observers only translate / format text added later - nothing this test looks at - so they are switched off here.
+  const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/',beforeParse(win){win.MutationObserver=class{observe(){}disconnect(){}takeRecords(){return[]}}}});const w=dom.window,d=w.document;
   const alerts=[],printed=[];w.alert=m=>alerts.push(m);w.confirm=()=>true;
   w.open=()=>({document:{open(){},write(h){printed.push(h)},close(){}},closed:false});
   return {w,d,alerts,printed};
