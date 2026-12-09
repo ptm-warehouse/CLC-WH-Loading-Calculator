@@ -194,6 +194,17 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+## v3.30 – Mix Pallet: a Pinwheel of 4 also when several Models wait for the pallet
+
+Seen on the order of 9 Dec 2026 (12 Models): NVF-0139ZS07/XNEU (carton 64 × 44.6 cm) was laid **3 per layer (Split, 70.77%)** although **4 fit as a Pinwheel (94.36%)**, the same as the Part Master (48 pcs = 16 cartons = 4 layers × 4). The Mix Pallets came out at 151 / 179 / 317 cm.
+
+- Cause: the Pinwheel of ONE Model was only offered when the layer held a single Model. When other Models waited for the same pallet, only Column / Split / Zones were tried.
+- Now a layer of several Models also tries each Model's Pinwheel (4 cartons turned around the centre). It is taken **only when it carries more cartons** than every other pattern, so every layout that was already best stays the same; the other Models go to the next layer.
+- On that order every full layer of the 64 × 44.6 cm cartons is now a Pinwheel of 4 and every Mix pallet is at most 123 cm.
+- Tests: `tests/pinwheel330.test.js` (new: the layer packer and the real order). `tests/sketch.test.js` now clicks Stack one pallet at a time and lets the page settle between clicks, as in the browser. About 45 clicks in one synchronous loop piled up the page's DOM-change records (~60 MB per click) and ran out of memory in the test runner. The app itself is not affected.
+
+No database change in v3.30.
+
 ## v3.29 – the site address moves to the GitHub Organization `ptm-warehouse`
 
 The address contained the personal GitHub account name (`nattapongfc11-max.github.io/…`). GitHub Pages addresses are always `<owner>.github.io/<repository>`, so the name can only change by moving the repository to a new owner: the Organization **ptm-warehouse** → `https://ptm-warehouse.github.io/CLC-WH-Loading-Calculator/`.
