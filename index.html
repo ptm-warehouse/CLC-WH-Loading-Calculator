@@ -373,6 +373,21 @@ function mixSizeGroups(rows){
     let best=null;out.forEach(g=>{const dist=Math.min(...g.map(x=>mixSizeDist(x,sg)));if(best&&dist>=best.dist)return;if(mixRowsHeight(g.concat(sg))<=MIX_MAX_H)best={g,dist}});
     if(best)best.g.push(sg);else out.push([sg]);
   });
+  // v3.33 · fill the pallets: two groups of the same carton size that together need FEWER pallets than apart are merged
+  // (e.g. 7 + 8 + 12 cartons of 27.6 cm = 3 half-empty pallets -> 2 pallets); the Model rows are cut across pallets by the height split
+  const palH=g=>{const pk=mixPackRows(g);return !pk||pk.unplaced.length?null:mixSplitPallets(pk.stack.map(x=>({h:x.h}))).map(p=>p.h)},sq=h=>h.reduce((t,x)=>t+x*x,0),t0=Date.now();
+  if(out.length>1&&out.length<=14){
+    for(let guard=0;guard<20&&Date.now()-t0<1200;guard++){
+      const hs=out.map(palH);let best=null;
+      for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length;j++){
+        if(!hs[i]||!hs[j])continue;const main=g=>g.reduce((b,x)=>mixCtnOf(x)>mixCtnOf(b)?x:b);if(!mixSimilar(main(out[i]),main(out[j])))continue;const m=palH(out[i].concat(out[j]));if(!m||m.length>=hs[i].length+hs[j].length||m.some(h=>h>MIX_MAX_H))continue;   // only a real saving: the same number of pallets would just cut the Models across pallets
+        const gain=(hs[i].length+hs[j].length-m.length)*1e6+sq(m)-sq(hs[i])-sq(hs[j]);
+        if(gain>1&&(!best||gain>best.gain))best={i,j,gain};
+      }
+      if(!best)break;
+      out[best.i]=out[best.i].concat(out[best.j]);out.splice(best.j,1);
+    }
+  }
   if(unknown.length)out.push(unknown);   // carton size missing in the Part Master: kept together, the Mix card asks to check the size
   return out;
 }
@@ -532,17 +547,17 @@ function autoSplitMixGroups(){
     }
   }
 }
-// Split a bottom->top layer stack into the fewest pallets (each <= 130 = 125+5 cm), then balance the heights
-// (fewest pallets above 125 cm, tallest-possible shortest pallet). Layers stay in order: full layers low, partial layers on top.
+// Split a bottom->top layer stack into the fewest pallets (each <= 130 = 125+5 cm), then fill (v3.33: fewest pallets above 125 cm, then the
+// heights as uneven as possible = full pallets plus ONE short pallet, instead of several half-empty ones). Layers stay in order: full layers low, partial layers on top.
 function mixSplitPallets(layers){
   const N=layers.length,pre=[0];layers.forEach(L=>pre.push(pre[pre.length-1]+L.h));
   const H=(a,b)=>MIX_BASE_H+pre[b]-pre[a];
   let k=0,i=0;while(i<N){let j=i+1;while(j<N&&H(i,j+1)<=MIX_MAX_H)j++;k++;i=j}
-  const dp=Array.from({length:k+1},()=>Array(N+1).fill(null));dp[0][0]={over:0,min:1e9,cut:-1};
+  const dp=Array.from({length:k+1},()=>Array(N+1).fill(null));dp[0][0]={over:0,sq:0,cut:-1};
   for(let p=1;p<=k;p++)for(let b=p;b<=N;b++)for(let a=p-1;a<b;a++){
     const prev=dp[p-1][a];if(!prev)continue;const hh=H(a,b);if(hh>MIX_MAX_H&&b-a>1)continue;
-    const cand={over:prev.over+(hh>MIX_TARGET_H?1:0),min:Math.min(prev.min,hh),cut:a},cur=dp[p][b];
-    if(!cur||cand.over<cur.over||(cand.over===cur.over&&cand.min>cur.min))dp[p][b]=cand;
+    const cand={over:prev.over+(hh>MIX_TARGET_H?1:0),sq:prev.sq+hh*hh,cut:a},cur=dp[p][b];
+    if(!cur||cand.over<cur.over||(cand.over===cur.over&&cand.sq>cur.sq+1e-6))dp[p][b]=cand;   // v3.33: same fewest pallets, then the cartons are packed into as FEW partly-filled pallets as possible (fill the early pallets, one short pallet at the end) — it can then ride as a top pallet
   }
   const res=[];let b=N;for(let p=k;p>=1;p--){const a=dp[p][b].cut;res.unshift({h:H(a,b),layers:layers.slice(a,b)});b=a}
   return res;
