@@ -194,7 +194,12 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
-## v3.32 – Overflow: the Pallet เศษ fill tries the cuts in combinations (the warehouse's Excel plan: 20 positions)
+### v3.33 · Pallet เศษ จัดให้เต็มขึ้น
+- เมื่อ Mix Stack สูงเกิน 130 cm ต้องแบ่งเป็นหลาย Pallet — เดิมระบบ "ถัวเฉลี่ย" ความสูง (เช่น 4+4+4+3+3+3+4 ชั้น) ตอนนี้ **เติม Pallet แรก ๆ ให้เต็ม แล้วเหลือ Pallet สั้นใบเดียวท้ายสุด** (จำนวน Pallet เท่าเดิมหรือน้อยกว่า)
+- กลุ่ม Mix สองกลุ่มที่ใช้ Pallet รวมกัน **ไม่มากกว่า** ตอนแยก จะถูกรวมกัน ถ้าแล้วได้ Pallet ที่เต็มขึ้น (เช่น เศษ 30 pcs ของ AVH-0529ZS03 + 36 pcs ของ NVF-0029ZS05 รวมเป็น Pallet เดียว)
+- ทดสอบ: `tests/fill333.test.js`
+
+v3.32 – Overflow: the Pallet เศษ fill tries the cuts in combinations (the warehouse's Excel plan: 20 positions)
 
 Reported on the Excel request sheet of DEC-26: NVF-0239ZS09 (380 pcs) ends with a pallet of **124 pcs = 64 + 60**, and the **4 pcs of AVH-0259ZS02 can go on it** (60 + 4 = 64 = a full pallet). The warehouse's own plan is 20 skids = 20 positions of the 40HC (40 pallets); the app still said 21.
 
