@@ -1025,6 +1025,31 @@ function mixPackGroup(types){
       }
     }
   }
+  // v3.34 · a small carton that would need a layer of its own (e.g. SZ600 27 x 22 cm) goes into a free hole of another layer when it fits and is not taller than that layer
+  // (the centre of a Pinwheel of 69 x 40 cm cartons is 28.6 x 28.6 cm); the layer, and so the height of the pallet, is saved
+  if(!unplaced.length){
+    all.filter(x=>x.layer.cartons<=2&&x.layer.placements.every(p=>p.w*p.d<=1500)).forEach(x=>{
+      const hosts=all.filter(y=>y!==x&&y.layer.cartons>=4);
+      const plan=[];let ok=true;
+      const taken=new Map();
+      x.layer.placements.forEach(p=>{
+        if(!ok)return;let done=false;
+        for(const y of hosts){
+          if(y.h<p.h-1e-7)continue;
+          let free=[{x:0,y:0,w:MIX_PAL,h:MIX_PAL}];y.layer.placements.concat(taken.get(y)||[]).forEach(q=>{free=mixSplitFreeRects(free,{x:q.x,y:q.y,w:q.w,h:q.d})});
+          for(const r of free){for(const rot of [false,true]){const w=rot?p.d:p.w,d=rot?p.w:p.d;if(w<=r.w+1e-7&&d<=r.h+1e-7){const np=Object.assign({},p,{x:Math.round((r.x+(r.w-w)/2)*100)/100,y:Math.round((r.y+(r.h-d)/2)*100)/100,w,d,rotated:rot?!p.rotated:p.rotated});if(!taken.has(y))taken.set(y,[]);taken.get(y).push(np);plan.push({y,np});done=true;break}}if(done)break}
+          if(done)break;
+        }
+        if(!done)ok=false;
+      });
+      if(!ok||!plan.length)return;
+      plan.forEach(({y,np})=>{const L=y.layer;L.placements=L.placements.concat([np]);L.cartons++;L.counts=Object.assign({},L.counts);L.counts[np.key]=(L.counts[np.key]||0)+1;
+        const bm=L.byModel.map(b=>Object.assign({},b)),b=bm.find(b=>b.model===np.model);if(b)b.count++;else bm.push({model:np.model,count:1});L.byModel=bm;
+        L.usedArea=(L.usedArea||0)+np.w*np.d;L.fillPercent=Math.round(L.usedArea/(MIX_PAL*MIX_PAL)*10000)/100;
+        L.byOrientation=L.byOrientation.concat([{model:np.model,width:np.w,depth:np.d,rotated:np.rotated,count:1,across:Math.floor((MIX_ENV+1e-7)/np.w),along:Math.floor((MIX_ENV+1e-7)/np.d),gridCapacity:Math.floor((MIX_ENV+1e-7)/np.w)*Math.floor((MIX_ENV+1e-7)/np.d)}])});
+      all.splice(all.indexOf(x),1);
+    });
+  }
   const stack=[...all.filter(x=>!x.partial).sort((a,b)=>b.h-a.h),...all.filter(x=>x.partial).sort((a,b)=>b.layer.fillPercent-a.layer.fillPercent||b.h-a.h)];
   return {heightGroups,unplaced,stack,merged:merged.length+topMerged};
 }

@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.34 · กล่องเล็กวางในช่องกลาง Pinwheel
+- กล่องเล็กที่ต้องใช้ชั้นของตัวเอง (เช่น AVH-SZ600ZS 27×22 ซม.) จะถูกวางในช่องว่างกลางชั้น Pinwheel ของกล่อง 68.8×40.2 ซม. (ช่องกลางกว้าง 28.6 ซม.) ถ้าพอดีและไม่สูงกว่าชั้นนั้น — ประหยัด 1 ชั้น (27 ซม.) ต่อ Pallet
+- กล่องที่ใหญ่เกินช่อง (เช่น 57×48 ซม.) หรือสูงกว่าชั้น ยังใช้ชั้นของตัวเองเหมือนเดิม
+- ทดสอบ: `tests/hole334.test.js`
+
 ### v3.33 · Pallet เศษ จัดให้เต็มขึ้น
 - เมื่อ Mix Stack สูงเกิน 130 cm ต้องแบ่งเป็นหลาย Pallet — เดิมระบบ "ถัวเฉลี่ย" ความสูง (เช่น 4+4+4+3+3+3+4 ชั้น) ตอนนี้ **เติม Pallet แรก ๆ ให้เต็ม แล้วเหลือ Pallet สั้นใบเดียวท้ายสุด** (จำนวน Pallet เท่าเดิมหรือน้อยกว่า)
 - กลุ่ม Mix สองกลุ่มที่ใช้ Pallet รวมกัน **ไม่มากกว่า** ตอนแยก จะถูกรวมกัน ถ้าแล้วได้ Pallet ที่เต็มขึ้น (เช่น เศษ 30 pcs ของ AVH-0529ZS03 + 36 pcs ของ NVF-0029ZS05 รวมเป็น Pallet เดียว)
