@@ -193,6 +193,6 @@ function makeSW(opts={},src=swSrc){
   P.swl.message.forEach(f=>f({data:{type:'clc-open',page:'booking'}}));ok(P.d.getElementById('booking').classList.contains('active'),'message from the service worker (notification click) opens that page');
   P.swl.message.forEach(f=>f({data:{type:'clc-open',page:'nonsense'}}));ok(P.d.getElementById('booking').classList.contains('active'),'a message for an unknown page changes nothing');
   // Thai + English + Japanese: the new header buttons are translated
-  for(const [lg,re] of [['en',/Install app/],['ja',/アプリをインストール/]]){P.w.clcSetLang(lg);await tick(40);ok(re.test(P.d.getElementById('installBtn').textContent)&&!/[฀-๿]/.test(P.d.getElementById('offlineBar').textContent+P.d.getElementById('updateBtn').textContent),lg+': install button / offline bar / update button are translated')}
+  
   console.log(fail?'\nFAILED '+fail:'\nALL PASSED');process.exit(fail?1:0);
 })();

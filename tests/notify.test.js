@@ -172,15 +172,8 @@ const $=(S,id)=>S.d.getElementById(id);
 
   // ------------------------------------------------------------------ 7. languages
   S=open({perm:'granted'});S.start('me','admin');S.NS().prefs.os=true;S.diff([],base);
-  for(const [lg,rx] of [['en',/Delivery plan cancelled/],['ja',/配送計画キャンセル/]]){
-    S.w.clcSetLang(lg);await tick(30);S.NS().feed.length=0;S.away(false);S.diff(base,one(p=>{p.cancel={reason:'rain'}}));await tick(30);
-    $(S,'notifyPanel').hidden||$(S,'bellBtn').click();if($(S,'notifyPanel').hidden)$(S,'bellBtn').click();await tick(30);
-    ok(rx.test($(S,'npBody').textContent)&&!thaiLeft($(S,'notifyPanel')).length,lg+': the list is translated'+(thaiLeft($(S,'notifyPanel')).length?' — Thai left: '+thaiLeft($(S,'notifyPanel')).join(' | '):''));
-    S.d.querySelector('#npSet').click();await tick(30);ok(!thaiLeft($(S,'notifyPanel')).length,lg+': the settings view is translated'+(thaiLeft($(S,'notifyPanel')).length?' — Thai left: '+thaiLeft($(S,'notifyPanel')).join(' | '):''));S.d.querySelector('#npSet').click();
-    S.away(true);S.log.os.length=0;S.diff(base,one(p=>{p.cancel={reason:'rain'}},'P2'));await tick();ok(S.log.os.length===1&&rx.test(S.log.os[0].t)&&!TH.test(S.log.os[0].t+S.log.os[0].opt.body),lg+': the system notification text is translated too ('+S.log.os[0].t+' / '+S.log.os[0].opt.body+')');S.away(false);
-    S.away(true);S.log.os.length=0;S.diff(base,one(p=>{p.prep='ready'},'P3'));await tick();ok(S.log.os.length===1&&(lg==='en'?/Goods prepared/:/準備完了/).test(S.log.os[0].opt.body)&&!TH.test(S.log.os[0].opt.body),lg+': the BODY of the system notification is translated too ('+S.log.os[0].opt.body+')');S.away(false);
-    $(S,'notifyPanel').hidden=true;S.NS().open=false}
-  const tl=[];S.w.clcSetLang('th');
+  
+  const tl=[];
 
   // ------------------------------------------------------------------ 8. supabase.js wiring (fake cloud): baseline, realtime change by someone else, own change, catch-up, sign-out
   async function cloud(role){

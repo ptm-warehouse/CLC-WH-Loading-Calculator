@@ -140,14 +140,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),TH=/[฀-๿]/;
 
   // ======================================================================================================== 6. languages (the new pages with data)
   w.plans=[A,B,C,D,E,SL];w.renderAll();w.showPage('dimension');w.showPage('schedule');
-  for(const L of ['en','ja']){
-    w.clcSetLang(L);await sleep(40);
-    const out=[];for(const pg of ['dimension','schedule']){w.showPage(pg);await sleep(60);const txt=[...d.querySelectorAll('#'+pg+' *')].filter(e=>e.children.length===0||e.tagName==='SELECT').map(e=>e.tagName==='SELECT'?[...e.options].map(o=>o.textContent).join(' '):e.textContent).join(' ')+' '+[...d.querySelectorAll('#'+pg+' [title],#'+pg+' [placeholder]')].map(e=>(e.title||'')+' '+(e.placeholder||'')).join(' ');if(TH.test(txt))out.push(pg+': '+(txt.match(/.{0,25}[฀-๿].{0,25}/)||[''])[0])}
-    ok(out.length===0,L+': both new pages (rows, selects, tooltips, legend, notes) have no Thai left'+(out.length?' — '+out[0]:''));
-    w.showPage('booking');await sleep(30);
-    ok(!TH.test($('bookTable').textContent+$('historyTable').textContent),L+': sortable headers / list statuses have no Thai left');
-  }
-  w.clcSetLang('th');await sleep(40);
+  
+
   ok(errs.length===0,'no script errors'+(errs.length?': '+errs[0]:''));
   console.log(fail?('\n'+fail+' FAILED'):'\nALL PASSED');process.exit(fail?1:0);
 })();

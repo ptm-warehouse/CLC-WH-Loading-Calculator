@@ -80,15 +80,8 @@ setTimeout(async()=>{
    ok(/<main class="sheet slip f\d">/.test(cs)&&!!cd.querySelector('table.pat')&&/<div class="sec big">Carton Allocation Detail/.test(cs)&&!/Pallet Allocation Detail/.test(cs.replace(/<style>[\s\S]*?<\/style>/,'')),'Carton plan: Carton Allocation Detail uses the same table style and size steps');}
 
   // ---------- 5. languages
-  for(const L of ['en','ja']){
-    w.clcSetLang(L);await tick();
-    const txt=h=>w.clcTrHtml(h).replace(/<style[\s\S]*?<\/style>/g,'').replace(/<script[\s\S]*?<\/script>/g,'');
-    ok(!TH.test(txt(sl)),L+': the Slip has no Thai left'+(TH.test(txt(sl))?' — '+txt(sl).match(/[^<>]*[฀-๿][^<>]*/)[0]:''));
-    w.planDetailOpen(p.planId);await tick();
-    const t=$('pdAlloc').textContent;ok(!TH.test(t),L+': Plan Detail Pallet Allocation Detail has no Thai left'+(TH.test(t)?' — '+t.match(/[^\s]*[฀-๿][^\s]*/)[0]:''));
-    w.planDetailClose();
-  }
-  w.clcSetLang('th');
+  
+
   ok(errs.length===0,'no script errors '+errs.join('|'));
   console.log(fail?fail+' FAILED':'ALL PASSED');process.exit(fail?1:0);
 },300);

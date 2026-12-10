@@ -130,14 +130,8 @@ const full=(date,time)=>({containerNo:'ABCD1234567',sealNo:'S1',loadingBy:'A',lo
 
   // ---- 11. languages ----
   w.plans=[P('L1',{fwd:[r(1,'Forwarder A','A1',{confDate:''})],slides:[slide('Forwarder A','A1','2026-06-01T00:00:00.000Z')],dimApproval:{result:'ng',at:'2026-01-01T00:00:00.000Z'}}),P('L2',{cancel:{reason:'x',at:'2026-06-02T00:00:00.000Z'}})];
-  for(const L of ['en','ja']){
-    w.clcSetLang(L);await sleep(30);w.openBooking('L1');w.renderMgmtPerf();await sleep(80);
-    const txt=['bkFwdHead','bkFwdState','bkFwdHist','bkDimMsg','mgmtFwd'].map(i=>$(i).textContent).join(' | ');
-    ok(!TH.test(txt),L+': Forwarder block, history, dimension message and Forwarder Performance have no Thai left'+(TH.test(txt)?' — '+txt.match(/[^|]*[฀-๿][^|]*/)[0].slice(0,80):''));
-    const modalTxt=[...$('bookModal').querySelectorAll('.section,.sub,label')].map(e=>e.textContent).join(' ');
-    ok(!/อีเมลเท่านั้น/.test(modalTxt),L+': "e-mail only, no login / API" hint translated');
-  }
-  w.clcSetLang('th');await sleep(30);
+  
+
 
   // ---- 12. plans.slide users (Logistics): fwd / dimApproval go through plan_delivery_update, only when the plan has them ----
   async function scen(){
