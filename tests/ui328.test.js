@@ -33,6 +33,11 @@ const txt=e=>e.textContent.replace(/\s+/g,' ').trim();
   const el=$('mixCalcPanel'),PI=w.palletInfoOf(w.allocations),phys=PI.groups.length;
   const ttl=txt(el.querySelector('.section'));ok(/^Pallet Dimension Calculation/.test(ttl)&&!/Mix Pallet Dimension Calculation/.test(txt(el)),'the title is "Pallet Dimension Calculation" ('+ttl+')');
   ok(w.allocations.some(a=>w.isMixAllocation(a)),'the plan has a Mix pallet ('+PI.groups.map(g=>g.kind).join(',')+')');
+  // v3.40: the cards of one-Model FULL pallets are folded by default (Mix / Pallet เศษ stay open); the toggle shows all of them again
+  const full=PI.groups.filter(g=>g.kind==='full').length,folded=[...el.querySelectorAll('.mix-group-card')];
+  ok(folded.length===phys-full&&full>0,'v3.40 default: '+full+' full-pallet card(s) folded, '+folded.length+' of '+phys+' cards shown');
+  ok(!!$('fullToggle')&&/Show Full Pallet cards \(\d+\)/.test(txt($('fullToggle')))&&/ซ่อนการ์ด Full Pallet/.test(txt(el)),'the fold note and the "Show Full Pallet cards (n)" button are there');
+  w.toggleFullCards();
   const cards=[...el.querySelectorAll('.mix-group-card')];
   ok(cards.length===phys,'ONE card per physical pallet: '+cards.length+' cards for '+phys+' pallets ('+PI.groups.map(g=>g.kind).join(',')+')');
   ok(PI.groups.some(g=>g.kind==='full')&&PI.groups.some(g=>g.kind==='mix'),'full pallets and a Mix pallet are both there');
