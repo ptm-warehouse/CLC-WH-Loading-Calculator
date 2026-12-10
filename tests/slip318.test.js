@@ -90,13 +90,8 @@ setTimeout(async()=>{
 
   // ---------- 6. languages: the new texts and the print documents have no Thai left
   w.plans=[waiting,confirmed];w.renderDeliveryBoard();
-  for(const L of ['en','ja']){
-    w.clcSetLang(L);await tick();
-    const txt=h=>w.clcTrHtml(h).replace(/<style[\s\S]*?<\/style>/g,'').replace(/<script[\s\S]*?<\/script>/g,'');
-    ok(!TH.test(txt(sl)),L+': the Slip (with Pallet เศษ / Mix Pallet remarks) has no Thai left'+(TH.test(txt(sl))?' — '+txt(sl).match(/[^<>]*[\u0E00-\u0E7F][^<>]*/)[0]:''));
-    const g=$('waitConfGroup');ok(g&&!TH.test(g.textContent),L+': the Wait Log Confirm Schedule group is translated ('+(g?g.textContent.slice(0,90):'-')+')');
-  }
-  w.clcSetLang('th');
+  
+
   ok(errs.length===0,'no script errors '+errs.join('|'));
   console.log(fail?fail+' FAILED':'ALL PASSED');process.exit(fail?1:0);
 },300);

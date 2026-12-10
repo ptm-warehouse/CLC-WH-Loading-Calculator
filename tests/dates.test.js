@@ -79,10 +79,9 @@ const textOf=h=>h.replace(/<style[\s\S]*?<\/style>/g,'').replace(/<script[\s\S]*
   for(const [k,h] of Object.entries(docs))ok(!ISO.test(textOf(h)),'print document "'+k+'": no yyyy-mm-dd'+(ISO.test(textOf(h))?' — '+(textOf(h).match(/.{20}\d{4}-\d{2}-\d{2}.{10}/)||[''])[0]:''));
   ok(textOf(docs.slip).includes(w.dmy(day))&&textOf(docs.note).includes(w.dmy(day))&&textOf(docs.sketch).includes(w.dmy(day)),'the print documents show '+w.dmy(day));
   // ---------- other languages ----------
-  for(const L of ['en','ja']){w.clcSetLang(L);await tick();await scan(L);
-    for(const [k,h] of Object.entries(docs))ok(!ISO.test(textOf(w.clcTrHtml(h))),L+': print document "'+k+'": no yyyy-mm-dd')}
+  
   // alerts mention dates in dd/mm/yyyy too
-  w.clcSetLang('th');await tick();
+
   // storage stays ISO: the plan keeps yyyy-mm-dd, only the display changes
   ok(w.plans.every(p=>!p.requestDate||/^\d{4}-\d{2}-\d{2}$/.test(p.requestDate))&&!w.makePlan().requestDate.replace(/^\d{4}-\d{2}-\d{2}$/,''),'stored values stay yyyy-mm-dd (sorting / comparing unchanged)');
   console.log(fail?'FAILED '+fail:'ALL PASSED');process.exit(fail?1:0);

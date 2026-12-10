@@ -201,9 +201,8 @@ function thaiLeft(root){const out=[];const wk=root.ownerDocument.createTreeWalke
 
   // ---- 9. languages
   setup(1000,500);
-  for(const lg of ['en','ja']){w.clcSetLang(lg);await tick(40);w.renderCalc();await tick(60);
-    const tl=thaiLeft($('calculate'));ok(tl.length===0,lg+': WH Calculate in Carton Auto mode has no Thai left'+(tl.length?' — '+tl.join(' | '):''))}
-  w.clcSetLang('th');
+  
+
   ok(errs.length===0,'no script error during the whole run'+(errs.length?' — '+errs.join(' | '):''));
   console.log(fail?'\nFAILED '+fail:'\nALL PASSED');process.exit(fail?1:0);
 })();

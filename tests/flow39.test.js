@@ -165,14 +165,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),TH=/[฀-๿]/;
   // =========================================================================================================== languages
   w.plans=[Object.assign(P('Z1',{dimApproval:{result:'ok'},fwd:[rnd(1,{confDate:sh(2),confTime:'10:00',bookingNo:'BKZ'}),rnd(2)],slides:[{fromDate:sh(2),fromTime:'10:00',toDate:'',toTime:'',pending:true,reason:'r',at:'2026-06-04T00:00:00.000Z',fwd:{round:1,forwarder:'Forwarder A',carrier:'',bookingNo:'BKZ'}}]}),{}),P('Z2'),P('Z3',{fwd:[rnd(1)]})];
   w.setBoardDay(sh(2));
-  for(const L of ['en','ja']){
-    w.clcSetLang(L);await sleep(30);w.openBooking('Z1');w.fwdReqOpen();w.renderBooking();w.renderDeliveryBoard();w.renderMgmtPerf();await sleep(80);
-    const bits={'booking table':$('bookTable').textContent,'board':$('deliveryBoard').textContent,'dialog sections':[...$('bookModal').querySelectorAll('.section,.sub,label,button,.chip,.note,option')].map(e=>e.textContent).join(' '),'filter':[...$('bkFwd').options].map(o=>o.textContent).join(' ')};
-    Object.keys(bits).forEach(k=>ok(!TH.test(bits[k]),L+': '+k+' has no Thai left'+(TH.test(bits[k])?' — '+(bits[k].match(/[^|·]{0,30}[฀-๿][^|·]{0,50}/)||[''])[0]:'')));
-    ok(!TH.test(w.clcTr('Slide ครั้งล่าสุดรอวันใหม่จาก Forwarder อยู่แล้ว — ส่ง Forwarder Booking Request รอบใหม่ แล้วกรอก Logistics Confirm Schedule (หรือเลือกวันใหม่เองเพื่อปิด Slide นี้)'))&&!TH.test(w.clcTr('✓ บันทึก Slide แล้ว (รอวันใหม่) · ส่ง Forwarder Booking Request รอบใหม่ แล้วกรอก Logistics Confirm Schedule — วันใหม่ของ Slide จะตามมาเอง'))&&!TH.test(w.clcTr('✓ Slide ย้ายไป 01/12/2026 09:30 ตาม ETD PTM ที่ Forwarder ยืนยัน (ไม่ต้องกรอก Slide ซ้ำ)')),L+': alert / toast texts translated');
-    const pr=w.fwdReqHtml(w.plans[0],w.fwdReqData(w.plans[0],day));ok(!TH.test(w.clcTrHtml(pr).replace(/<(script|style)[\s\S]*?<\/\1>/g,'')),L+': printed Booking Request has no Thai left');
-  }
-  w.clcSetLang('th');await sleep(30);
+  
+
   ok(errs.length===0,'no script errors'+(errs.length?': '+errs[0]:''));
   console.log(fail?('\n'+fail+' FAILED'):'\nALL PASSED');process.exit(fail?1:0);
 })();

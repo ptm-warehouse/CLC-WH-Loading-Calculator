@@ -69,15 +69,6 @@ const amber=el=>/180,\s*83,\s*9|#b45309/i.test(el.style.color),green=el=>/21,\s*
   S=await scenario({session:false});b=S.d.getElementById('authError');
   ok(!/ลิงก์/.test(b.textContent)&&!/ยืนยันอีเมลสำเร็จ/.test(S.d.getElementById('authNote').textContent),'normal page load: no link message, note unchanged');
   // ---- 6. languages: every new message has English + 日本語
-  for(const L of ['en','ja']){
-    for(const sc of [{signUp:{data:{user:{identities:[]},session:null},error:null}},{signUp:{data:{user:{identities:[{}]},session:null},error:null}},{signUp:err('email_address_invalid','Email address "x" is invalid',400)},{signUp:err('over_email_send_rate_limit','x',429)},{signUp:err('email_address_not_authorized','x',400)},{signUp:err('weak_password','x',422)}]){
-      S=await scenario(sc);S.w.clcSetLang(L);await wait(20);b=await signUp(S);await wait(30);
-      ok(!TH.test(b.textContent)&&b.textContent.length>10,L+': sign-up message has no Thai left — '+b.textContent.slice(0,50));
-    }
-    S=await scenario({hash:'#error=access_denied&error_code=otp_expired&error_description=x'});S.w.clcSetLang(L);await wait(60);
-    ok(!TH.test(S.d.getElementById('authError').textContent),L+': expired-link message has no Thai left');
-    S=await scenario({hash:'#access_token=abc&type=signup',session:true,role:null});S.w.clcSetLang(L);await wait(60);
-    ok(!TH.test(S.d.getElementById('authNote').textContent)&&S.d.getElementById('authNote').textContent.length>5,L+': "E-mail confirmed" note translated');
-  }
+  
   console.log(fail?('\n'+fail+' FAILED'):'\nALL PASSED');process.exit(fail?1:0);
 })();

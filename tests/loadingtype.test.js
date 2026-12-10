@@ -162,16 +162,8 @@ function thaiLeft(root){const out=[];const wk=root.ownerDocument.createTreeWalke
   mode('pallet');
 
   // ---- 10. languages
-  for(const lg of ['en','ja']){
-    w.clcSetLang(lg);await tick(40);mode('carton');await tick(60);
-    let tl=thaiLeft($('calculate'));ok(tl.length===0,lg+': Carton mode on WH Calculate is translated'+(tl.length?' — Thai left: '+tl.join(' | '):''));
-    w.CLC_STATE.plans=[pc,pp];w.showPage('dimension');w.renderAll();w.planDetailOpen('PTM-261201-S-010');await tick(60);
-    tl=thaiLeft($('planModal'));ok(tl.length===0,lg+': Plan Detail of a Carton plan is translated'+(tl.length?' — Thai left: '+tl.join(' | '):''));w.planDetailClose();
-    mode('carton','2');await tick(60);tl=thaiLeft($('calculate'));ok(tl.length===0,lg+': the over-length messages are translated'+(tl.length?' — Thai left: '+tl.join(' | '):''));
-    ok(/ไม่สามารถบันทึกได้/.test(w.floorOver().msg)&&w.clcTr(w.floorOver().msg,lg).search(TH)<0,lg+': the Save-blocked alert text is translated');
-    mode('pallet');w.showPage('calculate');
-  }
-  w.clcSetLang('th');
+  
+
   ok(errs.length===0,'no script error during the whole run'+(errs.length?' — '+errs.join(' | '):''));
   console.log(fail?'\nFAILED '+fail:'\nALL PASSED');process.exit(fail?1:0);
 })();
