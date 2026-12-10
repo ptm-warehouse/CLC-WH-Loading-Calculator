@@ -2849,9 +2849,11 @@ function planStacking(){
   if(needed){
     const bottoms=pls.filter(p=>p.canBottom).sort((a,b)=>b.gross-a.gross);
     const tops=pls.filter(p=>p.canTop).sort((a,b)=>(a.flat?1:0)-(b.flat?1:0)||b.gross-a.gross);
-    for(const b of bottoms){
-      if(pairs.length>=needed)break;if(used.has(b))continue;
-      const t=tops.find(x=>x!==b&&!used.has(x)&&x.gross<=b.gross+1e-9&&b.h+x.h<=H);
+    // v3.37 · full pallets are stacked first (they take the floor); a Pallet เศษ / Mix is paired only when the full ones cannot cover the need, so the ones left outside are the remainders
+    const fullOnly=x=>x.kind==='full';
+    for(const pass of [fullOnly,()=>true])for(const b of bottoms){
+      if(pairs.length>=needed)break;if(used.has(b)||!pass(b))continue;
+      const t=tops.find(x=>x!==b&&!used.has(x)&&pass(x)&&x.gross<=b.gross+1e-9&&b.h+x.h<=H);
       if(t){pairs.push({bottom:b,top:t});used.add(b);used.add(t)}
     }
   }
@@ -2860,7 +2862,9 @@ function planStacking(){
   // Stacked positions (a pair, or a Stack = Y pallet = 2 of the same Model) sit against the container HEAD (row 1 first), the TALLEST stack innermost (row 1),
   // then the lower ones; the rest follow in Pallet No. order (stable sort)
   const posH=ps=>ps[0].h+(ps[1]?ps[1].h:0);
-  positions=positions.map((ps,i)=>({ps,i,st:ps.length>1||ps[0].units?0:1,h:posH(ps)})).sort((a,b)=>a.st-b.st||(a.st===0?b.h-a.h:0)||a.i-b.i).map(x=>x.ps);
+  // v3.37 · when the floor is NOT enough, the pallets left outside the container (the last positions) must be the Pallet เศษ / Mix ones: full pallets take the floor first
+  const tight=positions.length>cap;
+  positions=positions.map((ps,i)=>({ps,i,st:ps.length>1||ps[0].units?0:1,h:posH(ps),rk:tight&&ps.length===1&&ps[0].kind!=='full'?1:0})).sort((a,b)=>a.st-b.st||(a.st===0?b.h-a.h:0)||a.rk-b.rk||a.i-b.i).map(x=>x.ps);
   // Hand-made layout (kept in the plan): each position = the bottom pallet's reference, in slot order (slot k = row k/2, left / right). Pallets not listed follow afterwards.
   const layoutStale=[];let layoutManual=false;
   if((manualLayout||[]).length){
