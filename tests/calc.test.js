@@ -143,11 +143,14 @@ setTimeout(()=>{
    ok(/Gross kg/.test(sim.textContent)&&rowTxt.includes(FM(pr.bottom.gross+pr.top.gross)),'stacked gross weight = bottom + top');
    ok(/วิธีคำนวณ Dimension เมื่อซ้อน Pallet/.test(sim.textContent)&&/ความสูงภายในตู้ <b>269 cm|ความสูงภายในตู้ 269 cm/.test(sim.innerHTML.replace(/<\/?b>/g,'')),'the calculation rule is explained on the page, with the container height');
    ok(sim.textContent.includes('(บน) วางบน #'),'summary sentence: "#top (บน) วางบน #bottom (ล่าง)"');
-   const mixPair=st.pairs.find(p=>p.top.mix||p.bottom.mix);
+   // v3.37: the automatic pairing now uses full pallets first, so a Pallet เศษ / Mix is paired BY HAND here to exercise the Mix card partner text
+   {const mx=st.pls.find(p=>p.mix),fu=st.pls.find(p=>!p.mix&&p.kind==='full'&&!st.pairs.some(q=>q.bottom===p||q.top===p));
+    if(mx&&fu&&!st.pairs.some(q=>q.bottom===mx||q.top===mx)){w.manualStack=[{bottom:w.palRef(fu),top:w.palRef(mx)}];w.renderCalc()}}
+   const st2=w.planStacking(),mixPair=st2.pairs.find(p=>p.top.mix||p.bottom.mix);
    ok(!!mixPair,'the scenario stacks a Mix pallet (so the Mix card partner text is exercised)');
    if(mixPair){const mk=(mixPair.top.mix?mixPair.top:mixPair.bottom),other=mk===mixPair.top?mixPair.bottom:mixPair.top,card=[...d.querySelectorAll('#mixCalcPanel .mix-group-card')].find(c=>c.querySelector('.chip').textContent==='Pallet Seq #'+mk.seq);
      ok(card&&card.textContent.includes('Pallet Seq #'+mk.seq)&&card.textContent.includes('#'+other.seq)&&card.textContent.includes(mk===mixPair.top?'ซ้อนบน Pallet #':'รับ Pallet #'),'Mix card shows its Pallet No. and which pallet it is stacked with ('+mk.mixName+' ↔ #'+other.seq+')')}
-   lay(30,true);w.renderCalc();
+   w.manualStack=[];lay(30,true);w.renderCalc();
    ok(d.getElementById('simLayout').querySelectorAll('table.stk tr.pair').length===0&&/ไม่มีการซ้อน Pallet/.test(d.getElementById('simLayout').textContent),'no stacking needed: the page says so');
    lay(20,true);}
   // ---- Stack = Y = two pallets of the SAME Model stacked, counted as ONE (one Seq, one floor position); the sketch draws both pallets
