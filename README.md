@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.39 · แก้หน้าจอกระพริบ (คล้าย refresh)
+- สาเหตุ: ทุกครั้งที่กลับมาที่หน้าต่างหลังออกไปเกิน 30 วินาที หรือมีการบันทึก/เปลี่ยนสถานะแผน ระบบโหลดข้อมูลใหม่แล้ววาดทุกหน้าใหม่ รวมภาพ 3D ตู้
+- ตอนนี้: ถ้าข้อมูลที่โหลดมาเหมือนเดิม ไม่วาดอะไรใหม่ · แผน / Options / Destination เปลี่ยน → วาดเฉพาะหน้าตาราง ไม่แตะหน้าคำนวณและภาพ 3D · Part Master เปลี่ยน → คำนวณใหม่ตามเดิม
+- `supabase.js?v=21` · เทสต์ใหม่: `tests/flicker339.test.js`
+
 ### v3.38 · เศษที่เล็กสุดอยู่นอกตู้
 - เมื่อต้องซ้อน Pallet เศษ/Mix กับ Pallet เต็ม ระบบเลือกเศษที่หนักกว่าไปซ้อน ส่วนเศษที่เบาสุด (เช่น เศษ 1 กล่อง) ถูกทิ้งไว้นอกตู้
 - เทสต์ใหม่: `tests/smallrem338.test.js`
