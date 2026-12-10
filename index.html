@@ -2856,6 +2856,10 @@ function planStacking(){
       const t=tops.find(x=>x!==b&&!used.has(x)&&pass(x)&&x.gross<=b.gross+1e-9&&b.h+x.h<=H);
       if(t){pairs.push({bottom:b,top:t});used.add(b);used.add(t)}
     }
+    // v3.38 · a stack that has a Pallet เศษ / Mix on top takes the HEAVIEST remainder that fits there, so the lightest remainder (e.g. 1 carton) is the one left outside
+    pairs.forEach(p=>{if(p.manual||p.top.kind==='full')return;
+      const x=pls.filter(q=>q.canTop&&!used.has(q)&&q.kind!=='full'&&q.gross>p.top.gross+1e-9&&q.gross<=p.bottom.gross+1e-9&&p.bottom.h+q.h<=H).sort((a,b)=>b.gross-a.gross)[0];
+      if(x){used.delete(p.top);used.add(x);p.top=x}})
   }
   const topOf=new Map(pairs.map(p=>[p.bottom,p.top])),isTop=new Set(pairs.map(p=>p.top));let positions=[];
   pls.forEach(pl=>{if(isTop.has(pl))return;positions.push(topOf.has(pl)?[pl,topOf.get(pl)]:[pl])});

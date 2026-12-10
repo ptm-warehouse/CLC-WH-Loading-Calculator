@@ -194,6 +194,10 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.38 · เศษที่เล็กสุดอยู่นอกตู้
+- เมื่อต้องซ้อน Pallet เศษ/Mix กับ Pallet เต็ม ระบบเลือกเศษที่หนักกว่าไปซ้อน ส่วนเศษที่เบาสุด (เช่น เศษ 1 กล่อง) ถูกทิ้งไว้นอกตู้
+- เทสต์ใหม่: `tests/smallrem338.test.js`
+
 ### v3.37 · พื้นตู้ไม่พอ → Pallet เต็มอยู่ในตู้ ส่วน Pallet เศษ / Mix อยู่นอกตู้
 - เมื่อ Pallet เกินตำแหน่งพื้นตู้ ระบบจับคู่ซ้อน 2 ชั้นโดยใช้ **Pallet เต็ม** ก่อน (Pallet เศษ / Mix ถูกจับคู่ก็ต่อเมื่อ Pallet เต็มไม่พอ)
 - ตำแหน่งที่เหลือ (นอกตู้) เป็น Pallet เศษ / Mix ก่อนเสมอ ส่วน Pallet เต็มได้ตำแหน่งในตู้
