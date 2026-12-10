@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.40 · พับการ์ด Full Pallet (Model เดียว เต็ม Pallet) ไว้เป็นค่าเริ่มต้น
+- แผง Pallet Dimension Calculation แสดงเฉพาะ Mix / Pallet เศษ ก่อน · ปุ่ม `Show Full Pallet cards (n)` กางดูตาราง Layer + ภาพ 3D ของ Pallet เต็ม
+- ลดงานวาดหน้าคำนวณ: ตัวอย่าง 21 Pallet การ์ดจาก 40 → 1 ใบ, HTML 156 KB → 4 KB, เวลา renderCalc ใน jsdom ~399 → ~304 ms
+- เทสต์: `tests/ui328.test.js` (พับเป็นค่าเริ่มต้น + ปุ่มกางดู)
+
 ### v3.39 · แก้หน้าจอกระพริบ (คล้าย refresh)
 - สาเหตุ: ทุกครั้งที่กลับมาที่หน้าต่างหลังออกไปเกิน 30 วินาที หรือมีการบันทึก/เปลี่ยนสถานะแผน ระบบโหลดข้อมูลใหม่แล้ววาดทุกหน้าใหม่ รวมภาพ 3D ตู้
 - ตอนนี้: ถ้าข้อมูลที่โหลดมาเหมือนเดิม ไม่วาดอะไรใหม่ · แผน / Options / Destination เปลี่ยน → วาดเฉพาะหน้าตาราง ไม่แตะหน้าคำนวณและภาพ 3D · Part Master เปลี่ยน → คำนวณใหม่ตามเดิม
