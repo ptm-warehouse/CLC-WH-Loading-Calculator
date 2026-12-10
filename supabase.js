@@ -98,11 +98,14 @@ const TABLE_SYNC={
 };
 const syncTimers={};
 // Realtime events refresh ONLY the table that changed (previously every event reloaded all four tables, including 4,485 parts).
-function scheduleTableRefresh(table){if(!signedUser)return;clearTimeout(syncTimers[table]);syncTimers[table]=setTimeout(async()=>{try{const t=TABLE_SYNC[table];t.apply(await fetchAllRows(table,t.order[0],t.order[1]));renderAll();}catch(e){console.error('Realtime refresh failed for '+table,e);}},400);}
+// v3.39 · the screen "blinked" (every page, the 3D view included, was rebuilt) each time the window came back after 30 s or any plan was saved:
+// now a refresh that brings the SAME rows changes nothing on screen, and a change of plans / options / ports no longer rebuilds the calculator and its 3D view.
+const lastSig={};const rowsSig=rows=>{try{return JSON.stringify(rows)}catch(e){return String(Math.random())}};
+function scheduleTableRefresh(table){if(!signedUser)return;clearTimeout(syncTimers[table]);syncTimers[table]=setTimeout(async()=>{try{const t=TABLE_SYNC[table];const rows=await fetchAllRows(table,t.order[0],t.order[1]);const sig=rowsSig(rows);if(sig===lastSig[table])return;lastSig[table]=sig;t.apply(rows);renderAll(table==='part_master'?undefined:{calc:false});}catch(e){console.error('Realtime refresh failed for '+table,e);}},400);}
 window.refreshData=async function(){if(!signedUser)return;try{
 const prevPlans=state.plans;
 const results=await Promise.all([fetchAllRows('part_master','model'),fetchAllRows('shipment_options','category'),fetchAllRows('destination_ports','destination'),fetchAllRows('shipment_plans','created_at',false)]);
-state.parts=results[0].map(fromPart);state.options=results[1].map(x=>({category:x.category,value:x.value}));state.destinations=results[2].map(x=>({destination:x.destination,port:x.port}));state.plans=results[3].map(fromPlan);
+['part_master','shipment_options','destination_ports','shipment_plans'].forEach((t,i)=>{lastSig[t]=rowsSig(results[i])});state.parts=results[0].map(fromPart);state.options=results[1].map(x=>({category:x.category,value:x.value}));state.destinations=results[2].map(x=>({destination:x.destination,port:x.port}));state.plans=results[3].map(fromPlan);
 
 if(!results[3].length&&Array.isArray(window.clcLegacyPlans)&&window.clcLegacyPlans.length){for(const p of window.clcLegacyPlans){const {error}=await cloud.from('shipment_plans').upsert(toPlan(p));if(error)throw error;}window.clcLegacyPlans=[];localStorage.removeItem('clcPlansV2');const again=await cloud.from('shipment_plans').select('*').order('created_at',{ascending:false});if(again.error)throw again.error;state.plans=again.data.map(fromPlan);}
 if(window.clcNotifyDiff)window.clcNotifyDiff(prevPlans,state.plans);

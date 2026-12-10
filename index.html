@@ -294,7 +294,7 @@ function fillSelect(id,vals){let s=$(id),old=s.value;s.innerHTML='<option value=
 function fillSelects(){for(const [id,cat] of [['orderType','Order Type'],['shipBy','SHIP BY'],['shipType','Type Shipment']])fillSelect(id,options.filter(x=>x.category===cat).map(x=>x.value));fillSelect('destination',[...new Set(destinations.map(x=>x.destination))]);syncPorts();}
 function syncPorts(){let d=$('destination').value;fillSelect('port',destinations.filter(x=>x.destination===d).map(x=>x.port));}
 function refreshData(){if(!googleConnected){renderAll();return}google.script.run.withSuccessHandler(data=>{parts=data.parts||parts;options=data.options||options;destinations=data.destinations||destinations;plans=data.plans||[];fillSelects();$('modelList').innerHTML=parts.map(p=>`<option value="${esc(p.model)}">${esc(p.description)}</option>`).join('');renderAll();$('connectionStatus').textContent='Connected to Google Sheets';}).withFailureHandler(e=>alert('Load error: '+e.message)).getInitialData();}
-function renderAll(){renderDashboard();renderDeliveryBoard();renderParts();renderDest();renderHistory();renderBooking();renderDimPage();renderSchedPage();renderSummary();}
+function renderAll(opt){renderDashboard();renderDeliveryBoard();renderParts();renderDest();renderHistory();renderBooking();renderDimPage();renderSchedPage();if(!opt||opt.calc!==false)renderSummary();}   // v3.39 {calc:false}: a cloud refresh of plans / options / ports leaves the calculator and its 3D view alone
 const DASH={g:'dd',y:new Date().getFullYear(),m:new Date().getMonth()+1,w:'',metric:'pallets',basis:'requestDate'};
 const MONTHS_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const pad2=v=>String(v).padStart(2,'0');
@@ -4146,4 +4146,4 @@ window.clcI18nStats=function(){return{th:I18N_TH.length,en:I18N_EN.length}};
 setLang(lang);
 })();
 </script>
-<script src="./vendor/supabase-js-2.119.2.umd.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ"></script><script src="./supabase.js?v=20"></script></body></html>
+<script src="./vendor/supabase-js-2.119.2.umd.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ"></script><script src="./supabase.js?v=21"></script></body></html>
