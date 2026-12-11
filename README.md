@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.47 · Delivery Booking + หน้าที่เหลือตามแบบ Figma
+- Delivery Booking: กล่องสรุป 5 ช่อง (Firm รอส่ง / Delivered Complete / Slide / Cancelled / รูปยังไม่ครบ) กดเพื่อกรอง
+- ทุกหน้า: แถบ Filter เป็นการ์ดขาว, หัวข้อมีเส้นคั่น, ตารางมีเงาและ highlight แถวเมื่อชี้ (Booking / History / Part Master / Destination-Port / Users)
+- ไม่เปลี่ยนฟังก์ชัน · เทสต์ใหม่ `tests/redesign347.test.js`
+
 ### v3.46 · WH FG Dimension แบบใหม่ (Figma v4)
 - กล่องสรุป 3 ช่อง (ยังไม่ยืนยัน / OK · Approve / NG · Re-calculate) กดเพื่อกรอง · แถวมีแถบสีสถานะด้านซ้าย
 - การเลือก Confirm Dimension ในแถวเหมือนเดิม · เทสต์ใหม่ `tests/dim346.test.js`
