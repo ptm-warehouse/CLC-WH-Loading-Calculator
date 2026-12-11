@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.43 · Shipment Order Record แบบใหม่ (Figma v5)
+- แถบสถานะ 5 ขั้น (Shipment Info → Models → Pallet Allocation → Container Summary → Simulate) เขียว = ครบ, แดง = ขั้นปัจจุบัน, กดเพื่อเลื่อนไปที่การ์ดนั้น
+- Shipment Information เป็นแถบ 4 คอลัมน์กะทัดรัด; จอกว้าง ≥ 1100 px วาง Container Summary คู่กับ Simulate Layout
+- ไม่เปลี่ยน id / ฟังก์ชัน / การคำนวณ Pallet · เทสต์ใหม่ `tests/sor343.test.js`
+
 ### v3.41 · ลบระบบภาษา English / 日本語 (เหลือ Standard อย่างเดียว)
 - ลบตัวเลือกภาษามุมขวาบน, พจนานุกรมแปล (I18N) และตัวแปลหน้าจอ (MutationObserver) · index.html เล็กลง ~106 KB (572 → 466 KB)
 - ข้อความใหม่บนหน้าจอไม่ต้องเพิ่มแถวแปลอีก · ลบ `tests/lang.test.js` และส่วนตรวจ EN / JA ในเทสต์อื่น
