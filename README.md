@@ -194,6 +194,12 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.44 · เมนูซ้าย (Sidebar) จัดกลุ่ม — เริ่ม Redesign ตามแบบ Figma
+- จอกว้าง ≥ 1000 px: เมนูย้ายไปด้านซ้าย จัด 3 กลุ่ม ปฏิบัติงาน / รายงาน / ข้อมูลหลัก · หน้าที่เลือกเป็นพื้นขาว
+- จอแคบ / มือถือ: ยังเป็นแถบเมนูด้านบนแบบเดิม
+- กลุ่มที่ผู้ใช้ไม่มีสิทธิ์เข้าหน้าใดเลย ซ่อนหัวข้อกลุ่มอัตโนมัติ · เมนู "▦ Dashboard" เปลี่ยนชื่อเป็น "▦ Delivery Board"
+- ฟังก์ชันและสิทธิ์เดิมทั้งหมด · เทสต์ใหม่: `tests/sidebar342.test.js`
+
 ### v3.43 · Shipment Order Record แบบใหม่ (Figma v5)
 - แถบสถานะ 5 ขั้น (Shipment Info → Models → Pallet Allocation → Container Summary → Simulate) เขียว = ครบ, แดง = ขั้นปัจจุบัน, กดเพื่อเลื่อนไปที่การ์ดนั้น
 - Shipment Information เป็นแถบ 4 คอลัมน์กะทัดรัด; จอกว้าง ≥ 1100 px วาง Container Summary คู่กับ Simulate Layout
