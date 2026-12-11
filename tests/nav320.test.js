@@ -14,7 +14,7 @@ setTimeout(async()=>{
   // ---------- 1. menu order
   const nav=[...d.querySelectorAll('nav .navbtn')];
   ok(nav.map(b=>b.dataset.page).join()==='dashboard,calculate,dimension,schedule,booking,history,mgmt,parts,dest,users','menu order: Dashboard · Shipment Order Record · WH FG · Dimension · Logistics · Schedule · Delivery Booking · Loading History · Management Overview · Part & Packing Master · Destination-Port · Users');
-  ok(nav.map(txt).join(' | ')==='▦ Dashboard | ▤ Shipment Order Record | ◫ WH FG · Dimension | ☑ Logistics · Schedule | ⛟ Delivery Booking | ◷ Loading History | ◈ Management Overview | ▣ Part & Packing Master | ⌖ Destination-Port | 👥 Users','menu labels as asked ('+nav.map(txt).join(' | ')+')');
+  ok(nav.map(txt).join(' | ')==='▦ Delivery Board | ▤ Shipment Order Record | ◫ WH FG · Dimension | ☑ Logistics · Schedule | ⛟ Delivery Booking | ◷ Loading History | ◈ Management Overview | ▣ Part & Packing Master | ⌖ Destination-Port | 👥 Users','menu labels as asked ('+nav.map(txt).join(' | ')+')');
   ok(nav[0].classList.contains('active')&&nav.length===10,'Dashboard is still the first / opening page; no menu lost');
   ok(!!$('calculate')&&nav[1].dataset.page==='calculate','the page behind "Shipment Order Record" is still #calculate (links, plan loading and roles keep working)');
 
