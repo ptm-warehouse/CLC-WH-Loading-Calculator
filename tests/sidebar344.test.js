@@ -1,4 +1,4 @@
-// v3.42 · left sidebar menu with groups (wide screens); the same .navbtn buttons stay a top tab bar on narrow screens
+// v3.44 · left sidebar menu with groups (wide screens); the same .navbtn buttons stay a top tab bar on narrow screens
 const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
