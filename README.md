@@ -194,6 +194,10 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.48 · Delivery Board + Management Overview ปรับ Tile (Figma v2)
+- Management Overview: การ์ด KPI มีแถบสีด้านซ้าย ตัวเลขใหญ่ขึ้น · การ์ดมีมุมมนและเงา
+- Delivery Board: การ์ดวันมี hover/เงา วันที่เลือกเด่นขึ้น · ไม่เปลี่ยนการคำนวณ KPI · เทสต์ใหม่ `tests/board348.test.js`
+
 ### v3.47 · Delivery Booking + หน้าที่เหลือตามแบบ Figma
 - Delivery Booking: กล่องสรุป 5 ช่อง (Firm รอส่ง / Delivered Complete / Slide / Cancelled / รูปยังไม่ครบ) กดเพื่อกรอง
 - ทุกหน้า: แถบ Filter เป็นการ์ดขาว, หัวข้อมีเส้นคั่น, ตารางมีเงาและ highlight แถวเมื่อชี้ (Booking / History / Part Master / Destination-Port / Users)
