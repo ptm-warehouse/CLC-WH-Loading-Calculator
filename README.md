@@ -194,6 +194,10 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.46 · WH FG Dimension แบบใหม่ (Figma v4)
+- กล่องสรุป 3 ช่อง (ยังไม่ยืนยัน / OK · Approve / NG · Re-calculate) กดเพื่อกรอง · แถวมีแถบสีสถานะด้านซ้าย
+- การเลือก Confirm Dimension ในแถวเหมือนเดิม · เทสต์ใหม่ `tests/dim346.test.js`
+
 ### v3.45 · Logistics Schedule แบบใหม่ (Figma v5)
 - กล่องสรุป 4 ช่อง (ยังไม่ยืนยัน / รอ Forwarder / ยืนยันแล้ว / ต้องยืนยันใหม่) กดเพื่อกรอง กดซ้ำเพื่อล้าง
 - แถวในตารางมีแถบสีสถานะด้านซ้าย · การกรอก ETD PTM / Carrier / Booking No. และปุ่ม Confirm เหมือนเดิม
