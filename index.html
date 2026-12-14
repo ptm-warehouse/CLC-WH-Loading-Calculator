@@ -35,9 +35,9 @@ body .top{margin-left:var(--sbw)}body .layout{padding-left:var(--sbw)}
 main{padding:18px clamp(12px,1.6vw,32px);max-width:none;width:100%;margin:0 auto}
 .page{display:none}.page.active{display:block}
 /* ---------- v3.49 Delivery Board: stage tracker + totals ---------- */
-.stg{display:inline-flex;align-items:center}.stg i{font-style:normal;width:22px;height:22px;border-radius:50%;border:1.5px solid #d9cdd1;color:#c4b8bc;display:inline-grid;place-items:center;font-size:11px;font-weight:700;background:#fff}
-.stg i.on{background:#1f1719;border-color:#1f1719;color:#fff}.stg u{width:16px;height:2px;background:#d9cdd1;display:inline-block}.stg u.on{background:#1f1719}
-.stglbl{font-weight:400;white-space:nowrap}
+.stg{display:inline-flex;gap:5px;flex-wrap:wrap}.stg b{font-size:12px;font-weight:600;padding:4px 11px;border-radius:999px;background:#eee8ea;color:#9a8a90;white-space:nowrap}
+.stg b.on{background:#dff3e6;color:#15692f}.stgx{display:inline-block;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;background:#fde4e4;color:#b3261e}
+#deliveryBoard tr.brow td:first-child{border-left:5px solid var(--sc,#ddd)}
 #boardTotals td{background:#fdeef2;font-size:13px;border-top:2px solid var(--navy)}#boardTotals .tqty b{color:var(--navy);font-size:15px}
 /* ---------- v3.47 Redesign (Figma v4): remaining pages share one look ---------- */
 .page>.toolbar{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
@@ -1957,7 +1957,8 @@ function clcAfterPlanSaved(p){
 // v3.49 · Stage tracker on the Delivery Board: Firm Dimension -> Firm Booking -> Status Prepare -> Delivered Complete (all from fields that already exist)
 function stageSteps(p){if(p.cancel)return [0,0,0,0];const d=dimKey(p)!=='none',b=!!planDay(p),r=p.prep==='ready',c=bkComplete(p);return [d,b,r,c].map(x=>x?1:0)}
 const STG_LBL=['Firm Dimension','Firm Booking','Status Prepare','Delivered Complete'];
-function stageHtml(p){const a=stageSteps(p);return '<span class="stg" title="'+STG_LBL.map((l,i)=>l+(a[i]?' ✓':' –')).join(' → ')+'">'+a.map((v,i)=>(i?'<u class="'+(a[i-1]&&v?'on':'')+'"></u>':'')+'<i class="'+(v?'on':'')+'">'+(i===3?'✓':i+1)+'</i>').join('')+'</span>'}
+const STG_SHORT=['Dim','Booking','Prepare','Delivered'];
+function stageHtml(p){if(p.cancel)return '<span class="stgx">✕ Cancel</span>';const a=stageSteps(p);return '<span class="stg">'+a.map((v,i)=>'<b class="'+(v?'on':'')+'" title="'+STG_LBL[i]+(v?' ✓':' – ยังไม่เสร็จ')+'">'+(v?'✓ ':'')+STG_SHORT[i]+'</b>').join('')+'</span>'}
 function boardTotals(rows){const live=rows.filter(r=>!r.p.cancel),sz={};live.forEach(r=>{const k=(r.p.summary&&r.p.summary.containerType)||'-';sz[k]=(sz[k]||0)+1});const ot={};live.forEach(r=>{const k=r.p.orderType||'-';ot[k]=(ot[k]||0)+1});return {trips:live.length,pallets:live.reduce((a,r)=>a+n(r.p.summary&&r.p.summary.pallets),0),qty:live.reduce((a,r)=>a+n(r.p.summary&&r.p.summary.qty),0),sz,ot}}
 function renderDeliveryBoard(){
   const el=$('deliveryBoard');if(!el)return;
@@ -1987,21 +1988,20 @@ function renderDeliveryBoard(){
   const jset=new Set(judge.map(p=>p.planId)),dayRows=rows.filter(r=>!jset.has(r.p.planId)),judgeRows=judge.map(p=>({p,i:delivInfo(p,now)}));
   const tno=tripNoMap(),stOf=q=>boardStatus(q,now);
   const trow=({p,i},hl)=>{const st=stOf(p),S=BSTAT[st.key],ns=(p.slides||[]).length,newr=BOARD.focus&&BOARD.focus===p.planId,pid=jsq(p.planId);
-    return '<tr class="brow'+(hl?' jrow':'')+(newr?' newrow':'')+'" tabindex="0" onclick="openBooking('+pid+')" onkeydown="if(event.key===\'Enter\')openBooking('+pid+')" title="คลิกเพื่อเปิด Delivery Booking · Slide · Cancel">'+
+    return '<tr class="brow'+(hl?' jrow':'')+(newr?' newrow':'')+'" data-st="'+st.key+'" style="--sc:'+S.c+'" tabindex="0" onclick="openBooking('+pid+')" onkeydown="if(event.key===\'Enter\')openBooking('+pid+')" title="สถานะ: '+esc(S.t)+(st.sub?' · '+esc(st.sub):'')+' — คลิกเพื่อเปิด Delivery Booking · Slide · Cancel">'+
       '<td><b>'+esc(dayLabel(effDay(p)))+'</b>'+(ns?'<div class="sub">เดิม '+esc(dayLabel(planDay(p)))+'</div>':'')+'</td>'+
       '<td><b>'+esc(effTime(p)||'-')+'</b>'+(ns&&planTime(p)?'<div class="sub">เดิม '+esc(planTime(p))+'</div>':'')+'</td>'+
       '<td class="ctr"><b class="tno">'+(tno.get(p.planId)||'-')+'</b><div class="sub">'+esc(p.planId)+'</div>'+(newr?'<span class="chip new">ใหม่ · เพิ่งบันทึก</span>':'')+'</td>'+
-      '<td>'+esc(p.orderType||'-')+'</td><td>'+esc(p.destination||'-')+' · '+esc(p.port||'-')+'</td><td>'+esc((p.summary&&p.summary.containerType)||'-')+'</td><td class="r">'+palTxt(p)+'</td><td class="r">'+(p.cancel?'—':fmt(p.summary&&p.summary.qty))+' <span class="sub">pcs</span></td><td>'+stageHtml(p)+'</td>'+
-      '<td><span class="bst"><i class="sdot" style="background:'+S.c+'"></i><b>'+S.t+'</b></span>'+(st.sub?'<div class="sub">'+esc(st.sub)+'</div>':'')+(hl?'<div class="sub" style="color:#A90533">เลยกำหนด '+age(p)+'</div>':'')+'</td></tr>'};
-  const grp=(t,c)=>'<tr class="grp '+c+'"><td colspan="10">'+t+'</td></tr>';
+      '<td>'+esc(p.orderType||'-')+'</td><td>'+esc(p.destination||'-')+' · '+esc(p.port||'-')+'</td><td>'+esc((p.summary&&p.summary.containerType)||'-')+'</td><td class="r">'+palTxt(p)+'</td><td class="r">'+(p.cancel?'—':fmt(p.summary&&p.summary.qty))+' <span class="sub">pcs</span></td><td>'+stageHtml(p)+(hl?'<div class="sub" style="color:#A90533">เลยกำหนด '+age(p)+'</div>':'')+'</td></tr>'};
+  const grp=(t,c)=>'<tr class="grp '+c+'"><td colspan="9">'+t+'</td></tr>';
   const stCnt={};judgeRows.concat(dayRows,waitR).forEach(r=>{const k=stOf(r.p).key;stCnt[k]=(stCnt[k]||0)+1});
   const legend='<div class="bleg" id="statusLegend"><b>Status Symbol:</b> '+BSORDER.map(k=>'<span class="bst"><i class="sdot" style="background:'+BSTAT[k].c+'"></i>'+BSTAT[k].t+' <b>'+(stCnt[k]||0)+'</b></span>').join('')+'</div>';
   const ok_=judge.length?'':'<div class="success" style="margin:10px 0">ไม่มีแผนค้างส่งที่ยังไม่ Judge Status ✓</div>';
-  const tbl=ok_+legend+'<div class="tablewrap" style="max-height:none;margin-top:10px"><table class="btable"><thead><tr><th>วันที่ส่ง</th><th>เวลา</th><th>คันที่</th><th>Order Type</th><th>จุดส่ง (Destination · Port)</th><th>ขนาดตู้</th><th>Pallet</th><th>Total Qty</th><th>Stage<div class="sub stglbl">Dim → Booking → Prepare → Delivered</div></th><th>สถานะ (Status)</th></tr></thead><tbody>'+
-    (waitR.length?'<tr class="grp wait" id="waitConfGroup"><td colspan="10">⏳ '+WAIT_CONF+' · '+waitR.length+' เที่ยว · Logistics ยังไม่ยืนยัน ETD PTM Date จึงยังไม่มีวันที่ส่ง (ไม่ใช้ Log Request Container Date)</td></tr>'+waitR.map(r=>trow(r,false)).join(''):'')+
+  const tbl=ok_+legend+'<div class="tablewrap" style="max-height:none;margin-top:10px"><table class="btable"><thead><tr><th>วันที่ส่ง</th><th>เวลา</th><th>คันที่</th><th>Order Type</th><th>จุดส่ง (Destination · Port)</th><th>ขนาดตู้</th><th>Pallet</th><th>Total Qty</th><th>Stage</th></tr></thead><tbody>'+
+    (waitR.length?'<tr class="grp wait" id="waitConfGroup"><td colspan="9">⏳ '+WAIT_CONF+' · '+waitR.length+' เที่ยว · Logistics ยังไม่ยืนยัน ETD PTM Date จึงยังไม่มีวันที่ส่ง (ไม่ใช้ Log Request Container Date)</td></tr>'+waitR.map(r=>trow(r,false)).join(''):'')+
     (judgeRows.length?grp('⚠ แผนค้างส่ง (Outstanding) ที่ยังไม่มีการ Judge Status: '+judgeRows.length+' เที่ยว · เลยกำหนดแล้ว ยังไม่บันทึก Delivered Complete / Slide / Cancel → คลิกแถวเพื่อ Judge','warn')+judgeRows.map(r=>trow(r,true)).join(''):'')+
     grp('Trip ประจำวันที่ '+dmy(day)+(isToday?' (Today)':'')+' · '+dayRows.length+' เที่ยว','')+
-    (dayRows.length?dayRows.map(r=>trow(r,false)).join(''):'<tr><td colspan="10" style="font-weight:400">ไม่มี Trip ในวันนี้ / No trip on this day</td></tr>')+'</tbody><tfoot id="boardTotals"><tr><td colspan="10">'+(()=>{const T=boardTotals(dayRows);return '<b>รวมวันที่ '+dmy(day)+'</b> · <span class="sub">ไม่นับแผน Cancel</span> &nbsp; Trips <b>'+fmt(T.trips)+'</b> · Pallet <b>'+fmt(T.pallets)+'</b> · <span class="tqty">Total Qty order <b>'+fmt(T.qty)+' pcs</b></span> · ตู้ '+(Object.keys(T.sz).map(k=>esc(k)+' '+T.sz[k]).join(' · ')||'-')+' · Order '+(Object.keys(T.ot).map(k=>esc(k)+' '+T.ot[k]).join(' · ')||'-')})()+'</td></tr></tfoot></table></div>';
+    (dayRows.length?dayRows.map(r=>trow(r,false)).join(''):'<tr><td colspan="9" style="font-weight:400">ไม่มี Trip ในวันนี้ / No trip on this day</td></tr>')+'</tbody><tfoot id="boardTotals"><tr><td colspan="9">'+(()=>{const T=boardTotals(dayRows);return '<b>รวมวันที่ '+dmy(day)+'</b> · <span class="sub">ไม่นับแผน Cancel</span> &nbsp; Trips <b>'+fmt(T.trips)+'</b> · Pallet <b>'+fmt(T.pallets)+'</b> · <span class="tqty">Total Qty order <b>'+fmt(T.qty)+' pcs</b></span> · ตู้ '+(Object.keys(T.sz).map(k=>esc(k)+' '+T.sz[k]).join(' · ')||'-')+' · Order '+(Object.keys(T.ot).map(k=>esc(k)+' '+T.ot[k]).join(' · ')||'-')})()+'</td></tr></tfoot></table></div>';
   const seg=(n_,c,t)=>n_?'<i style="flex:'+n_+';background:'+c+'" title="'+t+' '+n_+'">'+n_+'</i>':'';
   el.innerHTML='<div class="card" style="margin-top:14px"><div class="section" style="margin-top:0">Delivery Board · แผนส่ง vs ส่งจริง'+(isToday?' <span class="tag">TODAY</span>':'')+'<span style="flex:1"></span><button class="btn secondary small" onclick="setBoardDay(shiftDay(BOARD.day,-1))">‹ Prev</button><button class="btn secondary small" onclick="setBoardDay(localDay())">Today</button><button class="btn secondary small" onclick="setBoardDay(shiftDay(BOARD.day,1))">Next ›</button><input type="date" value="'+day+'" onchange="setBoardDay(this.value)" style="width:auto;padding:3px 6px"></div>'+
    '<div class="daystrip" id="dayStrip">'+strip+'</div>'+upcoming+

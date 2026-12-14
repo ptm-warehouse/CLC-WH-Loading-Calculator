@@ -199,11 +199,16 @@ No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.te
 - แสดงอย่างเดียว ใช้ค่าที่คำนวณอยู่แล้ว ไม่เปลี่ยนกฎจัดวาง/ยอด · ซ่อนเมื่อยังไม่มี Pallet และเมื่อเป็นโหมด Carton
 - ล้นพื้นตู้ = ป้ายแดง · ซ้อน 2 ชั้นที่ยังอยู่ในความจุ = ข้อความ "ซ้อนชั้นบน" (ไม่เตือนผิด)
 - เทสต์ใหม่ `tests/sorhero351.test.js`
+### v3.50 · Delivery Board: Stage แบบ Pill + ลบคอลัมน์ Status
+- Stage เป็น Pill 4 อัน (Dim · Booking · Prepare · Delivered — เสร็จ=เขียว ✓, ยังไม่เสร็จ=เทา, Cancel=ป้ายแดง)
+- ลบคอลัมน์ สถานะ (Status) · ตาราง 9 คอลัมน์ · สถานะเดิมดูได้จากแถบสีซ้ายของแถว + tooltip
+- (ส่วนนี้เคยอยู่ใน PR #74 แต่ถูก merge ก่อน commit สุดท้ายเข้า จึงส่งเป็นเวอร์ชันใหม่)
 
 ### v3.49 · Delivery Board: Stage tracker + Total Qty (Figma v10)
-- เส้นสถานะ 4 ขั้นต่อแถว: Firm Dimension (WH Approve OK/NG) → Firm Booking (Logistics ยืนยัน ETD PTM) → Status Prepare (WH ตั้ง "จัดเตรียมชิ้นงานแล้ว") → Delivered Complete · ใช้ข้อมูลเดิม ไม่เพิ่มฟิลด์
+- **Stage แบบ Pill อ่านง่าย** (Dim · Booking · Prepare · Delivered — เสร็จแล้วเป็นสีเขียว ✓, ยังไม่เสร็จเป็นสีเทา, Cancel เป็นป้ายแดง) และ **ลบคอลัมน์ สถานะ (Status) ออก** (ตาราง 9 คอลัมน์; สีแถบซ้ายของแถว + tooltip บอกสถานะเดิม)
+- Stage 4 ขั้นต่อแถว: Firm Dimension (WH Approve OK/NG) → Firm Booking (Logistics ยืนยัน ETD PTM) → Status Prepare (WH ตั้ง "จัดเตรียมชิ้นงานแล้ว") → Delivered Complete · ใช้ข้อมูลเดิม ไม่เพิ่มฟิลด์
 - คอลัมน์ Total Qty (pcs) และแถบรวมท้ายตาราง (Trips · Pallet · Total Qty · ตู้แยกขนาด · Order Type) **ไม่นับแผน Cancel**
-- เอา chip Forwarder / Dimension ออกจากช่อง Status (Dimension ไปอยู่ที่ขั้น 1 ของ Stage) · ตารางเป็น 10 คอลัมน์
+- เอา chip Forwarder / Dimension ออกจากช่อง Status (Dimension ไปอยู่ที่ขั้น 1 ของ Stage) · ตารางเป็น 9 คอลัมน์
 - แก้เทสต์เดิม `delivery` / `flow39` ให้ตรงคอลัมน์ใหม่ · เทสต์ใหม่ `tests/board349.test.js`
 
 ### v3.47 · Delivery Booking + หน้าที่เหลือตามแบบ Figma

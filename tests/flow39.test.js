@@ -158,8 +158,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),TH=/[฀-๿]/;
   w.setBoardDay(sh(5));
   ok(brow('T1')&&!fw('T1')&&brow('T1').querySelector('.stg'),'Delivery Board (v3.49): Forwarder chips removed; Dimension now shows as step 1 of the Stage tracker');
   w.setBoardDay(sh(2));
-  ok(brow('T3')&&brow('T3').querySelector('.stg i.on')&&brow('T3').querySelector('.bst b').textContent.length>0,'Delivery Board: confirmed trip sits on its ETD day with its stage steps (status symbol unchanged)');
-  ok([...d.querySelectorAll('#deliveryBoard table.btable thead th')].length===10,'Delivery Board has 10 columns (Total Qty + Stage added)');
+  ok(brow('T3')&&brow('T3').querySelector('.stg b.on')&&brow('T3').title.includes('สถานะ:'),'Delivery Board: confirmed trip sits on its ETD day with its stage steps (status symbol unchanged)');
+  ok([...d.querySelectorAll('#deliveryBoard table.btable thead th')].length===9,'Delivery Board has 9 columns (Total Qty + Stage added, Status column removed)');
 
   // =========================================================================================================== languages
   w.plans=[Object.assign(P('Z1',{dimApproval:{result:'ok'},fwd:[rnd(1,{confDate:sh(2),confTime:'10:00',bookingNo:'BKZ'}),rnd(2)],slides:[{fromDate:sh(2),fromTime:'10:00',toDate:'',toTime:'',pending:true,reason:'r',at:'2026-06-04T00:00:00.000Z',fwd:{round:1,forwarder:'Forwarder A',carrier:'',bookingNo:'BKZ'}}]}),{}),P('Z2'),P('Z3',{fwd:[rnd(1)]})];
