@@ -18,10 +18,10 @@ setTimeout(()=>{
   w.setBoardDay(day);
   const rows=[...d.querySelectorAll('#deliveryBoard tr.brow')];
   ok(rows.length===4,'4 trips on the day ('+rows.length+')');
-  ok(rows.every(r=>r.querySelectorAll('.stg i').length===4),'every row has a 4-step tracker');
+  ok(rows.every(r=>r.querySelectorAll('.stg b').length===4||r.querySelector('.stgx')),'every row has a 4-pill Stage (or Cancel tag)');
   ok(rows.every(r=>!r.querySelector('.fwl')),'Forwarder chips are gone from the board');
   const th=[...d.querySelectorAll('#deliveryBoard table.btable thead th')].map(x=>x.textContent.split('Dim')[0]);
-  ok(th.includes('Total Qty')&&th.length===10,'Total Qty + Stage columns present');
+  ok(th.includes('Total Qty')&&th.includes('Stage')&&!th.some(x=>/สถานะ/.test(x))&&th.length===9,'Total Qty + Stage columns present, Status column removed (9 columns)');
   const T=w.boardTotals(w.boardRows(day,new Date()));
   ok(T.trips===3&&T.pallets===30&&T.qty===3000,'totals skip the Cancel plan: trips 3 · pallets 30 · qty 3,000 ('+T.trips+'/'+T.pallets+'/'+T.qty+')');
   ok(T.sz['40HC']===3&&!T.sz['20GP'],'container counts skip Cancel too');
