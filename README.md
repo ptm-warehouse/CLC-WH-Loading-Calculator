@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.50 · Delivery Board: Stage แบบ Pill + ลบคอลัมน์ Status
+- Stage เป็น Pill 4 อัน (Dim · Booking · Prepare · Delivered — เสร็จ=เขียว ✓, ยังไม่เสร็จ=เทา, Cancel=ป้ายแดง)
+- ลบคอลัมน์ สถานะ (Status) · ตาราง 9 คอลัมน์ · สถานะเดิมดูได้จากแถบสีซ้ายของแถว + tooltip
+- (ส่วนนี้เคยอยู่ใน PR #74 แต่ถูก merge ก่อน commit สุดท้ายเข้า จึงส่งเป็นเวอร์ชันใหม่)
+
 ### v3.49 · Delivery Board: Stage tracker + Total Qty (Figma v10)
 - **Stage แบบ Pill อ่านง่าย** (Dim · Booking · Prepare · Delivered — เสร็จแล้วเป็นสีเขียว ✓, ยังไม่เสร็จเป็นสีเทา, Cancel เป็นป้ายแดง) และ **ลบคอลัมน์ สถานะ (Status) ออก** (ตาราง 9 คอลัมน์; สีแถบซ้ายของแถว + tooltip บอกสถานะเดิม)
 - Stage 4 ขั้นต่อแถว: Firm Dimension (WH Approve OK/NG) → Firm Booking (Logistics ยืนยัน ETD PTM) → Status Prepare (WH ตั้ง "จัดเตรียมชิ้นงานแล้ว") → Delivered Complete · ใช้ข้อมูลเดิม ไม่เพิ่มฟิลด์
