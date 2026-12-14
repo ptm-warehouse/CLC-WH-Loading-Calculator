@@ -1,0 +1,30 @@
+// v3.51 · Shipment Order Record: Order Overview band (KPI cards, container floor tiles per Model, Order Items) - read-only view of the existing calculation
+const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/'});
+const w=dom.window,d=w.document,errs=[];w.addEventListener('error',e=>errs.push(e.message));
+let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};w.alert=()=>{};w.confirm=()=>true;
+const part=(model,o)=>Object.assign({model,description:model,qtyCarton:10,cartonD:40,cartonW:30,cartonH:28,qtyPallet:200,palletD:110,palletW:110,palletH:125,netPC:1.2,grossCarton:13,grossPallet:260},o||{});
+const setup=(ms,ps)=>{w.parts=ps;w.allocations=[];w.models=ms.map(([m,q])=>({model:m,planQty:q,actualQty:null,packingModel:m}));w.generateAllocations();w.renderCalc()};
+setTimeout(()=>{
+  const hero=()=>d.getElementById('sorHero');
+  ok(hero()&&d.querySelector('#calculate #sorHero'),'Order Overview band exists on the Shipment Order Record page');
+  w.models=[];w.allocations=[];w.renderCalc();
+  ok(hero().style.display==='none','hidden while there are no pallets yet');
+  setup([['A',400],['B',200]],[part('A'),part('B')]);
+  ok(hero().style.display!=='none'&&hero().querySelectorAll('.hk').length===4,'4 KPI cards shown once pallets exist');
+  const tiles=hero().querySelectorAll('.hshell .ht:not(.empty)').length;
+  ok(tiles===w.physicalPalletCount()&&tiles===3,'one floor tile per physical pallet ('+tiles+')');
+  ok(hero().querySelectorAll('.hshell .ht').length===w.planStacking().cap,'floor grid shows all container positions ('+hero().querySelectorAll('.hshell .ht').length+')');
+  const rows=[...hero().querySelectorAll('.htab tbody tr')].map(r=>[...r.children].map(x=>x.textContent.trim()));
+  ok(rows.length===2&&rows[0][0]==='A'&&rows[0][2]==='400'&&rows[1][0]==='B'&&rows[1][2]==='200','Order Items lists each Model with its Qty ('+JSON.stringify(rows)+')');
+  ok(/Total Qty/.test(hero().textContent)&&/600/.test(hero().querySelector('.hkpis').textContent),'Total Qty = 600 (matches the Container Summary '+d.getElementById('sQty').textContent+')');
+  ok(d.getElementById('sQty').textContent==='600','Container Summary itself unchanged');
+  setup([['T',800]],[part('T',{palletH:140})]);
+  ok(hero().querySelector('.ht.warn'),'a pallet taller than 130 cm is flagged in orange');
+  const big=[];for(let i=0;i<30;i++)big.push(['M'+i,200]);setup(big,big.map(b=>part(b[0])));
+  const st=w.planStacking(),over=st.floorUsed>st.cap;
+  ok(over?(/ล้นพื้น/.test(hero().textContent)&&hero().querySelector('.hpill.bad')):(/ซ้อนชั้นบน/.test(hero().textContent)&&!hero().querySelector('.hpill.bad')),'30 pallets: '+(over?'over-floor badge + overflow note':'shown as stacked (floor used '+st.floorUsed+'/'+st.cap+'), no over-floor warning'));
+  ok(errs.length===0,'no script errors '+errs.join('|'));
+  console.log(fail?'FAILED '+fail:'ALL PASSED');process.exit(fail?1:0);
+},400);

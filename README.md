@@ -194,6 +194,12 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.51 · Shipment Order Record: Order Overview band (Figma v11)
+- แถบสรุปบนสุดของหน้า: KPI 4 ใบ (Pallet ใช้พื้น/ความจุ, Total Qty, Gross Weight, Volume m³ เทียบความจุตู้), ผังพื้นตู้ตามจำนวนตำแหน่งจริง สีตาม Model (Pallet สูง >130 cm ขอบส้ม · Mix ระบุ), ตาราง Order Items (Pallet / Qty / สูงสุดต่อ Model)
+- แสดงอย่างเดียว ใช้ค่าที่คำนวณอยู่แล้ว ไม่เปลี่ยนกฎจัดวาง/ยอด · ซ่อนเมื่อยังไม่มี Pallet และเมื่อเป็นโหมด Carton
+- ล้นพื้นตู้ = ป้ายแดง · ซ้อน 2 ชั้นที่ยังอยู่ในความจุ = ข้อความ "ซ้อนชั้นบน" (ไม่เตือนผิด)
+- เทสต์ใหม่ `tests/sorhero351.test.js`
+
 ### v3.49 · Delivery Board: Stage tracker + Total Qty (Figma v10)
 - เส้นสถานะ 4 ขั้นต่อแถว: Firm Dimension (WH Approve OK/NG) → Firm Booking (Logistics ยืนยัน ETD PTM) → Status Prepare (WH ตั้ง "จัดเตรียมชิ้นงานแล้ว") → Delivered Complete · ใช้ข้อมูลเดิม ไม่เพิ่มฟิลด์
 - คอลัมน์ Total Qty (pcs) และแถบรวมท้ายตาราง (Trips · Pallet · Total Qty · ตู้แยกขนาด · Order Type) **ไม่นับแผน Cancel**
