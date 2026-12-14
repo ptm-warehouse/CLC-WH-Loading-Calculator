@@ -72,7 +72,7 @@ setTimeout(async()=>{
   const rowsOf=id=>[...board.querySelectorAll('tr.brow')].filter(r=>r.textContent.includes(id));
   ok(!!grp&&/Wait Log Confirm Schedule · 1 เที่ยว/.test(grp.textContent)&&/ไม่ใช้ Log Request Container Date/.test(grp.textContent),'Delivery Board: a group "Wait Log Confirm Schedule" lists the plans without an ETD PTM from Logistics (1)');
   {const r=rowsOf('W-1')[0],tds=r&&[...r.children].map(x=>x.textContent);
-   ok(r&&tds[0]==='-'&&tds[1]==='-'&&/Wait Log Confirm Schedule/.test(tds[9])&&tds[2].includes('-')&&!tds[0].includes(w.dmy(day)),'the waiting plan has NO วันที่ส่ง / เวลา (the Log Request Container Date is not shown) and its status is Wait Log Confirm Schedule');}
+   ok(r&&tds[0]==='-'&&tds[1]==='-'&&/Wait Log Confirm Schedule/.test(r.title)&&tds[2].includes('-')&&!tds[0].includes(w.dmy(day)),'the waiting plan has NO วันที่ส่ง / เวลา (the Log Request Container Date is not shown) and its status is Wait Log Confirm Schedule');}
   ok(rowsOf('C-1').length===1&&rowsOf('C-1')[0].children[0].textContent.includes(w.dmy(day))&&rowsOf('C-1')[0].children[1].textContent.includes('13:30'),'a plan Logistics confirmed (Firm) shows its ETD PTM date and time as วันที่ส่ง / เวลา');
   ok(rowsOf('L-1').length===1&&rowsOf('L-1')[0].children[0].textContent.includes(w.dmy(day)),'a plan with its own etd (saved before v3.10) is placed on that day');
   ok(w.boardRows(day,new Date()).map(r=>r.p.planId).sort().join()==='C-1,L-1','the day list and the day counters hold only plans that have an ETD PTM (2) - the waiting plan is in no day');
