@@ -320,7 +320,7 @@ setTimeout(async()=>{
      Q('S-DELAY','14:00',{requestDate:w.shiftDay(day,-1)})];
    w.setBoardDay(far);
    const th=[...d.querySelectorAll('#deliveryBoard table.btable thead th')].map(x=>x.textContent);
-   ok(th.join('|')==='วันที่ส่ง|เวลา|คันที่|Order Type|จุดส่ง (Destination · Port)|ขนาดตู้|Pallet|สถานะ (Status)','Delivery Board columns: '+th.join(' | '));
+   ok(th.join('|')==='วันที่ส่ง|เวลา|คันที่|Order Type|จุดส่ง (Destination · Port)|ขนาดตู้|Pallet|Total Qty|StageDim → Booking → Prepare → Delivered|สถานะ (Status)','Delivery Board columns: '+th.join(' | '));
    const rowOf=id=>[...d.querySelectorAll('#deliveryBoard tr.brow')].find(r=>r.textContent.includes(id));
    const lab=id=>{const r=rowOf(id);return r?r.querySelector('.bst b').textContent+'/'+r.querySelector('.sdot').style.background:'-'};
    const want={'S-DONE':'สำเร็จ','S-READY':'จัดเตรียมชิ้นงานแล้ว','S-SHORT':'ชิ้นงานไม่พอจัดส่ง','S-NONE':'ยังไม่จัดเตรียม','S-CANCEL':'Cancel','S-SLIDE':'Slide'};
@@ -329,7 +329,7 @@ setTimeout(async()=>{
    w.setBoardDay(far);
    const cols=BS=>BS;const colors=new Set(Object.keys(want).map(id=>lab(id).split('/')[1]));ok(colors.size===6,'every status has its own circle colour ('+[...colors].join(' ')+')');
    const leg=d.getElementById('statusLegend');ok(leg&&leg.querySelectorAll('.sdot').length===8&&['สำเร็จ','จัดเตรียมชิ้นงานแล้ว','ชิ้นงานไม่พอจัดส่ง','ยังไม่จัดเตรียม','Wait Log Confirm Schedule','Delay','Cancel','Slide'].every(s=>leg.textContent.includes(s)),'Status Symbol legend lists all 8 statuses with a circle each');
-   const r=rowOf('S-READY');ok(r.children.length===8&&/40HC/.test(r.textContent)&&/Firm/.test(r.textContent)&&/X · Y/.test(r.textContent)&&r.children[5].textContent==='40HC'&&r.children[6].textContent==='7','a row shows Order Type, Destination · Port, container size and Pallet');
+   const r=rowOf('S-READY');ok(r.children.length===10&&/40HC/.test(r.textContent)&&/Firm/.test(r.textContent)&&/X · Y/.test(r.textContent)&&r.children[5].textContent==='40HC'&&r.children[6].textContent==='7','a row shows Order Type, Destination · Port, container size and Pallet');
    const tn=[...d.querySelectorAll('#deliveryBoard tr.brow:not(.jrow)')].map(x=>x.querySelector('.tno').textContent);ok(tn.join()==='1,2,3,4,5,6','คันที่ runs 1..n by time within the day ('+tn.join()+')');
    ok(rowOf('S-SLIDE').children[1].textContent.includes('15:00')&&rowOf('S-SLIDE').children[1].textContent.includes('เดิม 13:00'),'Slide: the NEW time is shown, the original time as a small note');
    // Warehouse sets the preparation status in the booking dialog; it lands on the board

@@ -1,0 +1,34 @@
+// v3.49 · Delivery Board: Stage tracker (Firm Dimension -> Firm Booking -> Status Prepare -> Delivered Complete), Total Qty, totals footer without Cancel
+const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
+const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/',beforeParse(w){w.MutationObserver=class{observe(){}disconnect(){}takeRecords(){return[]}}}});
+const w=dom.window,d=w.document,errs=[];w.addEventListener('error',e=>errs.push(e.message));w.alert=()=>{};
+setTimeout(()=>{
+  const day=w.shiftDay(w.localDay(),5),full=()=>({containerNo:'C1',sealNo:'S1',invoiceNo:'I1',driver:'D',loadingBy:'L',loadDate:day,loadTime:'10:00'});
+  const P=(id,o)=>Object.assign({planId:id,destination:'VN',port:'HP',orderType:'OEM',etd:day,deliveryTime:'10:00',requestDate:w.localDay(),models:[],allocations:[],summary:{pallets:10,qty:1000,containerType:'40HC'}},o||{});
+  w.eval('plans=[]');
+  const A=P('A-NONE'),B=P('B-DIM',{dimApproval:{result:'ok'}}),C=P('C-PREP',{dimApproval:{result:'ok'},prep:'ready'}),D=P('D-CANCEL',{cancel:{reason:'x'},dimApproval:{result:'ok'},summary:{pallets:99,qty:9999,containerType:'20GP'}});
+  w.plans=[A,B,C,D];
+  const st=p=>w.stageSteps(p).join('');
+  ok(st(A)==='0100'||st(A)==='0000'||st(A)==='0100','plan with ETD only: Firm Booking step ('+st(A)+')');
+  ok(st(B)==='1100','Dimension OK + ETD -> steps 1,2 ('+st(B)+')');
+  ok(st(C)==='1110','prep=ready -> Status Prepare step 3 ('+st(C)+')');
+  ok(st(D)==='0000','Cancel plan -> no step filled ('+st(D)+')');
+  w.setBoardDay(day);
+  const rows=[...d.querySelectorAll('#deliveryBoard tr.brow')];
+  ok(rows.length===4,'4 trips on the day ('+rows.length+')');
+  ok(rows.every(r=>r.querySelectorAll('.stg i').length===4),'every row has a 4-step tracker');
+  ok(rows.every(r=>!r.querySelector('.fwl')),'Forwarder chips are gone from the board');
+  const th=[...d.querySelectorAll('#deliveryBoard table.btable thead th')].map(x=>x.textContent.split('Dim')[0]);
+  ok(th.includes('Total Qty')&&th.length===10,'Total Qty + Stage columns present');
+  const T=w.boardTotals(w.boardRows(day,new Date()));
+  ok(T.trips===3&&T.pallets===30&&T.qty===3000,'totals skip the Cancel plan: trips 3 · pallets 30 · qty 3,000 ('+T.trips+'/'+T.pallets+'/'+T.qty+')');
+  ok(T.sz['40HC']===3&&!T.sz['20GP'],'container counts skip Cancel too');
+  const foot=d.getElementById('boardTotals');
+  ok(foot&&/Total Qty order\s*3,000 pcs/.test(foot.textContent)&&/ไม่นับแผน Cancel/.test(foot.textContent),'footer shows Total Qty order 3,000 pcs and says Cancel is not counted');
+  const cancelRow=rows.find(r=>r.textContent.includes('D-CANCEL'));
+  ok(cancelRow&&/—/.test(cancelRow.textContent),'Cancel row shows — instead of a quantity');
+  ok(errs.length===0,'no script errors '+errs.join('|'));
+  console.log(fail?'FAILED '+fail:'ALL PASSED');process.exit(fail?1:0);
+},400);

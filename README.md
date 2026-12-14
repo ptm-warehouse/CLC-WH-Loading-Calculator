@@ -194,6 +194,12 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.49 · Delivery Board: Stage tracker + Total Qty (Figma v10)
+- เส้นสถานะ 4 ขั้นต่อแถว: Firm Dimension (WH Approve OK/NG) → Firm Booking (Logistics ยืนยัน ETD PTM) → Status Prepare (WH ตั้ง "จัดเตรียมชิ้นงานแล้ว") → Delivered Complete · ใช้ข้อมูลเดิม ไม่เพิ่มฟิลด์
+- คอลัมน์ Total Qty (pcs) และแถบรวมท้ายตาราง (Trips · Pallet · Total Qty · ตู้แยกขนาด · Order Type) **ไม่นับแผน Cancel**
+- เอา chip Forwarder / Dimension ออกจากช่อง Status (Dimension ไปอยู่ที่ขั้น 1 ของ Stage) · ตารางเป็น 10 คอลัมน์
+- แก้เทสต์เดิม `delivery` / `flow39` ให้ตรงคอลัมน์ใหม่ · เทสต์ใหม่ `tests/board349.test.js`
+
 ### v3.47 · Delivery Booking + หน้าที่เหลือตามแบบ Figma
 - Delivery Booking: กล่องสรุป 5 ช่อง (Firm รอส่ง / Delivered Complete / Slide / Cancelled / รูปยังไม่ครบ) กดเพื่อกรอง
 - ทุกหน้า: แถบ Filter เป็นการ์ดขาว, หัวข้อมีเส้นคั่น, ตารางมีเงาและ highlight แถวเมื่อชี้ (Booking / History / Part Master / Destination-Port / Users)
