@@ -4,7 +4,7 @@
 const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/'});
-const w=dom.window,d=w.document,errs=[];w.addEventListener('error',e=>errs.push(e.message));
+const w=dom.window,d=w.document,errs=[];w.eval('SLIP_FX').on=false;   // v3.63: these tests cover the flowing Slip layout; the fixed one-page form is tested in slip361w.addEventListener('error',e=>errs.push(e.message));
 let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
 w.alert=()=>{};w.confirm=()=>true;w.scrollTo=()=>{};
 const $=id=>d.getElementById(id);const TH=/[฀-๿]/;

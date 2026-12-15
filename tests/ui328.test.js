@@ -12,7 +12,7 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
 const part=(model,o)=>Object.assign({model,description:model,qtyCarton:8,cartonD:28.2,cartonW:46.4,cartonH:43.3,qtyPallet:192,palletD:110,palletW:110,palletH:142.9,netPC:1.25,grossCarton:11,grossPallet:235,palletStack:'N'},o||{});
 const PARTS=()=>[part('DMH-Z5350BT02/XNCS',{qtyCarton:4,cartonW:53.7,cartonD:34.4,cartonH:35.5,qtyPallet:96,palletH:155}),part('SPH-C10BT/XNES',{qtyPallet:192,palletH:142.9}),part('DEH-S4250BT/XNGS',{qtyPallet:192,palletH:142.9}),part('FH-S725BT/XNES',{qtyCarton:4,cartonD:29,cartonW:50.8,cartonH:34.3,qtyPallet:200,palletH:147.2})];
 function open(){
-  const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/'});const w=dom.window,d=w.document;
+  const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/'});const w=dom.window,d=w.document;w.eval('SLIP_FX').on=false;   // v3.63: these tests cover the flowing Slip layout; the fixed one-page form is tested in slip361
   const alerts=[],printed=[],errs=[];w.addEventListener('error',e=>errs.push(e.message));w.alert=m=>alerts.push(m);w.confirm=()=>true;w.scrollTo=()=>{};w.toast=()=>{};
   w.open=()=>({document:{open(){},write(h){printed.push(h)},close(){}},closed:false});
   return {w,d,alerts,printed,errs};
