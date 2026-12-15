@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.57 · BL diff: แก้ยอดมือใน "3 Pallet Allocation" แล้วเห็นส่วนต่างทันที
+
+- เมื่อแก้ Qty/Pallet เอง (หรือเพิ่ม Manual Pallet) ระบบเทียบยอด Pallet รวมต่อ Model กับ Shipment Order ทันที: แสดงตาราง Model · Shipment Order · Allocated · **BL diff** (+ เกิน / − ขาด) และผลรวม; ครบทุก Model แสดงแถบเขียว (เฉพาะเมื่อมี Manual); ไม่มี Manual และยอดครบ = ไม่แสดงอะไร
+- แสดงอย่างเดียว ไม่เปลี่ยนการคำนวณ/จัด Pallet; เทสต์ `tests/bl357.test.js`
+
 ### v3.56 · แก้ Bug: ตาราง Pallet Allocation Detail (Plan Detail) แสดงเป็นกล่องแดงเมื่อมี Mix / Stack
 
 - สาเหตุ: v3.55 ตั้ง class `top` ให้แถวแรกของ Mix / Stack ซึ่งชนกับ `.top` (แถบหัวแอป: พื้นแดงเข้ม, flex) ในหน้าแอป → แถวพังเป็นกล่องแดงตั้ง (Slip ที่พิมพ์ไม่โดนเพราะเป็นเอกสารแยก)
