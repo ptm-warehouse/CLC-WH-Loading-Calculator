@@ -12,7 +12,7 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
 const part=(model,o)=>Object.assign({model,description:model,qtyCarton:8,cartonD:28.2,cartonW:46.4,cartonH:43.3,qtyPallet:192,palletD:110,palletW:110,palletH:142.9,netPC:1.25,grossCarton:11,grossPallet:235,palletStack:'N'},o||{});
 const PARTS=()=>[part('DMH-Z5350BT02/XNCS',{qtyCarton:4,cartonW:53.7,cartonD:34.4,cartonH:35.5,qtyPallet:96,palletH:155}),part('SPH-C10BT/XNES',{qtyPallet:192,palletH:142.9}),part('DEH-S4250BT/XNGS',{qtyPallet:192,palletH:142.9}),part('FH-S725BT/XNES',{qtyCarton:4,cartonD:29,cartonW:50.8,cartonH:34.3,qtyPallet:200,palletH:147.2})];
 function open(){
-  const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/'});const w=dom.window,d=w.document;
+  const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/'});const w=dom.window,d=w.document;w.eval('SLIP_FX').on=false;   // v3.63: these tests cover the flowing Slip layout; the fixed one-page form is tested in slip361
   const alerts=[],printed=[],errs=[];w.addEventListener('error',e=>errs.push(e.message));w.alert=m=>alerts.push(m);w.confirm=()=>true;w.scrollTo=()=>{};w.toast=()=>{};
   w.open=()=>({document:{open(){},write(h){printed.push(h)},close(){}},closed:false});
   return {w,d,alerts,printed,errs};
@@ -119,7 +119,7 @@ const txt=e=>e.textContent.replace(/\s+/g,' ').trim();
 
   // ---------- 5. Slip: Net kg
   const fmtN=w.eval('fmt'),sh=w.slipHtml(w.makePlan()),sd=new JSDOM(sh).window.document,pt=sd.querySelector('table.pat'),ph=[...pt.querySelectorAll('thead th')].map(txt);
-  ok(ph.join('|')==='No.|Type Model|Skid No.|Qty/ Pallet|Total Qty|Net kg /Pallet|Gross kg /Pallet|D × W × H (cm)|Stack รวมGross · D×W×H|Remark|Prep✓|Check✓|นับ / Count|Note|1st|End','v3.55 Slip columns: … Skid No. 1st/End · Total Qty · Net · Gross · D×W×H · Stack รวม · Remark ('+ph.join('|')+')');
+  ok(ph.join('|')==='No.|Type Model|Skid No.|Qty/ Pallet|Total Qty|Net kg /Pallet|Gross kg /Pallet|D × W × H (cm)|Stack รวมGross · D×W×H|Remark|Confirm Check|1st|End|Count|Carton|Pack STD|Pallet','v3.55 Slip columns: … Skid No. 1st/End · Total Qty · Net · Gross · D×W×H · Stack รวม · Remark ('+ph.join('|')+')');
   // v3.55: the sum of the Gross/Net the slip prints (a Mix pallet once; merged runs x count) equals the plan totals
   {const sr=[...pt.querySelectorAll('tbody tr')],num=c=>parseFloat(String(c.textContent).replace(/,/g,''))||0;let net=0,gr=0;
    sr.forEach(r=>{const tds=[...r.children],cnt=/\((\d+)×\)/.exec(r.textContent),k=cnt?+cnt[1]:1,hasG=!!r.querySelector('td.r[rowspan]');const rs=[...r.querySelectorAll('td.r')];net+=num(rs[2])*k;if(hasG)gr+=num(rs[3])*k});

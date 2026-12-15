@@ -12,7 +12,7 @@ const PA={model:'CTN-A',description:'Model A',qtyCarton:10,cartonD:40,cartonW:60
 const PB={model:'CTN-B',description:'Model B',qtyCarton:5,cartonD:50,cartonW:50,cartonH:50,qtyPallet:100,palletD:110,palletW:110,palletH:125,netPC:2,grossCarton:11,grossPallet:1200};
 function thaiLeft(root){const out=[];const wk=root.ownerDocument.createTreeWalker(root,4);let n;while((n=wk.nextNode())){if(TH.test(n.data))out.push(n.data.trim().slice(0,70))}root.querySelectorAll('[title],[placeholder],[aria-label]').forEach(e=>['title','placeholder','aria-label'].forEach(a=>{const v=e.getAttribute(a);if(v&&TH.test(v))out.push(a+': '+v.slice(0,60))}));return out}
 (async()=>{
-  const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/'});const w=dom.window,d=w.document,errs=[];
+  const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/'});const w=dom.window,d=w.document,errs=[];w.eval('SLIP_FX').on=false;   // v3.63: these tests cover the flowing Slip layout; the fixed one-page form is tested in slip361
   w.addEventListener('error',e=>errs.push(e.message));const alerts=[];w.alert=m=>alerts.push(String(m));w.confirm=()=>true;w.scrollTo=()=>{};await tick(250);
   const $=id=>d.getElementById(id),day=w.localDay(),fmt=w.eval('fmt');
   d.getElementById('authScreen').classList.add('auth-hidden');
