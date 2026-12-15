@@ -99,7 +99,7 @@ setTimeout(()=>{
    w.parts=[part('A'),part('C')];w.models=[['A',200],['C',400]].map(([m,q])=>({model:m,planQty:q,actualQty:null,packingModel:m}));$('stackPallet').checked=false;w.generateAllocations();w.renderCalc();
    w.setStack(w.allocations.findIndex(a=>a.shipmentModel==='C'),'Y');
    const sl3=w.slipHtml(w.makePlan());
-   ok(/Y · <b class="stk"[^>]*>Stack ×2<\/b>/.test(sl3)&&!/Stack = Y · 2 pallets/.test(sl3),'Slip: a Stack = Y pallet is still marked Stack ×2 in the Stack column (the separate Stack Pallet section is gone)');
+   ok(/<td class="stkc"[^>]*><span class="rk st">Stack ×2<\/span><\/td>/.test(sl3)&&!/Stack = Y · 2 pallets/.test(sl3),'Slip: a Stack = Y pallet is still marked Stack ×2 in the Stack column (the separate Stack Pallet section is gone)');
    // the slip is computed from the SAVED plan, the open form is not disturbed
    const before=JSON.stringify(w.allocations.map(a=>a.stack));w.slipHtml(w.makePlan());ok(JSON.stringify(w.allocations.map(a=>a.stack))===before,'printing the slip leaves the open form untouched');
   }

@@ -473,7 +473,7 @@ function generateAllocations(){
     out.push(...auto,...mine);
   }
   allocations=out;regroupAutoMix();   // remainder pallets: same / similar carton size first (v3.23)
-  recalcDerived();autoStackOnOverflow();
+  recalcDerived();autoStackOnOverflow();groupStackPairs();
   if(over.length&&typeof toast==='function')toast('⚠ Manual Pallet เกินยอด Shipment Qty — ตรวจยอดอีกครั้ง: '+over.map(o=>o.model+' '+fmt(o.held)+' / '+fmt(o.eff)).join(', '));
 }
 function makeAlloc(m,p,idx,qtyBefore,qty,stack,group,total){const baseCap=n(p.qtyPallet)||qty;const rem=qty<(baseCap*(stack==='Y'?2:1));return {shipmentModel:m.model,packingModel:p.model,name:p.description,packStd:n(p.qtyCarton),netKgCtn:n(p.netPC)*n(p.qtyCarton),grossKgCtn:n(p.grossCarton),cartonD:n(p.cartonD),cartonW:n(p.cartonW),cartonH:n(p.cartonH),stack,mixGroup:group,ctnNo:n(p.qtyCarton)?Math.ceil(qty/n(p.qtyCarton)):0,skidTotal:total,skidNo:idx,qtyBefore,qtyPallet:qty,blDiff:Math.max(0,qtyBefore-qty),netKg:n(p.netPC)*qty,grossKgPallet:n(p.qtyPallet)?n(p.grossPallet)/n(p.qtyPallet)*qty:0,grossLine:0,palletD:n(p.palletD),palletW:n(p.palletW),palletH:n(p.palletH)*(stack==='Y'?2:1),remark:'',isRemainder:rem};}
@@ -1300,6 +1300,9 @@ table.pat tfoot tr td{padding:5px;font-size:13px;font-weight:800;background:#FBE
 table.pat td b{font-weight:800}
 table.pat th.r,table.pat td.r{text-align:right}table.pat th.ctr,table.pat td.ctr{text-align:center}
 table.pat tbody tr td.rkc{white-space:normal;word-break:break-word}
+ table.pat td.rng{font-weight:800;color:#A90533}table.pat td .cnt{color:#7d6f75;font-weight:400}table.pat tbody tr.top td{border-top:2px solid #A90533}
+table.pat td.stkc{text-align:center;white-space:nowrap;line-height:1.3;border-left:3px solid #9fb8e8;background:#f6f9ff}table.pat td.stkc b{display:block;font-size:1.05em}table.pat td.stkc span{display:block;color:#5b4f54}table.pat td.stkc.nil{color:#b5a9ae;border-left:0;background:#fff}
+table.pat .rk.st{display:inline-block;background:#e1ecff;color:#1f4d9a;border:1px solid #b9cdf3;margin-bottom:2px}table.pat .rkr{font-size:.9em;color:#1f4d9a;font-weight:700}table.pat .brk{color:#A90533;font-size:1.4em;line-height:.6;vertical-align:middle}table.pat th small{font-weight:400}
 table.pat thead{display:table-header-group}table.pat tr{break-inside:avoid}
 .rk{display:inline-block;padding:0 7px;border-radius:9px;font-weight:700;font-size:.92em;line-height:1.25;white-space:nowrap}
 .rk.rm{background:#fde4d2;color:#9a3c00;border:1px solid #f3c29c}.rk.mx{background:#fff2b8;color:#6b4e00;border:1px solid #e6cf6a}
@@ -1429,21 +1432,44 @@ function noteItems(p){
 function slipStackData(p){
   try{return withPlanCtx(p,()=>{
     const st=planStacking(),by=new Map(),plain=pl=>pl&&{seq:pl.seq,name:pl.kind==='mix'?pl.label:pl.rows[0].shipmentModel,rem:pl.kind==='rem',h:pl.h,gross:pl.gross,units:pl.units};
-    st.pairs.forEach(pr=>{const a=Math.min(pr.bottom.seq,pr.top.seq),b=Math.max(pr.bottom.seq,pr.top.seq);by.set(pr.bottom.seq,{tag:'Stack '+a+'-'+b,role:'▼'});by.set(pr.top.seq,{tag:'Stack '+a+'-'+b,role:'▲'})});
+    st.pairs.forEach(pr=>{const a=Math.min(pr.bottom.seq,pr.top.seq),b=Math.max(pr.bottom.seq,pr.top.seq),tot={gross:pr.bottom.gross+pr.top.gross,h:pr.bottom.h+pr.top.h};by.set(pr.bottom.seq,Object.assign({tag:'Stack '+a+'-'+b,role:'▼'},tot));by.set(pr.top.seq,Object.assign({tag:'Stack '+a+'-'+b,role:'▲'},tot))});   // v3.55: + the stacked Gross kg and height of the pair
     st.pls.forEach(pl=>{if(pl.units)by.set(pl.seq,{tag:'Stack ×2',role:''})});
     const pos=[];st.positions.forEach((ps,k)=>{if(ps[1]||ps[0].units)pos.push({row:Math.floor(k/2)+1,right:k%2===1,out:k>=st.cap,b:plain(ps[0]),t:plain(ps[1])})});
     return {by,pos,manual:st.layoutManual,odd:st.positions.length%2===1,floor:st.positions.length,cap:st.cap};
   })}catch(e){return null}
 }
 // v3.19 ONE Pallet Allocation Detail table for the Shipment Detail Slip and for Plan Detail (WH FG → Dimension). tot = {qty,pallets,cbm,gross}
+// v3.55 · Pallet Allocation Detail laid out like the Excel packing sheet: one line per run of identical pallets with Skid No. 1st – End, a Mix Pallet = lines under one Skid No. (Gross once for the pallet),
+// and two pallets stacked on each other (Stack a-b) listed one after the other with ONE "Stack รวม" cell (stacked Gross kg and D × W × H). Same numbers as before - only the layout.
+function allocDetailItems(p){
+  const al=p.allocations||[],seq=palletSeqOf(al),SK=slipStackData(p),PI=palletInfoOf(al),bySeq=new Map(),units=[];
+  al.forEach((a,i)=>{const sq=seq.get(i);let u=bySeq.get(sq);if(!u){u={seq:sq,rows:[],pair:SK&&SK.by.get(sq)||null};bySeq.set(sq,u);units.push(u)}u.rows.push(i)});
+  const items=[];
+  units.forEach(u=>{const i0=u.rows[0],a=al[i0],g=PI.byRow.get(i0),mix=u.rows.length>1,pr=u.pair&&u.pair.role?u.pair:null;
+    const sig=mix||pr||!g||g.kind!=='full'?null:[a.shipmentModel,a.qtyPallet,a.palletD,a.palletW,a.palletH,a.netKg,a.grossLine,a.stack,String(a.remark||'').trim()].join('\u0001');
+    const last=items[items.length-1];
+    if(sig&&last&&last.sig===sig&&last.seqEnd+1===u.seq){last.seqEnd=u.seq;last.count++;return}
+    items.push({mix,rows:u.rows,seqStart:u.seq,seqEnd:u.seq,count:1,sig,pair:pr,x2:u.pair&&!u.pair.role?u.pair:null,kind:g&&g.kind,label:g&&g.label})});
+  return {al,items,PI,SK};
+}
+function allocDisplayRows(p){try{const d=allocDetailItems(p);return d.items.reduce((t,it)=>t+it.rows.length,0)}catch(e){return (p.allocations||[]).length}}
 function allocDetailHtml(p,tot){
-  const al=p.allocations||[],seq=palletSeqOf(al),SK=slipStackData(p),SKID=skidLabelsOf(al),PI=palletInfoOf(al);
-  // v3.18 Remark: a Pallet เศษ (partial pallet of ONE Model) and a Mix Pallet (>= 2 Models on one pallet) are named here, then the remark typed on the row
-  const remarkOf=i=>{const g=PI.byRow.get(i),tag=!g?'':g.kind==='mix'?'<span class="rk mx">'+esc(g.label)+'</span>':g.kind==='rem'?'<span class="rk rm">Pallet เศษ</span>':'',t=String(al[i].remark||'').trim();return tag+(t?(tag?' ':'')+esc(t):'')};
-  let prev=null,gi=0;
-  const rows=al.map((a,i)=>{if(prev!==null&&a.shipmentModel!==prev)gi++;prev=a.shipmentModel;
-    return '<tr class="g'+(gi%2)+'"><td class="ctr">'+(i+1)+'</td><td><b>'+esc(a.shipmentModel||'-')+'</b></td><td class="ctr">'+(()=>{const k=SK&&SK.by.get(seq.get(i));return '<span style="white-space:nowrap">'+esc(a.stack||'N')+(k?' · <b class="stk" style="color:#7a1c3a">'+esc(k.tag)+(k.role?' '+k.role:'')+'</b>':'')+'</span>'})()+'</td><td class="r">'+fmt(a.qtyPallet)+'</td><td class="ctr">'+fmt(seq.get(i))+'</td><td class="ctr">'+esc(SKID.get(i)||'-')+'</td><td class="ctr">'+fmtI(a.palletD)+' × '+fmtI(a.palletW)+' × '+fmtI(a.palletH)+'</td><td class="r">'+fmtI(a.netKg)+'</td><td class="r">'+(()=>{const g=PI.byRow.get(i);return g&&g.rows.length>1?(g.rows[0]===a?fmtI(g.rows.reduce((t,x)=>t+n(x.grossLine),0)):''):fmtI(a.grossLine)})()+'</td><td class="rkc">'+remarkOf(i)+'</td></tr>'}).join('');
-  return '<table class="pat"><thead><tr><th class="ctr" style="width:8mm">No.</th><th style="width:37mm">Model No.</th><th class="ctr" style="width:27mm">Stack</th><th class="r" style="width:13mm">Qty/ Pallet</th><th class="ctr" style="width:12mm">Pallet Seq</th><th class="ctr" style="width:14mm">Pallet No.</th><th class="ctr" style="width:29mm">D × W × H (cm)</th><th class="r" style="width:13mm">Net kg</th><th class="r" style="width:15mm">Gross kg</th><th>Remark</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td colspan="3">TOTAL</td><td class="r">'+fmt(tot.qty)+'</td><td class="ctr">'+fmt(tot.pallets)+' plt</td><td></td><td class="ctr">'+fmt(tot.cbm)+' m³</td><td class="r">'+fmtI(tot.net)+'</td><td class="r">'+fmtI(tot.gross)+'</td><td></td></tr></tfoot></table>';
+  const D=allocDetailItems(p),al=D.al,items=D.items,PI=D.PI;let no=0;
+  const remarkOf=(i,it,first)=>{const g=PI.byRow.get(i),tag=!first||!g?'':g.kind==='mix'?'<span class="rk mx">'+esc(g.label)+'</span>':g.kind==='rem'?'<span class="rk rm">Pallet เศษ</span>':'',t=String(al[i].remark||'').trim(),role=first&&it.pair?'<span class="rkr">'+it.pair.role+(it.pair.role==='▼'?' ล่าง':' บน')+'</span>':'';return tag+(t?(tag?' ':'')+esc(t):'')+(role?(tag||t?'<br>':'')+role:'')};
+  const stackTd=(pair,rs)=>pair?'<td class="stkc" rowspan="'+rs+'"><span class="rk st">'+esc(pair.tag)+'</span>'+(pair.role?'<b>'+fmtI(pair.gross)+' kg</b><span>110 × 110 × '+fmtI(pair.h)+'</span>':'')+'</td>':'<td class="stkc nil" rowspan="'+rs+'">–</td>';
+  let h='',k=0;
+  for(let x=0;x<items.length;x++){const it=items[x],nx=items[x+1],joined=!!(it.pair&&nx&&nx.pair&&nx.pair.tag===it.pair.tag);k++;
+    const span=it.rows.length+(joined?nx.rows.length:0),units=joined?[it,nx]:[it];
+    units.forEach((u,ui)=>{const n0=u.rows.length;u.rows.forEach((i,ri)=>{const a=al[i],first=ri===0;no++;
+      const tr='<tr class="g'+(k%2)+(first&&(u.mix||(u.pair&&ui===0))?' top':'')+'"><td class="ctr">'+no+'</td><td><b>'+esc(a.shipmentModel||'-')+'</b>'+'</td>'
+        +(first?'<td class="ctr rng" rowspan="'+n0+'">'+u.seqStart+'</td><td class="ctr rng" rowspan="'+n0+'">'+u.seqEnd+'</td>':'')
+        +'<td class="r">'+fmt(a.qtyPallet)+'</td><td class="r">'+(u.mix?fmt(a.qtyPallet):'<b>'+fmt(n(a.qtyPallet)*u.count)+'</b>'+(u.count>1?' <span class="cnt">('+u.count+'×)</span>':''))+'</td><td class="r">'+fmtI(a.netKg)+'</td>'
+        +(first?'<td class="r" rowspan="'+n0+'">'+(u.mix?fmtI(u.rows.reduce((t,j)=>t+n(al[j].grossLine),0))+' <span class="brk">}</span>':fmtI(a.grossLine))+'</td><td class="ctr" rowspan="'+n0+'">'+fmtI(a.palletD)+' × '+fmtI(a.palletW)+' × '+fmtI(a.palletH)+'</td>':'')
+        +(first&&ui===0?stackTd(u.pair||u.x2,joined?span:n0):(first&&!joined?stackTd(u.pair||u.x2,n0):''))
+        +(first?'<td class="rkc" rowspan="'+n0+'">'+remarkOf(i,u,true)+'</td>':'')+'</tr>';
+      h+=tr})});
+    if(joined)x++}
+  return '<table class="pat"><thead><tr><th class="ctr" rowspan="2" style="width:8mm">No.</th><th rowspan="2">Type Model</th><th class="ctr" colspan="2">Skid No.</th><th class="r" rowspan="2" style="width:13mm">Qty/ Pallet</th><th class="r" rowspan="2" style="width:15mm">Total Qty</th><th class="r" rowspan="2" style="width:13mm">Net kg /Pallet</th><th class="r" rowspan="2" style="width:15mm">Gross kg /Pallet</th><th class="ctr" rowspan="2" style="width:29mm">D × W × H (cm)</th><th class="ctr" rowspan="2" style="width:27mm">Stack รวม<br><small>Gross · D×W×H</small></th><th rowspan="2" style="width:24mm">Remark</th></tr><tr><th class="ctr" style="width:10mm">1st</th><th class="ctr" style="width:10mm">End</th></tr></thead><tbody>'+h+'</tbody><tfoot><tr><td colspan="5">TOTAL</td><td class="r">'+fmt(tot.qty)+'</td><td class="r">'+fmtI(tot.net)+'</td><td class="r">'+fmtI(tot.gross)+'</td><td class="ctr" colspan="2">'+fmt(tot.pallets)+' plt · '+fmt(tot.cbm)+' m³</td><td></td></tr></tfoot></table>';
 }
 // v3.19 one A4 page. Step 0 = biggest type … 5 = smallest. Height of the printed page in mm = base + models x m + pallet rows x a (measured in Chrome, tests/slip319.test.js);
 // the print window re-checks with the real layout (SLIP_FIT_JS) and steps further down if a long Remark / Description wrapped.
@@ -1458,7 +1484,7 @@ function slipBody(p){
   const al=p.allocations||[],sm=p.summary||{};
   const items=noteItems(p);
   const mrows=items.map(r=>'<tr><td class="ctr">'+r.no+'</td><td><b>'+esc(r.model)+'</b></td><td>'+esc(r.desc)+'</td><td class="r">'+fmt(r.plan)+'</td><td class="r">'+fmt(r.qty)+'</td></tr>').join('');
-  const tier=slipFitTier(items.length,carton?(CC.rows||[]).length:al.length);
+  const tier=slipFitTier(items.length,carton?(CC.rows||[]).length:allocDisplayRows(p));
   const cont=sm.containerType?sm.containerType+(carton?' · Carton (no pallet) · length '+fmtI(Math.round(CC.len))+'/'+fmtI(CC.L)+' cm':' · Floor '+fmt(sm.floorUsed)+'/'+fmt(sm.floorCap)+(sm.stackPairs?' · Stack '+sm.stackPairs+' คู่':'')):'';
   const body='<main class="sheet slip f'+tier+'">'+slipHeader('SHIPMENT DETAIL SLIP','ใบรายละเอียดการจัดส่ง · Warehouse / Logistics',p.planId,'Request '+(dmy(p.requestDate)||'-'))
     +'<div class="sec">Shipment Information</div><div class="grid g6 cmp">'
@@ -3031,13 +3057,36 @@ function manualStackAdd(){
   const warn=[];if(!pb.flat)warn.push('ตัวล่างผิวหน้าไม่เรียบ');if(pt.gross>pb.gross+1e-9)warn.push('ตัวบนหนักกว่าตัวล่าง ('+fmtI(pt.gross)+' > '+fmtI(pb.gross)+' kg)');
   if(warn.length&&!confirm('คำเตือน: '+warn.join(' · ')+'\nยังต้องการจับคู่ Stack นี้หรือไม่?'))return;
   manualStack=(manualStack||[]).filter(m=>![m.bottom,m.top].some(r=>r===b.value||r===t.value));
-  manualStack.push({bottom:b.value,top:t.value});renderCalc();
+  manualStack.push({bottom:b.value,top:t.value});groupStackPairs();renderCalc();
 }
 function manualStackRemove(i){manualStack.splice(i,1);renderCalc()}
 function manualStackClear(){manualStack=[];renderCalc()}
 // ---- Overflow -> Stack = Y: when the pallets do not fit the Layer-1 floor of the container, Stack = Y is set automatically (switch: "ล้นตู้ → ตั้ง Stack = Y ให้อัตโนมัติ") ----
 // 1) Models with 2+ pallets get Stack = Y (2 pallets of the SAME Model = 1 floor position), the biggest saving first, only as many as needed, and only when the pair
 //    is not higher than the container; 2) if it still does not fit, the 2-high pairing of different pallets is switched on (the planner pairs flat, heavier-first).
+// v3.55 · Skid No. (Pallet Seq) without jumps: two pallets stacked on each other (Stack a-b: different Models / Mix Pallet / Pallet เศษ) are listed one after the other, so they get consecutive numbers (3 and 20 -> 3 and 4)
+// like the Excel sheet (Skid 22, 23). Runs when a plan is generated / recalculated (never when a saved plan is just opened).
+// Moving rows can change which of two EQUAL pallets (same Gross, same height) the planner picks, so the order is repeated until the pairs stop moving. The result is kept only when it is
+// equivalent to the original: same Physical Pallet, same floor positions, same number of pairs and every pair has the same Gross / height as before; otherwise nothing is moved.
+function stackPairSig(st){return st.pairs.map(p=>[p.bottom.gross,p.bottom.h,p.top.gross,p.top.h].map(v=>Math.round(v*100)/100).join('/')).sort().join(';')}
+function stackPairsAdjacent(st){return st.pairs.every(p=>Math.abs(p.bottom.seq-p.top.seq)===1)}
+function groupStackPairs(){
+  if(ltype()==='carton'||allocations.length<2)return false;
+  const st0=planStacking();if(!st0.pairs.length||stackPairsAdjacent(st0))return false;
+  const before=allocations,sig=stackPairSig(st0);
+  for(let pass=0;pass<5;pass++){
+    const st=planStacking();if(stackPairsAdjacent(st))break;
+    const PI=palletInfoOf(allocations),byKey=new Map(PI.groups.map(g=>[g.key,g])),partner=new Map(),used=new Set(),order=[];
+    st.pairs.forEach(p=>{partner.set(p.bottom.key,p.top.key);partner.set(p.top.key,p.bottom.key)});
+    PI.groups.forEach(g=>{if(used.has(g.key))return;used.add(g.key);order.push(g);const mk=partner.get(g.key),mg=mk&&byKey.get(mk);if(mg&&!used.has(mk)){used.add(mk);order.push(mg)}});
+    const next=[];order.forEach(g=>g.idx.forEach(i=>next.push(allocations[i])));
+    if(next.length!==allocations.length||next.every((a,i)=>a===allocations[i]))break;
+    allocations=next;
+  }
+  const fin=planStacking();
+  if(stackPairsAdjacent(fin)&&stackPairSig(fin)===sig&&fin.physical===st0.physical&&fin.floorUsed===st0.floorUsed)return true;
+  allocations=before;return false;
+}
 function autoStackOnOverflow(){
   autoStackInfo=null;if(ltype()==='carton')return null;
   const sw=$('autoStackY');if(sw&&!sw.checked)return null;
@@ -3140,8 +3189,8 @@ function manualLayoutSet(k,ref){
 }
 function manualLayoutClear(){manualLayout=[];renderCalc()}
 
-function recalcContainer(){autoStackOnOverflow();renderCalc()}
-function onAutoStackToggle(){if($('autoStackY').checked)autoStackOnOverflow();renderCalc()}
+function recalcContainer(){autoStackOnOverflow();groupStackPairs();renderCalc()}
+function onAutoStackToggle(){if($('autoStackY').checked)autoStackOnOverflow();groupStackPairs();renderCalc()}
 function stackPartner(st,pl){const pr=st.pairs.find(x=>x.bottom===pl||x.top===pl);return pr?{pair:pr,role:pr.top===pl?'L2':'L1',other:pr.top===pl?pr.bottom:pr.top}:null}
 function stackPlanHtml(st){
   const H=st.H;

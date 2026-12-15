@@ -30,11 +30,11 @@ setTimeout(async()=>{
   const sl=w.slipHtml(p),sdoc=new w.DOMParser().parseFromString(sl,'text/html'),st=sdoc.querySelector('table.pat');
   ok($('pdAllocTitle').textContent==='Pallet Allocation Detail','Plan Detail: the section is called "Pallet Allocation Detail"');
   ok(!!pd&&!!st&&headOf(pd).join('|')===headOf(st).join('|'),'Plan Detail: same columns as the Slip ('+(pd?headOf(pd).join(' · '):'-')+')');
-  ok(headOf(pd).join('|')==='No.|Model No.|Stack|Qty/ Pallet|Pallet Seq|Pallet No.|D × W × H (cm)|Net kg|Gross kg|Remark','columns: No. · Model No. · Stack · Qty/Pallet · Pallet Seq · Pallet No. · D×W×H · Net kg · Gross kg · Remark (v3.28: Net kg added)');
-  ok(JSON.stringify(rowsOf(pd))===JSON.stringify(rowsOf(st))&&rowsOf(pd).length===w.allocations.length,'Plan Detail rows are the Slip rows, one per allocation ('+rowsOf(pd).length+')');
+  ok(headOf(pd).join('|')==='No.|Type Model|Skid No.|Qty/ Pallet|Total Qty|Net kg /Pallet|Gross kg /Pallet|D × W × H (cm)|Stack รวมGross · D×W×H|Remark|1st|End','v3.55 columns: No. · Type Model · Skid No. 1st/End · Qty/Pallet · Total Qty · Net · Gross · D×W×H · Stack รวม · Remark (no Plan Qty)');
+  ok(JSON.stringify(rowsOf(pd))===JSON.stringify(rowsOf(st))&&rowsOf(pd).length===w.eval('allocDisplayRows')(p),'Plan Detail rows are the Slip rows (identical consecutive pallets merged) ('+rowsOf(pd).length+')');
   const tf=[...pd.querySelectorAll('tfoot td')].map(c=>c.textContent.trim());
   ok(tf[0]==='TOTAL'&&tf.join('|').includes(w.eval('fmt')(p.summary.qty))&&tf.join('|').includes(w.eval('fmt')(p.summary.pallets)+' plt')&&tf.join('|').includes(w.eval('fmt')(p.summary.gross)),'TOTAL row: qty, pallets and gross equal the saved summary ('+tf.filter(Boolean).join(' · ')+')');
-  ok(pd.querySelectorAll('.rk.rm').length===1&&pd.querySelector('.rk.rm').textContent==='Pallet เศษ'&&pd.querySelectorAll('.rk.mx').length>=2&&/Mix Pallet 1/.test(pd.textContent),'Remark in Plan Detail: Pallet เศษ and Mix Pallet 1 badges, same as the Slip');
+  ok(pd.querySelectorAll('.rk.rm').length===1&&pd.querySelector('.rk.rm').textContent==='Pallet เศษ'&&pd.querySelectorAll('.rk.mx').length>=1&&/Mix Pallet 1/.test(pd.textContent),'Remark in Plan Detail: Pallet เศษ and Mix Pallet 1 badges, same as the Slip');
   ok(/Fragile/.test(pd.textContent)&&!pd.querySelector('input,select,button'),'typed remark shown; the table is read-only');
   ok(!!pd.closest('.tablewrap')&&pd.closest('.tablewrap').style.maxHeight==='none','the table is not boxed in its own scroll area (the dialog scrolls)');
   ok(/#planModal table\.pat\{min-width:760px;font-size:13\.5px\}/.test(html)&&/id='allocCss'|id="allocCss"/.test(html)&&!!d.getElementById('allocCss')&&/table\.pat/.test(d.getElementById('allocCss').textContent),'the table styles are injected into the app once (ALLOC_CSS) - the same text the Slip carries');
@@ -60,7 +60,7 @@ setTimeout(async()=>{
   let mono=true;for(let m=1;m<=12;m++){let prev=0;for(let n=1;n<=60;n++){const t=tier(m,n);if(t<prev)mono=false;prev=t}}
   ok(mono,'more pallet rows never give a bigger step');
   const mk=(M,N)=>{const models=[],al=[];for(let i=0;i<M;i++)models.push({model:'NVF-0'+(100+i)+'ZS07/XNEU',planQty:100,actualQty:null,packingModel:'X'});
-    for(let r=0;r<N;r++){const m=models[Math.floor(r*M/N)];al.push({shipmentModel:m.model,qtyPallet:96,palletD:110,palletW:110,palletH:122,grossLine:146.5,stack:'N',remark:''})}
+    for(let r=0;r<N;r++){const m=models[Math.floor(r*M/N)];al.push({shipmentModel:m.model,qtyPallet:96,palletD:110,palletW:110,palletH:122,grossLine:146.5+r*0.01,stack:'N',remark:''})}
     return Object.assign({},p,{models,allocations:al,manualStack:[],manualLayout:[],summary:Object.assign({},p.summary,{models:M,pallets:N})})};
   for(const [m,n] of [[7,20],[8,15],[12,30],[8,45]]){
     const s=w.slipHtml(mk(m,n)),cls=(/<main class="sheet slip f(\d)">/.exec(s)||[])[1];

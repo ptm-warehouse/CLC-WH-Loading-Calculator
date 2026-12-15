@@ -25,12 +25,13 @@ setTimeout(async()=>{
   const doc=new w.DOMParser().parseFromString(sl,'text/html');
   const rows=[...doc.querySelectorAll('table.pat tbody tr')];
   const rem=r=>(r.querySelector('td.rkc')||{}).innerHTML||'';
-  const byModel=(m,q)=>rows.find(r=>r.children[1].textContent.trim()===m&&Number(r.children[3].textContent.replace(/,/g,''))===q);
+  const byModel=(m,q)=>rows.find(r=>r.children[1].textContent.trim()===m&&Number(r.querySelector('td.r').textContent.replace(/,/g,''))===q);
 
   // ---------- 1. Remark
-  ok(rows.length===w.allocations.length,'the Pallet Allocation table has one row per allocation ('+rows.length+')');
+  ok(rows.length===w.eval('allocDisplayRows')(p)&&rows.length<=w.allocations.length,'v3.55: the Pallet Allocation table has one row per allocation line, identical consecutive pallets merged ('+rows.length+' of '+w.allocations.length+')');
   ok(/rk rm">Pallet เศษ</.test(rem(byModel('A',50))),'Remark: a partial pallet of ONE Model (A 50 pcs) says "Pallet เศษ"');
-  ok(/rk mx">Mix Pallet 1</.test(rem(byModel('B',120)))&&/rk mx">Mix Pallet 1</.test(rem(byModel('C',90))),'Remark: every Model on the Mix Pallet says "Mix Pallet 1" (B and C)');
+  {const rb=byModel('B',120),rc=byModel('C',90),sp=rb&&rb.querySelector('td.rkc')?+rb.querySelector('td.rkc').getAttribute('rowspan'):0;
+  ok(/rk mx">Mix Pallet 1</.test(rem(rb))&&!!rc&&!rc.querySelector('td.rkc')&&sp>=2&&rb.nextElementSibling===rc,'v3.55 Remark: the Mix Pallet 1 tag is printed once, its cell spans every Model on the pallet (B and C, rowspan '+sp+')');}
   ok(rem(rows[0])===''&&rem(byModel('D',200))==='Fragile','Remark: a full pallet gets no tag - only the remark typed on the row (D: "Fragile")');
   w.allocations[ia].remark='Ship first';w.renderCalc();const sl2=w.slipHtml(Object.assign({},p,{allocations:JSON.parse(JSON.stringify(w.allocations))}));
   ok(/rk rm">Pallet เศษ<\/span> Ship first/.test(sl2),'Remark: the tag and the typed remark are printed together ("Pallet เศษ Ship first")');

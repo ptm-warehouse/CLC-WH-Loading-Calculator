@@ -119,10 +119,11 @@ const txt=e=>e.textContent.replace(/\s+/g,' ').trim();
 
   // ---------- 5. Slip: Net kg
   const fmtN=w.eval('fmt'),sh=w.slipHtml(w.makePlan()),sd=new JSDOM(sh).window.document,pt=sd.querySelector('table.pat'),ph=[...pt.querySelectorAll('thead th')].map(txt);
-  ok(ph.join('|')==='No.|Model No.|Stack|Qty/ Pallet|Pallet Seq|Pallet No.|D × W × H (cm)|Net kg|Gross kg|Remark','Slip columns: … D×W×H · Net kg · Gross kg · Remark ('+ph.join('|')+')');
-  const sr=[...pt.querySelectorAll('tbody tr')],iN=ph.indexOf('Net kg'),iGs=ph.indexOf('Gross kg');
-  ok(sr.length===A.length&&sr.every((r,i)=>r.children[iN].textContent===fmt(A[i].netKg)),'Net kg of every slip row = the Net Weight of the allocation row');
-  ok(sr.every((r,i)=>{const g=pi.byRow.get(i),want=g.rows.length>1?(g.rows[0]===A[i]?fmt(g.rows.reduce((t,x)=>t+x.grossLine,0)):''):fmt(A[i].grossLine);return r.children[iGs].textContent===want}),'Slip Gross kg: a Mix pallet total once (first row), blank after, same as the screen');
+  ok(ph.join('|')==='No.|Type Model|Skid No.|Qty/ Pallet|Total Qty|Net kg /Pallet|Gross kg /Pallet|D × W × H (cm)|Stack รวมGross · D×W×H|Remark|1st|End','v3.55 Slip columns: … Skid No. 1st/End · Total Qty · Net · Gross · D×W×H · Stack รวม · Remark ('+ph.join('|')+')');
+  // v3.55: the sum of the Gross/Net the slip prints (a Mix pallet once; merged runs x count) equals the plan totals
+  {const sr=[...pt.querySelectorAll('tbody tr')],num=c=>parseFloat(String(c.textContent).replace(/,/g,''))||0;let net=0,gr=0;
+   sr.forEach(r=>{const tds=[...r.children],cnt=/\((\d+)×\)/.exec(r.textContent),k=cnt?+cnt[1]:1,hasG=!!r.querySelector('td.r[rowspan]');const rs=[...r.querySelectorAll('td.r')];net+=num(rs[2])*k;if(hasG)gr+=num(rs[3])*k});
+   const sm0=w.makePlan().summary;ok(Math.abs(net-sm0.net)<=sr.length*0.6+1&&Math.abs(gr-sm0.gross)<=sr.length*0.6+1,'Slip Net/Gross rows add up to the TOTAL row ('+Math.round(net)+' / '+Math.round(gr)+' vs '+Math.round(sm0.net)+' / '+Math.round(sm0.gross)+')');}
   const tf=[...pt.querySelectorAll('tfoot td')].map(txt),sm=w.makePlan().summary;
   ok(tf.includes(fmt(sm.net)),'TOTAL row carries the total Net kg ('+tf.join(' | ')+')');
   ok(sd.querySelector('.slip').className.match(/\bf(\d)\b/),'the slip still fits its A4 page tier');
