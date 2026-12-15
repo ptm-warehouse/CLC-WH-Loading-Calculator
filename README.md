@@ -194,6 +194,13 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.62 · Slip ตามแบบฟอร์มใหม่ (ref ภาพ): Confirm Check + 20 แถวใน 1 หน้า
+
+- ตาราง Pallet Allocation: เปลี่ยนช่องเช็คเป็นกลุ่ม **Confirm Check = Count · Carton · Pack STD · Pallet** (ช่องว่างให้เขียนมือต่อแถว); เอา Prep ✓ / Check ✓ / Note ออก
+- ตาราง Shipment Model Detail กลับเป็น No. · Model Code · Description · Plan Qty · Shipment Qty; เอากล่องข้อควรระวัง / Q'ty TTL ออก (ไม่มีในแบบใหม่); ยังมี Shipment Remark และ Prepared / Checked / Approved by
+- **20 แถวพอดี 1 หน้า A4 แนวนอน** (วัดใน Chrome: 7 Model/20 แถว = 10 px, 12 Model/20 แถว = 9 px); ลดความสูงหัวกระดาษ/ลายเซ็น; `SLIP_FIT` ปรับใหม่ (mFree 6); เกิน 20 แถวจึงไหลหน้าถัดไป (11 px แถวสูง)
+- เทสต์ `tests/slip361.test.js`, `tests/slip319.test.js`, `tests/ui328.test.js`
+
 ### v3.61 · Shipment Detail Slip เป็น A4 แนวนอน (Landscape)
 
 - ใบ Shipment Detail Slip พิมพ์ **A4 แนวนอน** (named page `slipl`, ขอบ 7 mm; ใบส่งงานยังแนวตั้งเหมือนเดิม): ซ้าย = Shipment Information + KPI, ขวา = Shipment Model Detail, ล่าง = ตาราง Pallet Allocation เต็มความกว้าง

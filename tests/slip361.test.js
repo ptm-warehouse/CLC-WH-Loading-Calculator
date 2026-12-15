@@ -1,4 +1,4 @@
-// v3.61 · Slip = A4 landscape with hand-check columns (Prep ✓ · Check ✓ · Count · Note, Actual · ✓ · Short), cautions, Q'ty summary; Plan Detail stays without them
+// v3.61/v3.62 · Slip = A4 landscape, reference form: Confirm Check (Count · Carton · Pack STD · Pallet); 20 rows on one page; Plan Detail stays without them
 const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
@@ -10,14 +10,15 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
  $('shipType').value='40HC';w.syncContFromShipType();w.manualLayout=[];w.manualStack=[];w.generateAllocations();w.renderCalc();
  const p=w.makePlan(),sl=w.slipHtml(p),doc=new w.DOMParser().parseFromString(sl,'text/html'),pt=doc.querySelector('table.pat'),mt=doc.querySelector('table.mt');
  const hd=[...pt.querySelectorAll('thead th')].map(x=>x.textContent.replace(/\s+/g,' ').trim());
- ok(['Prep✓','Check✓','นับ / Count','Note'].every(x=>hd.includes(x)),'Pallet table has Prep ✓ · Check ✓ · Count · Note columns ('+hd.slice(-6).join(' | ')+')');
+ ok(hd.includes('Confirm Check')&&['Count','Carton','Pack STD','Pallet'].every(x=>hd.includes(x))&&!hd.includes('Note'),'Pallet table: "Confirm Check" group = Count · Carton · Pack STD · Pallet ('+hd.slice(-7).join(' | ')+')');
  const rows=[...pt.querySelectorAll('tbody tr')],groups=rows.filter(r=>r.querySelector('td.ck'));
- ok(groups.length>0&&groups.every(r=>r.querySelectorAll('td.ck').length===4)&&pt.querySelectorAll('td.tly').length===groups.length,'every pallet line has its 4 blank hand-check cells ('+groups.length+' lines)');
+ ok(groups.length>0&&groups.every(r=>r.querySelectorAll('td.ck').length===4)&&pt.querySelector('th.ckg').colSpan===4,'every pallet line has its 4 blank Confirm Check cells ('+groups.length+' lines)');
  const mh=[...mt.querySelectorAll('thead th')].map(x=>x.textContent.trim());
- ok(['Actual','✓','Short'].every(x=>mh.includes(x))&&mt.querySelectorAll('tbody tr').length===3&&mt.querySelectorAll('td.ck').length===9,'Model Detail: Actual · ✓ · Short per Model ('+mh.join('|')+')');
- ok(/ข้อควรระวังในการจัดเตรียม/.test(sl)&&/SET\/BOX/.test(sl)&&/SET\/PL/.test(sl)&&/PACKING/.test(sl),'the 4 preparation cautions are printed');
- const qs=doc.querySelector('table.qs');ok(!!qs&&/Q'ty TTL/.test(qs.textContent)&&/Q'ty Short/.test(qs.textContent)&&/TTL Box/.test(qs.textContent)&&/Leader Check/.test(qs.textContent)&&qs.querySelector('b').textContent===w.eval('fmt')(p.summary.qty),"Q'ty TTL (= plan total) · Q'ty Short · TTL Box · Leader Check box");
+ ok(mh.join('|')==='No.|Model Code|Description|Plan Qty|Shipment Qty'&&!mt.querySelector('.ck'),'Model Detail: No. · Model Code · Description · Plan Qty · Shipment Qty (as the reference form)');
+ ok(!/ข้อควรระวัง/.test(sl)&&!doc.querySelector('table.qs'),'no extra cautions / Q\'ty box (not in the reference form)');
  ok(/Prepared by/.test(doc.querySelector('.sign').textContent)&&/Checked by/.test(doc.querySelector('.sign').textContent)&&/Approved by/.test(doc.querySelector('.sign').textContent),'Prepared / Checked / Approved by sign-off');
+ // 20 pallet lines (a full 40HC floor) and up to 12 Models fit ONE page without flowing
+ const T=w.slipFitTier,F=w.eval('SLIP_FIT');ok(T(7,20)<=F.last&&T(12,20)<=F.last&&w.slipFits(12,20)&&w.slipFits(7,20),'20 rows with 7 or 12 Models: one page (step '+T(7,20)+' / '+T(12,20)+' = '+[13,12,11,10,9][T(12,20)]+' px)');
  w.CLC_STATE.plans=[Object.assign(p,{planId:'PTM-261215-S-001',requestDate:w.localDay(),updatedAt:new Date().toISOString()})];d.getElementById('authScreen').classList.add('auth-hidden');w.renderAll();w.planDetailOpen('PTM-261215-S-001');await new Promise(r=>setTimeout(r,60));
  ok(!!$('pdAlloc').querySelector('table.pat')&&!$('pdAlloc').querySelector('.ck,.ckh'),'Plan Detail (screen) has no check columns');
  ok(/@page slipl\{size:A4 landscape/.test(sl),'landscape named page');
