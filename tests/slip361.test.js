@@ -1,4 +1,4 @@
-// v3.63 · Shipment Detail Slip FIXED one-page form (A4 landscape, margin 0): Information 62% + KPI 38%; Model Detail 16 rows (30%) beside Pallet Allocation 20 rows (70%, Confirm Check = Count/Carton/Pack STD/Pallet);
+// v3.63 · Shipment Detail Slip FIXED one-page form (A4 landscape, margin 0): Information 62% + KPI 38%; Model Detail 16 rows (30%) beside Pallet Allocation 20 rows (77%, Confirm Check = Carton/Pack STD/Pallet);
 // bottom: SOP cautions + Remark/Note (40%), 3 signature boxes with date (60%). More than 16 Models / 20 lines (or Carton) -> the flowing layout.
 const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
@@ -18,12 +18,12 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
  ok(kp.join('|')==='MODELS|TOTAL QTY|PALLETS|NET kg|GROSS kg|CBM m³'&&/38fr/.test(css),'Row 1 right (38%): 6 KPI boxes in one line ('+kp.join(' · ')+')');
  // row 2 left
  const mh=[...mt.querySelectorAll('thead th')].map(x=>x.textContent.trim()),mb=[...mt.querySelectorAll('tbody tr')];
- ok(mh.join('|')==='No.|Model Code|Description|Plan Qty|Ship Qty'&&mb.length===16&&mb.filter(r=>!r.classList.contains('pd')).length===3&&/30fr 70fr/.test(css),'Row 2 left (30%): Shipment Model Detail, 16 rows (3 Models + 13 empty) ('+mb.length+')');
+ ok(mh.join('|')==='No.|Model Code|Plan Qty|Ship Qty'&&mb.length===16&&mb.filter(r=>!r.classList.contains('pd')).length===3&&/23fr 77fr/.test(css),'Row 2 left (23%, no Description column): Shipment Model Detail, 16 rows (3 Models + 13 empty) ('+mb.length+')');
  const mf=[...mt.querySelectorAll('tfoot td')].map(x=>x.textContent.trim());ok(mf[0]==='TOTAL'&&mf[1]==='660'&&mf[2]==='660','its TOTAL row: Plan Qty 660 = Ship Qty 660 ('+mf.join('|')+')');
  // row 2 right
  const hd=[...pt.querySelectorAll('thead th')].map(x=>x.textContent.replace(/\s+/g,' ').trim()),rows=[...pt.querySelectorAll('tbody tr')];
- ok(hd.includes('Confirm Check')&&['Count','Carton','Pack STD','Pallet'].every(x=>hd.includes(x))&&!['Prep✓','Check✓','Note','นับ / Count'].some(x=>hd.includes(x)),'Pallet table: only "Confirm Check" = Count · Carton · Pack STD · Pallet');
- const lines=w.eval('allocDisplayRows')(p);ok(rows.filter(r=>!r.classList.contains('pd')).length<=lines&&rows.length===20&&pt.querySelectorAll('td.ck').length>=(20-lines)*4+4,'Pallet Allocation: padded to 20 lines (data '+lines+' lines, '+rows.length+' <tr> incl. Mix rowspans)');
+ ok(hd.includes('Confirm Check')&&['Carton','Pack STD','Pallet'].every(x=>hd.includes(x))&&!['Count','Prep✓','Check✓','Note','นับ / Count'].some(x=>hd.includes(x)),'Pallet table: "Confirm Check" = Carton · Pack STD · Pallet (Count removed)');
+ const lines=w.eval('allocDisplayRows')(p);ok(rows.filter(r=>!r.classList.contains('pd')).length<=lines&&rows.length===20&&pt.querySelectorAll('td.ck').length>=(20-lines)*3+3,'Pallet Allocation: padded to 20 lines (data '+lines+' lines, '+rows.length+' <tr> incl. Mix rowspans)');
  ok(rows.filter(r=>r.classList.contains('pd')).length===20-lines&&!!pt.querySelector('td[rowspan]')&&/Mix Pallet 1/.test(pt.textContent),'empty rows pad up to 20 lines; the Mix Pallet still uses rowspan');
  const tf=[...pt.querySelectorAll('tfoot td')].map(x=>x.textContent.trim());ok(tf[0]==='TOTAL'&&tf.join('|').includes(w.eval('fmt')(p.summary.qty)),'its TOTAL row');
  // bottom
