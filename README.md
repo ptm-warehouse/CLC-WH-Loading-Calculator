@@ -194,6 +194,9 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.54 · Fit: ตาราง Pallet Dimension Calculation พอดีการ์ด
+- หัวตารางและคอลัมน์ Model & Orientation ตัดบรรทัดได้ ไม่ต้องเลื่อนซ้าย-ขวา/ข้อความไม่ถูกตัด · chip (Pinwheel / Mirrored · interlock / จำนวนคู่) ตัดบรรทัดในช่อง · ไม่แตะการคำนวณ · เทสต์ `tests/fit354.test.js`
+
 ### v3.53 · Fit: ปรับขนาดหน้าจอ/ตัวอักษรให้พอดีหน้าต่าง
 - หน้าจอออกแบบไว้ที่ความกว้าง ~1500 px — ถ้าหน้าต่างแคบกว่า (เช่น โน้ตบุ๊กที่ตั้ง Windows Scale 125–150%) ระบบย่อทั้งหน้าให้พอดีอัตโนมัติ (ต่ำสุด 70%) · ตารางไม่ต้องเลื่อนซ้าย-ขวามากเหมือนเดิม
 - ปุ่ม **A− / Fit / A+** ที่แถบบนขวา: ปรับเองทีละ 5% (50–150%) · กด Fit เพื่อกลับเป็นอัตโนมัติ · จำค่าไว้ต่อเบราว์เซอร์
