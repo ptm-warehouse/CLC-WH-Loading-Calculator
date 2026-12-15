@@ -194,6 +194,13 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.61 · Shipment Detail Slip เป็น A4 แนวนอน (Landscape)
+
+- ใบ Shipment Detail Slip พิมพ์ **A4 แนวนอน** (named page `slipl`, ขอบ 7 mm; ใบส่งงานยังแนวตั้งเหมือนเดิม): ซ้าย = Shipment Information + KPI, ขวา = Shipment Model Detail, ล่าง = ตาราง Pallet Allocation เต็มความกว้าง
+- ขนาดตัวอักษรเลือกให้พอดี 1 หน้า (13 → 9 px; วัดจริงใน Chrome: 7 Model/20 แถว = 9 px 1 หน้า); ถ้ายาวเกินจะพิมพ์ 11 px และไหลไปหน้าถัดไป (หัวตารางซ้ำทุกหน้า, TOTAL/ลายเซ็นอยู่หน้าสุดท้าย)
+- **ช่อง Check / Note สำหรับเขียนมือ** (ตามใบที่คลังใช้อยู่): ตาราง Pallet เพิ่ม Prep ✓ · Check ✓ · นับ / Count · Note; ตาราง Model เพิ่ม Actual · ✓ · Short; ล่างเพิ่ม "ข้อควรระวังในการจัดเตรียม" 4 ข้อ, ช่อง Shipment Remark / Note, กล่อง Q'ty TTL · Q'ty Short · TTL Box · Leader Check และลายเซ็น Prepared / Checked / Approved by (Plan Detail บนจอไม่มีช่องเหล่านี้; Carton plan ยังไม่เพิ่มช่อง Check ในตาราง Carton)
+- ค่าคงที่ `SLIP_FIT` ใหม่ (page 210 mm, Model ซ้อนข้างตารางจึงนับเฉพาะ Model ที่เกิน 5); plan ที่ไม่พอ 1 หน้า (ตัวอักษร ≥ 9 px) จะพิมพ์ 11 px แถวสูงขึ้นให้เขียนมือและไหลหน้าถัดไป; เทสต์ `tests/slip319.test.js`, `tests/slip361.test.js`
+
 ### v3.60 · Net kg ของ Pallet เศษ / Mix = Net Weight/Pallet ใน Master × สัดส่วน Qty
 
 - Pallet ไม่เต็ม และแถวของ Mix Pallet: **Net kg = Net Weight/Pallet (kg) ใน Master ÷ Qty/Pallet × Qty บนแถว** (เดิม Net Weight/PC × Qty); ถ้า Master ไม่มี Net Weight/Pallet จะใช้ Net Weight/PC × Qty เหมือนเดิม

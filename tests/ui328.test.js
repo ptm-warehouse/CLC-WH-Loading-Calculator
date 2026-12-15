@@ -119,7 +119,7 @@ const txt=e=>e.textContent.replace(/\s+/g,' ').trim();
 
   // ---------- 5. Slip: Net kg
   const fmtN=w.eval('fmt'),sh=w.slipHtml(w.makePlan()),sd=new JSDOM(sh).window.document,pt=sd.querySelector('table.pat'),ph=[...pt.querySelectorAll('thead th')].map(txt);
-  ok(ph.join('|')==='No.|Type Model|Skid No.|Qty/ Pallet|Total Qty|Net kg /Pallet|Gross kg /Pallet|D × W × H (cm)|Stack รวมGross · D×W×H|Remark|1st|End','v3.55 Slip columns: … Skid No. 1st/End · Total Qty · Net · Gross · D×W×H · Stack รวม · Remark ('+ph.join('|')+')');
+  ok(ph.join('|')==='No.|Type Model|Skid No.|Qty/ Pallet|Total Qty|Net kg /Pallet|Gross kg /Pallet|D × W × H (cm)|Stack รวมGross · D×W×H|Remark|Prep✓|Check✓|นับ / Count|Note|1st|End','v3.55 Slip columns: … Skid No. 1st/End · Total Qty · Net · Gross · D×W×H · Stack รวม · Remark ('+ph.join('|')+')');
   // v3.55: the sum of the Gross/Net the slip prints (a Mix pallet once; merged runs x count) equals the plan totals
   {const sr=[...pt.querySelectorAll('tbody tr')],num=c=>parseFloat(String(c.textContent).replace(/,/g,''))||0;let net=0,gr=0;
    sr.forEach(r=>{const tds=[...r.children],cnt=/\((\d+)×\)/.exec(r.textContent),k=cnt?+cnt[1]:1,hasG=!!r.querySelector('td.r[rowspan]');const rs=[...r.querySelectorAll('td.r')];net+=num(rs[2])*k;if(hasG)gr+=num(rs[3])*k});

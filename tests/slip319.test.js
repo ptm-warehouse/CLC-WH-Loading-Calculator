@@ -10,8 +10,8 @@ w.alert=()=>{};w.confirm=()=>true;w.scrollTo=()=>{};
 const $=id=>d.getElementById(id);const TH=/[฀-๿]/;
 const part=(model,o)=>Object.assign({model,description:model,qtyCarton:10,cartonD:40,cartonW:30,cartonH:25,qtyPallet:200,palletD:110,palletW:110,palletH:60,netPC:1.2,grossCarton:13,grossPallet:200},o||{});
 const tick=(ms=30)=>new Promise(r=>setTimeout(r,ms));
-const rowsOf=t=>[...t.querySelectorAll('tbody tr')].map(r=>[...r.children].map(c=>c.textContent.replace(/\s+/g,' ').trim()));
-const headOf=t=>[...t.querySelectorAll('thead th')].map(c=>c.textContent.replace(/\s+/g,' ').trim());
+const rowsOf=t=>[...t.querySelectorAll('tbody tr')].map(r=>[...r.children].filter(c=>!c.classList.contains('ck')).map(c=>c.textContent.replace(/\s+/g,' ').trim()));
+const headOf=t=>[...t.querySelectorAll('thead th')].filter(c=>!c.classList.contains('ckh')).map(c=>c.textContent.replace(/\s+/g,' ').trim());
 
 setTimeout(async()=>{
   w.fillSelect('shipType',['20FT','40HC','Air','LCL']);
@@ -46,28 +46,28 @@ setTimeout(async()=>{
   ok(tiles.join('|')==='Request Date|ETD PTM|Delivery Time (UTC+7)|Order Type|Ship By|Shipment Type|Container|Destination-Port|Port','Shipment Information: 9 tiles on 2 rows (Plan ID is already the big code in the header) ('+tiles.length+')');
 
   // ---------- 3. one A4 page
-  const F=w.eval('SLIP_FIT'),tier=w.slipFitTier,H=(t,m,n)=>F.base[t]+m*F.m[t]+n*F.a[t];
+  const F=w.eval('SLIP_FIT'),tier=w.slipFitTier,H=(t,m,n)=>F.base[t]+Math.max(0,m-F.mFree)*F.m[t]+n*F.a[t];
   ok(F.base.length===6&&F.m.length===6&&F.a.length===6&&F.base.every((b,i)=>b>0&&(i===0||(b<=F.base[i-1]&&F.m[i]<F.m[i-1]&&F.a[i]<F.a[i-1]))),'6 size steps, each smaller than the one before');
   let good=true,msg='';
   for(const m of [1,3,6,7,8,10,12])for(const n of [1,5,10,15,20,25,30,40,60]){
     const t=tier(m,n);
-    if(t<5&&H(t,m,n)>F.page){good=false;msg+=' ('+m+','+n+')'}
+    if(t!==F.flow&&H(t,m,n)>F.page){good=false;msg+=' ('+m+','+n+')'}
     if(t>0&&H(t-1,m,n)<=F.page){good=false;msg+=' not the biggest ('+m+','+n+')'}
   }
   ok(good,'slipFitTier: the biggest step whose height fits in '+F.page+' mm is chosen for every size'+msg);
-  ok(tier(7,20)<=1&&tier(8,15)===0&&tier(3,10)===0,'7 Models / 20 pallet rows (the screenshot plan) prints at step 0-1 = 12-13 px; 8 / 15 and 3 / 10 at the biggest step 13 px (was 10 px)');
-  ok(tier(12,30)<=4&&tier(8,45)<=5&&tier(10,200)===5,'long plans step down further, never below step 5 (12 / 30 -> '+tier(12,30)+', 8 / 45 -> '+tier(8,45)+')');
-  let mono=true;for(let m=1;m<=12;m++){let prev=0;for(let n=1;n<=60;n++){const t=tier(m,n);if(t<prev)mono=false;prev=t}}
-  ok(mono,'more pallet rows never give a bigger step');
+  ok(tier(7,12)<=4&&tier(3,5)===0&&tier(3,10)<=1,'v3.61 landscape + check columns: 3 Models / 5 rows at the biggest step 13 px, 3 / 10 at 12 px; 7 / 12 -> '+tier(7,12));
+  ok(tier(12,25)<=4&&tier(8,45)===F.flow&&tier(10,200)===F.flow,'a plan too long for one page prints at step '+F.flow+' (11 px) and flows ('+tier(8,45)+', '+tier(10,200)+')');
+  let mono=true;for(let m=1;m<=12;m++){let prev=0;for(let n=1;n<=60;n++){const k=H(F.last,m,n)>F.page?99:tier(m,n);if(k<prev)mono=false;prev=k}}
+  ok(mono,'more pallet rows never give a bigger step (a plan too long for one page flows at step '+F.flow+')');
   const mk=(M,N)=>{const models=[],al=[];for(let i=0;i<M;i++)models.push({model:'NVF-0'+(100+i)+'ZS07/XNEU',planQty:100,actualQty:null,packingModel:'X'});
     for(let r=0;r<N;r++){const m=models[Math.floor(r*M/N)];al.push({shipmentModel:m.model,qtyPallet:96,palletD:110,palletW:110,palletH:122,grossLine:146.5+r*0.01,stack:'N',remark:''})}
     return Object.assign({},p,{models,allocations:al,manualStack:[],manualLayout:[],summary:Object.assign({},p.summary,{models:M,pallets:N})})};
   for(const [m,n] of [[7,20],[8,15],[12,30],[8,45]]){
-    const s=w.slipHtml(mk(m,n)),cls=(/<main class="sheet slip f(\d)">/.exec(s)||[])[1];
+    const s=w.slipHtml(mk(m,n)),cls=(/<main class="sheet slip f(\d)(?: fl)?">/.exec(s)||[])[1];
     ok(cls!==undefined&&Number(cls)===tier(m,n),m+' Models / '+n+' rows: the Slip is class "sheet slip f'+tier(m,n)+'" ('+cls+')');
   }
   const css=sl.match(/<style>([\s\S]*?)<\/style>/)[1];
-  ok(/@media print\{[^]*\.sheet\.slip\{min-height:277mm\}/.test(css)&&/@page\{size:A4;margin:9mm\}/.test(css),'print: one A4 page (margin 9 mm, the sheet fills 277 mm so the footer sits at the bottom)');
+  ok(/@media print\{[^]*\.sheet\.slip\{width:auto;padding:0;min-height:196mm\}/.test(css)&&/@page slipl\{size:A4 landscape;margin:7mm\}/.test(css)&&/@page\{size:A4;margin:9mm\}/.test(css)&&/\.sheet\.slip\{[^}]*page:slipl/.test(css),'print: the Slip is a landscape A4 page (named page, margin 7 mm, the sheet fills 196 mm) and the other documents stay portrait');
   ok([0,1,2,3,4,5].every(i=>new RegExp('\\.slip'+(i?'\\.f'+i:'')+'\\{--af:').test(css)),'CSS has the 6 step definitions f0 … f5 (row type 13 px -> 8 px)');
   const afs=[...css.matchAll(/--af:([\d.]+)px/g)].map(m=>Number(m[1]));
   ok(afs.join()==='13,12,11,10,9,8','row type sizes by step: '+afs.join(' / ')+' px');
@@ -77,7 +77,7 @@ setTimeout(async()=>{
   // ---------- 4. Carton plan: same table look, same steps
   {const cp=Object.assign({},p,{loadingType:'carton',summary:Object.assign({},p.summary,{loadingType:'carton',ctn:20,pallets:0})});
    const cs=w.slipHtml(cp),cd=new w.DOMParser().parseFromString(cs,'text/html');
-   ok(/<main class="sheet slip f\d">/.test(cs)&&!!cd.querySelector('table.pat')&&/<div class="sec big">Carton Allocation Detail/.test(cs)&&!/Pallet Allocation Detail/.test(cs.replace(/<style>[\s\S]*?<\/style>/,'')),'Carton plan: Carton Allocation Detail uses the same table style and size steps');}
+   ok(/<main class="sheet slip f\d(?: fl)?">/.test(cs)&&!!cd.querySelector('table.pat')&&/<div class="sec big">Carton Allocation Detail/.test(cs)&&!/Pallet Allocation Detail/.test(cs.replace(/<style>[\s\S]*?<\/style>/,'')),'Carton plan: Carton Allocation Detail uses the same table style and size steps');}
 
   // ---------- 5. languages
   
