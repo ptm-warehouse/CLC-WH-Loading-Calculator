@@ -194,6 +194,13 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.55 · เลข Skid No. ใหม่ (Stack ชิดกัน) + Slip / Plan Detail แบบ Excel
+
+- **Skid No. เรียงใหม่ที่ต้นทาง**: หลัง Generate / Recalculate ระบบจัด Pallet ที่ Stack คู่กัน (คนละ Model / Mix / เศษ) ให้เลขติดกัน (Stack 22-23 แทนที่จะเป็น 3-20) โดยจัดลำดับแถวเท่านั้น — จำนวน Pallet, Physical Pallet, พื้นตู้, Gross/ความสูงของคู่ Stack และ Qty ทุก Model เท่าเดิม (`groupStackPairs`) ถ้าจัดแล้วค่าเปลี่ยน จะย้อนกลับ
+- เปิดแผนที่บันทึกไว้ **ไม่เปลี่ยนเลข** จนกว่าจะกด "↻ Recalculate from Master"
+- **ตาราง Pallet Allocation Detail (Slip + Plan Detail)**: คอลัมน์ Skid No. 1st/End, Total Qty, Net/Gross kg ต่อ Pallet, D×W×H, **Stack รวม** (Gross รวมและ D×W×H ของคู่ที่ Stack, ▲บน/▼ล่าง) และ Remark; Pallet เหมือนกันที่เลขต่อเนื่องรวมเป็นแถวเดียว "(n×)"; Mix Pallet รวม Gross ครั้งเดียว; ตัดคอลัมน์ Plan Ship Qty ออกจากตารางนี้; ยอด TOTAL เท่าเดิม
+- เทสต์ใหม่ `tests/skid355.test.js` (40 Order สุ่ม: ตัวเลขทุกอย่างคงเดิม ลำดับกระโดดของคู่ Stack 195 → 12)
+
 ### v3.54 · Fit: ตาราง Pallet Dimension Calculation พอดีการ์ด
 - หัวตารางและคอลัมน์ Model & Orientation ตัดบรรทัดได้ ไม่ต้องเลื่อนซ้าย-ขวา/ข้อความไม่ถูกตัด · chip (Pinwheel / Mirrored · interlock / จำนวนคู่) ตัดบรรทัดในช่อง · ไม่แตะการคำนวณ · เทสต์ `tests/fit354.test.js`
 

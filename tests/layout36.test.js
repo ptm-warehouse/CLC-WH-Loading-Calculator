@@ -124,17 +124,16 @@ setTimeout(()=>{
    // the remainders of A and B stand together on one Mix Pallet
    w.allocations.forEach(a=>{if((a.shipmentModel==='A'||a.shipmentModel==='B')&&n2(a.qtyPallet)<200){a.mixGroup='Mix Pallet 1';a.skidNo='Mix Pallet 1'}});
    w.recalcDerived();w.renderCalc();$('planId').value='PLAN-36S';
-   const cells=html=>{const doc=new w.DOMParser().parseFromString(html,'text/html'),secs=[...doc.querySelectorAll('.sec')].find(e=>/Pallet Allocation Detail/.test(e.textContent)),tb=secs.nextElementSibling;
-     const head=[...tb.querySelectorAll('thead th')].map(x=>x.textContent.trim()),ix=head.indexOf('Pallet No.');return {ix,rows:[...tb.querySelectorAll('tbody tr')].map(tr=>tr.children[ix].textContent.trim()),head}};
    function n2(v){return Number(v)||0}
-   const plan=w.makePlan(),c=cells(w.slipHtml(plan)),want=w.allocations.map(a=>w.skidLabel(a));
-   ok(c.ix>=0&&c.rows.length===w.allocations.length,'Slip: the Pallet Allocation Detail table has a "Pallet No." column ('+c.head.join(' | ')+')');
-   ok(JSON.stringify(c.rows)===JSON.stringify(want),'Slip: "Pallet No." = Skid Pallet No. (no./total) of every row, as in Pallet Allocation ('+c.rows.join(', ')+')');
-   ok(c.rows.every(t=>/^\d+\/\d+$/.test(t)),'Slip: every cell is "n/total" — no Mix name and no "Pallet เศษ" text in that column');
-   ok(w.allocations.some(a=>w.eval('isMixAllocation')(a))&&c.rows.some((t,i)=>w.eval('isMixAllocation')(w.allocations[i])&&/^\d+\/\d+$/.test(t)),'Slip: a Mix Pallet row also shows its Skid Pallet No. (e.g. '+c.rows.filter((t,i)=>w.eval('isMixAllocation')(w.allocations[i])).join(', ')+')');
-   // an older plan whose rows carry no stored skid numbers still prints them
+   const plan=w.makePlan(),sdoc=new w.DOMParser().parseFromString(w.slipHtml(plan),'text/html'),tb=sdoc.querySelector('table.pat');
+   const head=[...tb.querySelectorAll('thead th')].map(x=>x.textContent.trim()),seq=w.eval('palletSeqOf')(w.allocations),maxSeq=Math.max(...seq.values());
+   // v3.55: the slip shows the physical Skid No. as "1st / End" (a run of identical pallets = one row); the per-model n/total stays on screen and in the Delivery Note
+   ok(head.includes('1st')&&head.includes('End')&&head.some(x=>/^Skid No\./.test(x)),'v3.55 Slip: Skid No. 1st / End columns ('+head.join(' | ')+')');
+   const rng=[...tb.querySelectorAll('tbody td.rng')].map(x=>+x.textContent),pairs=[];for(let i=0;i<rng.length;i+=2)pairs.push([rng[i],rng[i+1]]);
+   ok(pairs.length>0&&pairs.every(([x,y],i)=>x<=y&&(i===0||x===pairs[i-1][1]+1))&&pairs[0][0]===1&&pairs[pairs.length-1][1]===maxSeq,'Slip: the Skid No. ranges run 1 … '+maxSeq+' without a gap ('+pairs.map(x=>x.join('-')).join(', ')+')');
+   ok(w.allocations.some(a=>w.eval('isMixAllocation')(a))&&/Mix Pallet 1/.test(tb.textContent),'Slip: the Mix Pallet is one Skid No. with its Mix Pallet 1 tag');
    const old=JSON.parse(JSON.stringify(plan));old.allocations.forEach(a=>{delete a.skidSeq;delete a.skidTotal;delete a.skidNo});
-   ok(JSON.stringify(cells(w.slipHtml(old)).rows)===JSON.stringify(want),'Slip: an older plan without stored Skid numbers prints the same numbers (worked out from its rows)');
+   ok(w.slipHtml(old).includes('class="ctr rng"'),'Slip: an older plan without stored Skid numbers still prints the Skid No. range');
    // the Delivery Note keeps its own column
    ok(/Pallet No\./.test(w.deliveryNoteHtml(plan,null)),'the Delivery Note is unchanged');
   }
