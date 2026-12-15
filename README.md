@@ -194,6 +194,13 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.66 · Combine หลาย Invoice — Carton loading
+
+- Carton (no pallet) แยกตาม Invoice: 1 แถวต่อ 1 บรรทัด Order (Model + Invoice) เรียงตาม Invoice · คิดจำนวนกล่องแยกต่อ Invoice (กล่องเศษไม่รวมข้าม Invoice) · Carton Auto ไม่ซ้อนกล่องของต่างบรรทัดในแถวเดียวกัน (Model เดียวกันคนละ Invoice ก็แยกแถวซ้อน)
+- Carton Allocation (หน้าคำนวณ + Plan Detail) มีคอลัมน์ **Invoice** · Loading order และป้าย 3D แสดง `INV A · N ctn`
+- Slip ของ Carton: Model Detail และ Carton Allocation Detail มีคอลัมน์ **Inv.** + `Combine N Invoice · A = <Invoice No.> …` · แก้บั๊ก: Model Detail / ใบส่งงานของ Model ที่อยู่ 2 Invoice เคยแสดงจำนวนกล่องของบรรทัดแรกซ้ำ
+- ตรวจ: Order Carton สุ่ม 40 ชุดไม่ใส่ Invoice ได้ผลเหมือน v3.65 ทุกชุด · 40 ชุดแบบ Combine: ยอด/จำนวนกล่องครบทุกบรรทัด แต่ละแถวซ้อนเป็นของบรรทัดเดียว · ใช้กล่องเพิ่ม 52 กล่อง (24,498 → 24,550) และความยาวตู้เพิ่ม 1.3% (25,555 → 25,897 cm รวม 40 ชุด) จากการแยกกล่องเศษ/แถวซ้อนตาม Invoice · `tests/combine366.test.js`
+
 ### v3.65 · Combine หลาย Invoice ใน 1 ตู้
 
 - **Shipment Model Input**: ทุกบรรทัดมีช่อง **Invoice** (กลุ่ม A / B / C …) · วางจาก Excel ได้ 3 คอลัมน์ `Model [Tab] Qty [Tab] Invoice` · Model เดียวกันอยู่ได้หลาย Invoice (คนละบรรทัด) · เว้นว่างทุกบรรทัด = ทำงานเหมือนเดิมทุกอย่าง
@@ -202,7 +209,7 @@ No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.te
 - **Slip ใบเดียวทั้งตู้**: Model Detail และ Pallet Allocation มีคอลัมน์ **Inv.** · เรียงตาม Invoice · หัวตารางบอก `Combine 2 Invoice · A = <Invoice No.> · B = …` · ใบส่งงานแสดง Invoice No. หลัง Model · ปรับความกว้างคอลัมน์ให้ Model Code ยาว (เช่น DMH-Z5350BT02/XNCS) และ D × W × H ไม่ถูกตัด (Confirm Check 7.5 → 6.5%)
 - **Delivery Booking**: แผน Combine มีช่อง Invoice No. แยกต่อกลุ่ม (ต้องครบทุกกลุ่มจึง Delivered Complete) · เก็บ `booking.invoices` + `invoiceNo` รวม (`INV-1, INV-2`) · ไม่เปลี่ยน DB schema
 - ตรวจ: Order สุ่ม 40 ชุดไม่ใส่ Invoice ได้ผลเหมือน v3.64 ทุกชุด (40/40) · Order สุ่ม 40 ชุดแบบ Combine 2–3 Invoice: ยอดครบทุกบรรทัด ไม่มี Mix ข้าม Invoice ไม่มี Pallet เกิน 130 cm ไม่มีชุดเกิน 20 ตำแหน่ง (มีคู่ Stack ข้าม Invoice 54 คู่ใน 28 ชุด) · `tests/combine365.test.js`
-- ข้อจำกัด: Loading type แบบ Carton ยังไม่แยกตาม Invoice
+- ข้อจำกัด: Loading type แบบ Carton ยังไม่แยกตาม Invoice (ทำใน v3.66)
 
 ### v3.64 · Slip: ตัด Description / Count, ขยายตาราง Pallet Allocation
 

@@ -1470,7 +1470,7 @@ function invNoOf(p,g){const m=((p&&p.booking)||{}).invoices||{};return m[invLabe
 function invLegend(p){const g=invGroupsOf(p.models||[]);return 'Combine '+g.length+' Invoice · '+g.map(x=>invLabel(x)+(invNoOf(p,x)!==invLabel(x)?' = '+invNoOf(p,x):'')).join(' · ')}
 function noteItems(p){
   const ms=invOrdered(p.models||[]);
-  if(ltFromPlan(p)==='carton'){const c=withPlanCtx(p,cartonCalc);return ms.map((m,i)=>{const r=c.rows.find(x=>x.model===m.model)||{};return {no:i+1,model:m.model,inv:invOf(m),desc:partFor(m.model)?.description||'',plan:n(m.planQty),qty:effectiveQty(m),pallets:fmt(r.ctn||0)+' ctn'}})}
+  if(ltFromPlan(p)==='carton'){const c=withPlanCtx(p,cartonCalc);return ms.map((m,i)=>{const r=c.rows.find(x=>x.model===m.model&&(x.inv||'')===invOf(m))||{};return {no:i+1,model:m.model,inv:invOf(m),desc:partFor(m.model)?.description||'',plan:n(m.planQty),qty:effectiveQty(m),pallets:fmt(r.ctn||0)+' ctn'}})}
   const al=p.allocations||[],seq=palletSeqOf(al);
   return ms.map((m,i)=>{const rows=al.map((a,ix)=>({a,ix})).filter(r=>String(r.a.shipmentModel||'').toLowerCase()===String(m.model||'').toLowerCase()&&invOf(r.a)===invOf(m));
     const ps=[...new Set(rows.map(r=>seq.get(r.ix)))].sort((x,y)=>x-y);
@@ -1570,7 +1570,7 @@ function slipBody(p){
     +slipCell('Shipment Type',p.shipmentType)+slipCell('Container',cont,'s2')+slipCell('Destination-Port',p.destination,'s2 hl')+slipCell('Port',p.port)+'</div>'
     +'<div class="kp cmp"><div><b>'+fmt(sm.models??items.length)+'</b><span>MODELS</span></div><div><b>'+fmt(sm.qty)+'</b><span>QTY</span></div>'+(carton?'<div><b>'+fmt(sm.ctn)+'</b><span>CARTON · NO PALLET</span></div>':'<div><b>'+fmt(sm.pallets)+'</b><span>PHYSICAL PALLET</span></div>')+'<div><b>'+fmtI(sm.net)+'</b><span>NET kg</span></div><div><b>'+fmtI(sm.gross)+'</b><span>GROSS kg</span></div><div><b>'+fmt(sm.cbm)+'</b><span>CBM m³</span></div></div>'
     +'</div><div><div class="sec">Shipment Model Detail</div><table class="t mt"><thead><tr><th class="ctr" style="width:9mm">No.</th>'+(IV?'<th class="ctr" style="width:12mm">Inv.</th>':'')+'<th>Model Code</th><th>Description</th><th class="r" style="width:18mm">Plan Qty</th><th class="r" style="width:24mm">Shipment Qty</th></tr></thead><tbody>'+mrows+'</tbody></table></div></div>'
-    +(carton?cartonSlipSec(CC):'<div class="sec big">Pallet Allocation Detail <small>'+(IV?'<b class="ivl">'+esc(invLegend(p))+'</b> · ':'')+'แยกสีตาม Model · Gross รวม Tare</small></div>'+allocDetailHtml(p,sm,{check:true}))
+    +(carton?cartonSlipSec(CC,p):'<div class="sec big">Pallet Allocation Detail <small>'+(IV?'<b class="ivl">'+esc(invLegend(p))+'</b> · ':'')+'แยกสีตาม Model · Gross รวม Tare</small></div>'+allocDetailHtml(p,sm,{check:true}))
     +'<div class="rmk"><b>Shipment Remark:</b> '+esc(p.remark||'-')+'</div>'
     +'<div class="sign"><div><b>Prepared by</b>Warehouse</div><div><b>Checked by</b>Logistics</div><div><b>Approved by</b>Supervisor</div></div>'
     +slipFoot()+'</main>'+SLIP_FIT_JS;
@@ -3741,29 +3741,30 @@ function s3cartons(sc,add,t,kraft){
     const big={};
     c.auto.blocks.forEach(b=>{const r=c.rows[b.row];add([b.x,b.y,0,b.x+b.w,b.y+b.d,b.layers*b.h],col(r.model),{k:'cargo',model:r.model,layers:b.layers,stroke:null,sw:.6});if(!big[b.row]||b.cartons>big[b.row].cartons)big[b.row]=b});
     c.rows.forEach((r,i)=>{const b=big[i];if(!b)return;
-      sc.labels.push({pids:[++pid],box:[b.x,b.y,0,b.x+b.w,b.y+b.d,b.layers*b.h],lines:[{t:mdl(r.model),sz:12,b:1},{t:fmt(r.fitCtn)+' ctn',sz:9.5}],title:r.model+' · '+fmt(r.fitCtn)+' ctn · '+fmtI(Math.round(r.x0*10)/10)+' → '+fmtI(Math.round(r.x1*10)/10)+' cm from the head',kind:'solo',bad:false})});
+      sc.labels.push({pids:[++pid],box:[b.x,b.y,0,b.x+b.w,b.y+b.d,b.layers*b.h],lines:[{t:mdl(r.model),sz:12,b:1},{t:(r.inv?'INV '+r.inv+' · ':'')+fmt(r.fitCtn)+' ctn',sz:9.5}],title:r.model+(r.inv?' · Invoice '+r.inv:'')+' · '+fmt(r.fitCtn)+' ctn · '+fmtI(Math.round(r.x0*10)/10)+' → '+fmtI(Math.round(r.x1*10)/10)+' cm from the head',kind:'solo',bad:false})});
   }
   let ox=0,zmax=0;const yy=W+t+34,ovs=c.rows.filter(r=>r.overCtn>0&&r.pl&&r.pl.fit).slice(0,8);
   ovs.forEach(r=>{
     const shown=Math.min(r.overCtn,r.pl.perRow*3),g=draw(r,ox,yy,shown,true);   // a few rows are enough to show it: the label carries the real count
-    sc.labels.push({pids:[++pid],box:[ox,yy,0,g.x1,yy+g.wB,g.top],lines:[{t:mdl(r.model),sz:12,b:1},{t:fmt(r.overCtn)+' ctn',sz:9.5}],title:r.model+' · '+fmt(r.overCtn)+' ctn do not fit in this container',kind:'solo',bad:true});
+    sc.labels.push({pids:[++pid],box:[ox,yy,0,g.x1,yy+g.wB,g.top],lines:[{t:mdl(r.model),sz:12,b:1},{t:(r.inv?'INV '+r.inv+' · ':'')+fmt(r.overCtn)+' ctn',sz:9.5}],title:r.model+(r.inv?' · Invoice '+r.inv:'')+' · '+fmt(r.overCtn)+' ctn do not fit in this container',kind:'solo',bad:true});
     zmax=Math.max(zmax,g.top);ox=g.x1+14;
   });
   if(ovs.length)sc.overLabel={x:(ox-14)/2,y:yy+30,z:zmax+70};
 }
-function cartonHeadHtml(){return '<tr><th>Shipment Model</th><th>Description</th><th>Qty</th><th>Qty/CTN</th><th>CTN</th><th>Carton D×W×H (cm)</th><th>Net kg</th><th>Gross kg</th><th>CBM m³</th><th>Layout in container</th><th>Zone from the head (cm)</th></tr>'}
+function cartonIV(c){return !!(c&&c.rows&&c.rows.some(r=>r.inv))}
+function cartonHeadHtml(c){return '<tr><th>Shipment Model</th>'+(cartonIV(c)?'<th>Invoice</th>':'')+'<th>Description</th><th>Qty</th><th>Qty/CTN</th><th>CTN</th><th>Carton D×W×H (cm)</th><th>Net kg</th><th>Gross kg</th><th>CBM m³</th><th>Layout in container</th><th>Zone from the head (cm)</th></tr>'}
 function cartonRowsHtml(c){
-  const R=x=>Math.round(x*10)/10;
+  const R=x=>Math.round(x*10)/10,IV=cartonIV(c);
   return c.rows.map(r=>{
     const lay=r.missing?'<span class="chip remc">Carton data missing in Part Master</span>':!r.ctn?'-':(r.pl&&r.pl.fit?autoLayHtml(r):'<span class="chip remc">'+(r.pl&&r.pl.why==='door'?'Carton does not pass the door opening':r.pl&&r.pl.why==='layers'?'No layer fits (height / strength)':'Carton larger than the container')+'</span>');
     const len=!r.ctn||r.missing?'-':(r.auto?fmtI(R(r.x0))+' → '+fmtI(R(r.x1))+' cm':'')+(r.overCtn>0?' <b style="color:var(--red)">· no room for '+fmt(r.overCtn)+' CTN</b>':'');
-    return '<tr><td><b>'+esc(r.model)+'</b></td><td>'+esc(r.desc)+'</td><td class="r">'+fmt(r.qty)+'</td><td class="r">'+fmt(r.qc)+'</td><td class="r">'+fmt(r.ctn)+'</td><td>'+fmtI(r.d)+' × '+fmtI(r.w)+' × '+fmtI(r.h)+'</td><td class="r">'+fmtI(r.net)+'</td><td class="r">'+fmtI(r.gross)+'</td><td class="r">'+fmt(r.cbm)+'</td><td>'+lay+'</td><td class="r">'+len+'</td></tr>';
-  }).join('')+(c.rows.length?'<tr><td colspan="2"><b>Total</b></td><td class="r"><b>'+fmt(c.qty)+'</b></td><td></td><td class="r"><b>'+fmt(c.ctn)+'</b></td><td></td><td class="r"><b>'+fmtI(c.net)+'</b></td><td class="r"><b>'+fmtI(c.gross)+'</b></td><td class="r"><b>'+fmt(c.cbm)+'</b></td><td></td><td class="r"><b>'+fmtI(R(c.len))+' / '+fmtI(c.L)+'</b></td></tr>':'');
+    return '<tr><td><b>'+esc(r.model)+'</b></td>'+(IV?'<td class="ivc">'+esc(invLabel(r.inv))+'</td>':'')+'<td>'+esc(r.desc)+'</td><td class="r">'+fmt(r.qty)+'</td><td class="r">'+fmt(r.qc)+'</td><td class="r">'+fmt(r.ctn)+'</td><td>'+fmtI(r.d)+' × '+fmtI(r.w)+' × '+fmtI(r.h)+'</td><td class="r">'+fmtI(r.net)+'</td><td class="r">'+fmtI(r.gross)+'</td><td class="r">'+fmt(r.cbm)+'</td><td>'+lay+'</td><td class="r">'+len+'</td></tr>';
+  }).join('')+(c.rows.length?'<tr><td colspan="'+(IV?3:2)+'"><b>Total</b></td><td class="r"><b>'+fmt(c.qty)+'</b></td><td></td><td class="r"><b>'+fmt(c.ctn)+'</b></td><td></td><td class="r"><b>'+fmtI(c.net)+'</b></td><td class="r"><b>'+fmtI(c.gross)+'</b></td><td class="r"><b>'+fmt(c.cbm)+'</b></td><td></td><td class="r"><b>'+fmtI(R(c.len))+' / '+fmtI(c.L)+'</b></td></tr>':'');
 }
-function cartonTableHtml(c){return '<div class="tablewrap"><table style="min-width:980px"><thead>'+cartonHeadHtml()+'</thead><tbody>'+cartonRowsHtml(c)+'</tbody></table></div>'}
+function cartonTableHtml(c){return '<div class="tablewrap"><table style="min-width:980px"><thead>'+cartonHeadHtml(c)+'</thead><tbody>'+cartonRowsHtml(c)+'</tbody></table></div>'}
 function renderCartonAlloc(){
   const c=cartonCalc(),h=$('cartonHead'),b=$('cartonAlloc');if(!h||!b)return;
-  h.innerHTML=cartonHeadHtml();b.innerHTML=c.rows.length?cartonRowsHtml(c):'<tr><td colspan="11" class="sub">Add a Shipment Model first</td></tr>';
+  h.innerHTML=cartonHeadHtml(c);b.innerHTML=c.rows.length?cartonRowsHtml(c):'<tr><td colspan="11" class="sub">Add a Shipment Model first</td></tr>';
   renderAutoResult(c);
 }
 function cartonContHtml(c){
@@ -3771,11 +3772,11 @@ function cartonContHtml(c){
     +(c.over?'<div class="note" style="margin-top:8px"><b>Over the container length</b> · no room for '+fmt(c.overCtn)+' CTN · ต้องแยกตู้</div>':'');
 }
 function cartonInfoHtml(i){const c=i.carton;return esc(i.type)+' · '+i.L+' × '+i.W+' × '+i.H+' cm · Carton (no pallet) · CTN <b>'+fmt(c.ctn)+'</b> · length used '+fmtI(Math.round(c.len))+' / '+fmtI(c.L)+' cm'+(c.over?' · <b style="color:var(--red)">no room for '+fmt(c.overCtn)+' CTN</b>':'')+' · ลากเพื่อหมุน · ล้อเมาส์ = ซูม'}
-function cartonSlipSec(c){
-  const R=x=>Math.round(x*10)/10;
-  const rows=c.rows.map((r,i)=>'<tr class="g'+(i%2)+'"><td class="ctr">'+(i+1)+'</td><td><b>'+esc(r.model||'-')+'</b></td><td class="r">'+fmt(r.qty)+'</td><td class="r">'+fmt(r.qc)+'</td><td class="r">'+fmt(r.ctn)+'</td><td class="ctr">'+fmtI(r.d)+' × '+fmtI(r.w)+' × '+fmtI(r.h)+'</td><td class="r">'+fmtI(r.net)+'</td><td class="r">'+fmtI(r.gross)+'</td><td class="r">'+fmt(r.cbm)+'</td></tr>').join('');
-  return '<div class="sec big">Carton Allocation Detail <small>Loose cartons · no pallet · Gross incl. carton packing · length used '+fmtI(R(c.len))+' / '+fmtI(c.L)+' cm</small></div><table class="pat"><thead><tr><th class="ctr" style="width:8mm">No.</th><th>Model No.</th><th class="r" style="width:18mm">Qty</th><th class="r" style="width:16mm">Qty/CTN</th><th class="r" style="width:16mm">CTN</th><th class="ctr" style="width:34mm">D × W × H (cm)</th><th class="r" style="width:19mm">Net kg</th><th class="r" style="width:19mm">Gross kg</th><th class="r" style="width:17mm">CBM m³</th></tr></thead><tbody>'+rows
-    +'</tbody><tfoot><tr><td colspan="2">TOTAL</td><td class="r">'+fmt(c.qty)+'</td><td></td><td class="r">'+fmt(c.ctn)+'</td><td></td><td class="r">'+fmtI(c.net)+'</td><td class="r">'+fmtI(c.gross)+'</td><td class="r">'+fmt(c.cbm)+'</td></tr></tfoot></table>';
+function cartonSlipSec(c,p){
+  const R=x=>Math.round(x*10)/10,IV=cartonIV(c);
+  const rows=c.rows.map((r,i)=>'<tr class="g'+(i%2)+'"><td class="ctr">'+(i+1)+'</td>'+(IV?'<td class="ctr ivc">'+esc(invLabel(r.inv))+'</td>':'')+'<td><b>'+esc(r.model||'-')+'</b></td><td class="r">'+fmt(r.qty)+'</td><td class="r">'+fmt(r.qc)+'</td><td class="r">'+fmt(r.ctn)+'</td><td class="ctr">'+fmtI(r.d)+' × '+fmtI(r.w)+' × '+fmtI(r.h)+'</td><td class="r">'+fmtI(r.net)+'</td><td class="r">'+fmtI(r.gross)+'</td><td class="r">'+fmt(r.cbm)+'</td></tr>').join('');
+  return '<div class="sec big">Carton Allocation Detail <small>'+(IV&&p?'<b class="ivl">'+esc(invLegend(p))+'</b> · ':'')+'Loose cartons · no pallet · Gross incl. carton packing · length used '+fmtI(R(c.len))+' / '+fmtI(c.L)+' cm</small></div><table class="pat"><thead><tr><th class="ctr" style="width:8mm">No.</th>'+(IV?'<th class="ctr" style="width:12mm">Inv.</th>':'')+'<th>Model No.</th><th class="r" style="width:18mm">Qty</th><th class="r" style="width:16mm">Qty/CTN</th><th class="r" style="width:16mm">CTN</th><th class="ctr" style="width:34mm">D × W × H (cm)</th><th class="r" style="width:19mm">Net kg</th><th class="r" style="width:19mm">Gross kg</th><th class="r" style="width:17mm">CBM m³</th></tr></thead><tbody>'+rows
+    +'</tbody><tfoot><tr><td colspan="'+(IV?3:2)+'">TOTAL</td><td class="r">'+fmt(c.qty)+'</td><td></td><td class="r">'+fmt(c.ctn)+'</td><td></td><td class="r">'+fmtI(c.net)+'</td><td class="r">'+fmtI(c.gross)+'</td><td class="r">'+fmt(c.cbm)+'</td></tr></tfoot></table>';
 }
 function setLoadingType(){renderCalc()}
 function applyLoadingTypeUI(){
@@ -3829,7 +3830,7 @@ function selOpts(list,val){return list.map(o=>'<option value="'+esc(o[0])+'"'+(S
 // container records (inside door opening, tare and rating of one carrier's type sheets: 20 GP, 40 GP, 40 HC); 45 HC / Other have no record -> no door check, no payload check
 const CARTON_CONT={'20GP':{doorW:2340,doorH:2292,tare:2300,rating:30480},'40GP':{doorW:2340,doorH:2292,tare:3750,rating:32500},'40HC':{doorW:2340,doorH:2597,tare:3900,rating:32500}};
 function cartonCont(type){const b=CARTON_CONT[{'20FT':'20GP','40FT':'40GP','40HC':'40HC'}[type]||type]||null;return b?Object.assign({},b,{payload:b.rating-b.tare}):{doorW:null,doorH:null,tare:null,rating:null,payload:null}}
-function cartonKey(){return JSON.stringify([$('containerType').value,$('floorCap').value,$('contH').value,$('cartonLayers').value,CLIM,models.map(m=>{const p=partFor(m.packingModel)||partFor(m.model)||{};return [m.model,m.packingModel,effectiveQty(m),p.model,p.qtyCarton,p.cartonD,p.cartonW,p.cartonH,p.grossCarton,p.netPC,p.description]})])}
+function cartonKey(){return JSON.stringify([$('containerType').value,$('floorCap').value,$('contH').value,$('cartonLayers').value,CLIM,models.map(m=>{const p=partFor(m.packingModel)||partFor(m.model)||{};return [m.model,invOf(m),m.packingModel,effectiveQty(m),p.model,p.qtyCarton,p.cartonD,p.cartonW,p.cartonH,p.grossCarton,p.netPC,p.description]})])}
 function cartonCalc(){
   const k=cartonKey();if(CC_MEMO.k===k)return CC_MEMO.v;
   const v=cartonCalcAuto();CC_MEMO={k:k,v:v};return v;
@@ -3841,14 +3842,14 @@ function cartonCalc(){
 function cartonCalcAuto(){
   const type=$('containerType').value,sp=contSpec(type,contCap(),contHeight()),L=sp.L,W=sp.W,H=sp.H,maxL=cartonLayerLimit(),rows=[],items=[];
   const cm=cartonCont(type);
-  models.forEach(m=>{
+  invOrdered(models).forEach(m=>{   // v3.66 Combine: one row per order line (Model + Invoice) · its own cartons (a part carton is never shared with another Invoice)
     const p=partFor(m.packingModel)||partFor(m.model)||{},qty=Math.max(0,effectiveQty(m)),qc=n(p.qtyCarton),d=n(p.cartonD),w=n(p.cartonW),h=n(p.cartonH),gm=n(p.grossCarton);
     const ctn=qc>0?Math.ceil(qty/qc-1e-9):0,net=n(p.netPC)*qty,pack=Math.max(0,gm-n(p.netPC)*qc),gross=gm>0?net+ctn*pack:net;
     const missing=!(qc>0&&d>0&&w>0&&h>0),q=CLIM[m.model]||CLIM0;
     let cap=maxL>0?maxL:0,why='';if(maxL>0)why='the Max carton layers field';
     const nd=Math.floor(n(q.nDecl));if(nd>0&&(cap===0||nd<cap)){cap=nd;why='the declared layer cap'}
     if(n(q.bct)>0&&n(q.sf)>0&&gm>0){const nb=Math.floor(n(q.bct)/n(q.sf)/(gm*9.80665)+1e-9)+1;if(cap===0||nb<cap){cap=nb;why='BCT ÷ SF'}}
-    rows.push({model:m.model,packing:p.model||m.packingModel||m.model,desc:p.description||'',qty,qc,ctn,d,w,h,net,gross,cbm:ctn*d*w*h/1e6,missing,pl:null,x0:0,x1:0,len:0,fitCtn:0,overCtn:0,rank:999,auto:null,capWhy:why,gm});
+    rows.push({model:m.model,inv:invOf(m),packing:p.model||m.packingModel||m.model,desc:p.description||'',qty,qc,ctn,d,w,h,net,gross,cbm:ctn*d*w*h/1e6,missing,pl:null,x0:0,x1:0,len:0,fitCtn:0,overCtn:0,rank:999,auto:null,capWhy:why,gm});
     if(ctn>0&&!missing)items.push({id:m.model,l:mmUp(d),w:mmUp(w),h:mmUp(h),n:ctn,m:gm,cap:cap,turn:q.restr!=='upright-fixed',row:rows.length-1});
   });
   const res=items.length?CartonAuto.pack({L:Math.round(L*10),W:Math.round(W*10),H:Math.round(H*10),doorW:cm.doorW,doorH:cm.doorH},items):null;
@@ -3870,7 +3871,7 @@ function cartonCalcAuto(){
   const area=res&&res.len>0?res.len*Math.round(W*10):0,pc=v=>area>0?v/area*100:0;
   const auto={blocks:blocks,stacks:res?res.stacks.length:0,strategy:res?res.strategy:'',floorPct:pc(res?res.cover:0),holesPct:pc(res?res.holes:0),sidePct:pc(res?res.side:0),tailPct:pc(res?res.tail:0),
     cgX:res&&res.cg?(res.cg.x/Math.round(L*10))*100:null,cgY:res&&res.cg?(res.cg.y/Math.round(W*10)-.5)*100:null,payload:cm.payload>0?cm.payload:0,payloadOver:cm.payload>0&&gross>cm.payload,order:res?res.order.map(k=>items[k]&&items[k].id).filter(Boolean):[]};
-  return {rows,models:rows.length,ctn:sum('ctn'),qty:sum('qty'),net:sum('net'),gross,cbm,len,L,W,H,free:Math.max(0,L-len),overCtn,over:overCtn>0,volPct:cbm/(L*W*H/1e6)*100,missing:rows.filter(r=>r.missing&&r.qty>0).map(r=>r.model),maxL,type,
+  return {rows,models:rows.length,ctn:sum('ctn'),qty:sum('qty'),net:sum('net'),gross,cbm,len,L,W,H,free:Math.max(0,L-len),overCtn,over:overCtn>0,volPct:cbm/(L*W*H/1e6)*100,missing:[...new Set(rows.filter(r=>r.missing&&r.qty>0).map(r=>r.model))],maxL,type,
     cont:cm,auto};
 }
 function autoLayHtml(r){
@@ -3887,8 +3888,8 @@ function autoResultHtml(c){
     +kp(P(a.floorPct),'Floor filled within the loaded length')+kp(P(a.holesPct),'Holes inside the load · side strip '+P(a.sidePct),a.holesPct>3?'wn':'')
     +kp(P(c.volPct),'Container volume used')+kp(N(c.gross)+' kg'+(a.payload>0?' / '+N(a.payload):''),'Gross weight'+(a.payload>0?' / container payload':''),a.payloadOver?'wn':'')
     +(a.cgX!==null?kp(P(a.cgX),'Centre of the load, from the head (50 % = middle)'):'')+'</div>';
-  const seq=c.rows.filter(r=>r.ctn&&!r.missing).sort((p,q)=>p.rank-q.rank).map((r,i)=>'<tr><td class="r">'+(i+1)+'</td><td><b>'+esc(r.model)+'</b></td><td>'+fmtI(r.d)+' × '+fmtI(r.w)+' × '+fmtI(r.h)+'</td><td class="r">'+fmt(r.ctn)+'</td><td>'+(r.pl&&r.pl.fit?autoLayHtml(r):'<span class="chip remc">'+(r.pl&&r.pl.why==='door'?'Carton does not pass the door opening':'Carton larger than the container')+'</span>')+'</td><td>'+(r.auto?fmtI(R(r.x0))+' → '+fmtI(R(r.x1))+' cm':'-')+'</td></tr>').join('');
-  const opt=models.map(m=>{const q=CLIM[m.model]||CLIM0,d='data-m="'+esc(m.model)+'"';
+  const seq=c.rows.filter(r=>r.ctn&&!r.missing).sort((p,q)=>p.rank-q.rank).map((r,i)=>'<tr><td class="r">'+(i+1)+'</td><td><b>'+esc(r.model)+'</b>'+(r.inv?' <span class="chip invc">INV '+esc(r.inv)+'</span>':'')+'</td><td>'+fmtI(r.d)+' × '+fmtI(r.w)+' × '+fmtI(r.h)+'</td><td class="r">'+fmt(r.ctn)+'</td><td>'+(r.pl&&r.pl.fit?autoLayHtml(r):'<span class="chip remc">'+(r.pl&&r.pl.why==='door'?'Carton does not pass the door opening':'Carton larger than the container')+'</span>')+'</td><td>'+(r.auto?fmtI(R(r.x0))+' → '+fmtI(R(r.x1))+' cm':'-')+'</td></tr>').join('');
+  const opt=[...new Map(models.map(m=>[m.model,m])).values()].map(m=>{const q=CLIM[m.model]||CLIM0,d='data-m="'+esc(m.model)+'"';
     return '<tr><td><b>'+esc(m.model)+'</b></td><td><select '+d+' onchange="climSet(this,\'restr\')">'+selOpts(AUTO_TURN,q.restr==='upright-fixed'?'upright-fixed':'')+'</select></td>'
       +'<td><input '+d+' type="number" min="1" step="1" style="width:80px" value="'+esc(q.nDecl)+'" placeholder="by height" onchange="climSet(this,\'nDecl\')"></td>'
       +'<td><input '+d+' type="number" min="0" step="any" style="width:90px" value="'+esc(q.bct)+'" placeholder="not used" onchange="climSet(this,\'bct\')"></td><td><input '+d+' type="number" min="0" step="any" style="width:70px" value="'+esc(q.sf)+'" placeholder="not used" onchange="climSet(this,\'sf\')"></td></tr>'}).join('');
