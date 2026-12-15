@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.60 · Net kg ของ Pallet เศษ / Mix = Net Weight/Pallet ใน Master × สัดส่วน Qty
+
+- Pallet ไม่เต็ม และแถวของ Mix Pallet: **Net kg = Net Weight/Pallet (kg) ใน Master ÷ Qty/Pallet × Qty บนแถว** (เดิม Net Weight/PC × Qty); ถ้า Master ไม่มี Net Weight/Pallet จะใช้ Net Weight/PC × Qty เหมือนเดิม
+- Pallet เต็ม (v3.58) และ Gross kg ไม่เปลี่ยน
+
 ### v3.59 · BL Diff แก้ที่ช่อง Qty/Pallet ตรง ๆ (เอากล่องสถานะออก)
 
 - เอากล่อง "BL diff" ที่เพิ่มใน v3.57 ออก; ใช้คอลัมน์ **BL Diff** เดิมในตาราง Pallet Allocation แทน: แก้ Qty/Pallet แล้วค่าเปลี่ยนทันที และถ้ายอดเกิน Shipment Order จะแสดงเป็น **ติดลบสีแดง** (เดิมถูกตัดเป็น 0)
