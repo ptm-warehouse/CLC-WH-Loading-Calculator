@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.59 · BL Diff แก้ที่ช่อง Qty/Pallet ตรง ๆ (เอากล่องสถานะออก)
+
+- เอากล่อง "BL diff" ที่เพิ่มใน v3.57 ออก; ใช้คอลัมน์ **BL Diff** เดิมในตาราง Pallet Allocation แทน: แก้ Qty/Pallet แล้วค่าเปลี่ยนทันที และถ้ายอดเกิน Shipment Order จะแสดงเป็น **ติดลบสีแดง** (เดิมถูกตัดเป็น 0)
+- Qty Before ยังไม่ติดลบ; เทสต์ `tests/bl359.test.js` แทน bl357
+
 ### v3.57 · BL diff: แก้ยอดมือใน "3 Pallet Allocation" แล้วเห็นส่วนต่างทันที
 
 - เมื่อแก้ Qty/Pallet เอง (หรือเพิ่ม Manual Pallet) ระบบเทียบยอด Pallet รวมต่อ Model กับ Shipment Order ทันที: แสดงตาราง Model · Shipment Order · Allocated · **BL diff** (+ เกิน / − ขาด) และผลรวม; ครบทุก Model แสดงแถบเขียว (เฉพาะเมื่อมี Manual); ไม่มี Manual และยอดครบ = ไม่แสดงอะไร
