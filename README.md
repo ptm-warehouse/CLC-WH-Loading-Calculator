@@ -194,6 +194,13 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.65 · Combine: หลาย Plan (หลาย Invoice) รวมตู้เดียวกัน
+
+- Delivery Booking มีส่วน **Combine** เลือก Plan อื่นมารวมตู้เดียวกัน (1 Plan = 1 Invoice; เก็บ `combine.ids` ในทุก Plan ของกลุ่ม ไม่เปลี่ยน schema) — Pallet จัดแยกต่อ Plan จึงไม่ Mix ข้าม Invoice
+- เตือนเมื่อตำแหน่งพื้นรวมเกินตู้ หรือ Destination · Port ไม่ตรงกัน; Plan ที่อยู่ในกลุ่มแล้วไม่ถูกเสนอให้กลุ่มอื่น; Container No. ซ้ำภายในกลุ่มไม่เตือน
+- **Slip รวมตู้**: หน้าสรุปจัด Model แยกตาม Invoice + ยอดรวมต่อ Invoice + TOTAL (Pallet / Floor / Gross / CBM) แล้วตามด้วย Shipment Detail Slip ของแต่ละ Plan
+- Invoice No. ทั้งกลุ่มแสดงรวมใน Delivery Board และใบส่งงาน
+
 ### v3.63 · Shipment Detail Slip: ฟอร์ม A4 แนวนอน 1 หน้าเป๊ะ (Layout ใหม่ตามสเปก)
 
 - `@page slipfx { size: A4 landscape; margin: 0 }` แผ่น 297×210 mm, `overflow:hidden`, `print-color-adjust: exact`, ตัวเลข `tabular-nums`
