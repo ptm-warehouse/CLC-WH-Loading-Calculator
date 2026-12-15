@@ -45,6 +45,12 @@ main{padding:18px clamp(12px,1.6vw,32px);max-width:none;width:100%;margin:0 auto
 .page .tablewrap{box-shadow:0 1px 2px rgba(60,20,30,.06)}
 #bookTable tbody tr:hover td,#histTable tbody tr:hover td,#partTable tbody tr:hover td,#destTable tbody tr:hover td,#uaTable tbody tr:hover td{background:#fff6f8}
 .kpi{border-radius:10px}
+/* ---------- v3.54 Fit: Pallet Dimension Calculation tables wrap inside the card (no sideways scroll, last column no longer cut off) ---------- */
+.mix-group-card .tablewrap{max-height:none}
+.mix-group-card th{white-space:normal;padding:6px 8px;line-height:1.25;vertical-align:bottom}
+.mix-group-card td{padding:6px 8px;vertical-align:top}
+.mix-group-card td:last-child{white-space:normal;min-width:200px;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.mix-group-card td .chip{white-space:normal;width:fit-content;max-width:100%}
 /* ---------- v3.53 Fit: scale the whole screen to the window (auto) + A- / Fit / A+ ---------- */
 .fitbox{display:inline-flex;border:1px solid #ffffff55;border-radius:8px;overflow:hidden;margin-right:6px}.fitbox button{background:#ffffff1f;color:#fff;border:0;padding:4px 9px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}.fitbox button+button{border-left:1px solid #ffffff44}.fitbox button:hover{background:#ffffff40}.fitbox button.auto{background:#fff;color:var(--navy)}
 @media(max-width:700px){.skpis[style*="repeat(5"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
