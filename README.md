@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.56 · แก้ Bug: ตาราง Pallet Allocation Detail (Plan Detail) แสดงเป็นกล่องแดงเมื่อมี Mix / Stack
+
+- สาเหตุ: v3.55 ตั้ง class `top` ให้แถวแรกของ Mix / Stack ซึ่งชนกับ `.top` (แถบหัวแอป: พื้นแดงเข้ม, flex) ในหน้าแอป → แถวพังเป็นกล่องแดงตั้ง (Slip ที่พิมพ์ไม่โดนเพราะเป็นเอกสารแยก)
+- แก้: เปลี่ยนเป็น class `grpt` + เทสต์กันซ้ำ `tests/slip356.test.js`
+
 ### v3.55 · เลข Skid No. ใหม่ (Stack ชิดกัน) + Slip / Plan Detail แบบ Excel
 
 - **Skid No. เรียงใหม่ที่ต้นทาง**: หลัง Generate / Recalculate ระบบจัด Pallet ที่ Stack คู่กัน (คนละ Model / Mix / เศษ) ให้เลขติดกัน (Stack 22-23 แทนที่จะเป็น 3-20) โดยจัดลำดับแถวเท่านั้น — จำนวน Pallet, Physical Pallet, พื้นตู้, Gross/ความสูงของคู่ Stack และ Qty ทุก Model เท่าเดิม (`groupStackPairs`) ถ้าจัดแล้วค่าเปลี่ยน จะย้อนกลับ

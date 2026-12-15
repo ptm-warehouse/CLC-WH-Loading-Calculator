@@ -1300,7 +1300,7 @@ table.pat tfoot tr td{padding:5px;font-size:13px;font-weight:800;background:#FBE
 table.pat td b{font-weight:800}
 table.pat th.r,table.pat td.r{text-align:right}table.pat th.ctr,table.pat td.ctr{text-align:center}
 table.pat tbody tr td.rkc{white-space:normal;word-break:break-word}
- table.pat td.rng{font-weight:800;color:#A90533}table.pat td .cnt{color:#7d6f75;font-weight:400}table.pat tbody tr.top td{border-top:2px solid #A90533}
+ table.pat td.rng{font-weight:800;color:#A90533}table.pat td .cnt{color:#7d6f75;font-weight:400}table.pat tbody tr.grpt td{border-top:2px solid #A90533}
 table.pat td.stkc{text-align:center;white-space:nowrap;line-height:1.3;border-left:3px solid #9fb8e8;background:#f6f9ff}table.pat td.stkc b{display:block;font-size:1.05em}table.pat td.stkc span{display:block;color:#5b4f54}table.pat td.stkc.nil{color:#b5a9ae;border-left:0;background:#fff}
 table.pat .rk.st{display:inline-block;background:#e1ecff;color:#1f4d9a;border:1px solid #b9cdf3;margin-bottom:2px}table.pat .rkr{font-size:.9em;color:#1f4d9a;font-weight:700}table.pat .brk{color:#A90533;font-size:1.4em;line-height:.6;vertical-align:middle}table.pat th small{font-weight:400}
 table.pat thead{display:table-header-group}table.pat tr{break-inside:avoid}
@@ -1461,7 +1461,7 @@ function allocDetailHtml(p,tot){
   for(let x=0;x<items.length;x++){const it=items[x],nx=items[x+1],joined=!!(it.pair&&nx&&nx.pair&&nx.pair.tag===it.pair.tag);k++;
     const span=it.rows.length+(joined?nx.rows.length:0),units=joined?[it,nx]:[it];
     units.forEach((u,ui)=>{const n0=u.rows.length;u.rows.forEach((i,ri)=>{const a=al[i],first=ri===0;no++;
-      const tr='<tr class="g'+(k%2)+(first&&(u.mix||(u.pair&&ui===0))?' top':'')+'"><td class="ctr">'+no+'</td><td><b>'+esc(a.shipmentModel||'-')+'</b>'+'</td>'
+      const tr='<tr class="g'+(k%2)+(first&&(u.mix||(u.pair&&ui===0))?' grpt':'')+'"><td class="ctr">'+no+'</td><td><b>'+esc(a.shipmentModel||'-')+'</b>'+'</td>'
         +(first?'<td class="ctr rng" rowspan="'+n0+'">'+u.seqStart+'</td><td class="ctr rng" rowspan="'+n0+'">'+u.seqEnd+'</td>':'')
         +'<td class="r">'+fmt(a.qtyPallet)+'</td><td class="r">'+(u.mix?fmt(a.qtyPallet):'<b>'+fmt(n(a.qtyPallet)*u.count)+'</b>'+(u.count>1?' <span class="cnt">('+u.count+'×)</span>':''))+'</td><td class="r">'+fmtI(a.netKg)+'</td>'
         +(first?'<td class="r" rowspan="'+n0+'">'+(u.mix?fmtI(u.rows.reduce((t,j)=>t+n(al[j].grossLine),0))+' <span class="brk">}</span>':fmtI(a.grossLine))+'</td><td class="ctr" rowspan="'+n0+'">'+fmtI(a.palletD)+' × '+fmtI(a.palletW)+' × '+fmtI(a.palletH)+'</td>':'')
