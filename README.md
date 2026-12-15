@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.58 · น้ำหนัก Full Pallet: Net kg = Gross Weight/Pallet ใน Master
+
+- Pallet เต็ม (Model เดียว, Qty = Qty/Pallet ใน Master; Stack = Y = ×2) → ช่อง **Net kg** ใช้ Gross Weight/Pallet จาก Part Master; ช่อง **Gross kg** = ค่านั้น + น้ำหนัก Pallet 7 kg (สูตร Gross เดิมบวก Pallet อยู่แล้ว ไม่เปลี่ยน)
+- Pallet เศษ / Mix ยังใช้ Net Weight/PC × Qty เหมือนเดิม; แผนที่บันทึกไว้ค่าเดิมจนกว่าจะกด Recalculate
+- เทสต์ `tests/weight358.test.js` (v3.57 อยู่ใน PR #82 ที่ยังไม่ merge)
 ### v3.57 · BL diff: แก้ยอดมือใน "3 Pallet Allocation" แล้วเห็นส่วนต่างทันที
 
 - เมื่อแก้ Qty/Pallet เอง (หรือเพิ่ม Manual Pallet) ระบบเทียบยอด Pallet รวมต่อ Model กับ Shipment Order ทันที: แสดงตาราง Model · Shipment Order · Allocated · **BL diff** (+ เกิน / − ขาด) และผลรวม; ครบทุก Model แสดงแถบเขียว (เฉพาะเมื่อมี Manual); ไม่มี Manual และยอดครบ = ไม่แสดงอะไร
