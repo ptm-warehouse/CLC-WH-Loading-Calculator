@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.53 · Fit: ปรับขนาดหน้าจอ/ตัวอักษรให้พอดีหน้าต่าง
+- หน้าจอออกแบบไว้ที่ความกว้าง ~1500 px — ถ้าหน้าต่างแคบกว่า (เช่น โน้ตบุ๊กที่ตั้ง Windows Scale 125–150%) ระบบย่อทั้งหน้าให้พอดีอัตโนมัติ (ต่ำสุด 70%) · ตารางไม่ต้องเลื่อนซ้าย-ขวามากเหมือนเดิม
+- ปุ่ม **A− / Fit / A+** ที่แถบบนขวา: ปรับเองทีละ 5% (50–150%) · กด Fit เพื่อกลับเป็นอัตโนมัติ · จำค่าไว้ต่อเบราว์เซอร์
+- ไม่แตะกฎคำนวณ/ข้อมูล · เทสต์ใหม่ `tests/fit353.test.js`
+
 ### v3.52 · ย้อนกลับเป็นโค้ดของ v3.50
 - เอาแถบ Order Overview (v3.51) บนหน้า Shipment Order Record ออก ตามที่ผู้ใช้สั่ง (ใช้งานไม่ได้) · โค้ดแอปเท่ากับ v3.50 · ขึ้นเลขเวอร์ชันใหม่เพื่อให้ Service Worker โหลดแคชใหม่
 
