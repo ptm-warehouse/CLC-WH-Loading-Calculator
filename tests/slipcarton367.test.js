@@ -41,7 +41,7 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
  const pc={models:[{model:'CT-01',inv:'A'},{model:'CT-02',inv:'A'},{model:'CT-03',inv:'B'}],booking:{invoices:{A:'INV-201',B:'INV-202'}}};
  const xs=new JSDOM('<div>'+w.eval('cartonFixedSec')(cc,pc,17)+'</div>').window.document;
  const xh=[...xs.querySelectorAll('thead th')].map(x=>x.textContent.trim());
- ok(xh[1]==='Inv.'&&[...xs.querySelectorAll('tbody tr:not(.pd)')].map(tr=>tr.children[1].textContent.trim()).join()==='A,A,B'&&[...xs.querySelectorAll('tbody tr')].every(tr=>tr.children.length===13)&&xs.querySelector('tfoot td').getAttribute('colspan')==='3','Combine: Inv. column on every row (13 cells), TOTAL spans 3');
+ ok(xh[1]==='Inv.'&&[...xs.querySelectorAll('tbody tr:not(.pd):not(.ivsep)')].map(tr=>tr.children[1].textContent.trim()).join()==='A,A,B'&&xs.querySelectorAll('tbody tr.ivsep').length===1&&[...xs.querySelectorAll('tbody tr:not(.ivsep)')].every(tr=>tr.children.length===13)&&xs.querySelector('tfoot td').getAttribute('colspan')==='3','Combine: Inv. column on every row (13 cells), TOTAL spans 3');
  ok(/Combine 2 Invoice · A = INV-201 · B = INV-202/.test(xs.body.textContent)&&xs.querySelectorAll('colgroup col').length===13,'Combine: legend with the Invoice Nos.; 13 column widths');
  // Pallet slip unchanged
  $('loadingType').value='pallet';w.models=[{model:'CT-01',planQty:200,actualQty:null,packingModel:'CT-01'}];w.allocations=[];w.generateAllocations();w.renderCalc();
