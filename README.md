@@ -204,6 +204,12 @@ No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.te
 - อ่าน .xlsx ในเบราว์เซอร์เอง (ไม่ใช้ library เพิ่ม) · .xls ให้ Save As เป็น .xlsx
 - ตรวจกับไฟล์จริง T21_15-12-26.xlsx: อ่าน 4,492 แถว ตรงกับ Excel ทุกช่อง · เทียบ Part Master ปัจจุบัน (4,486): มีแล้ว 4,486 · **Part ใหม่ 6** (AVH-0039ZS99/XNJP, AVH-0149ZS95/XNJP, AVH-2569ZYS1/XNME, CPP4233-/XN, CPP4250-/XN, NVF-0749ZS08/XNJP) · `tests/masterimport370.test.js`
 
+### v3.69 · แก้ Net kg ของ Pallet ไม่เต็ม / Mix = 0
+
+- **บั๊กจาก v3.60:** Net kg ของ Pallet ไม่เต็มและแถว Mix คิดเป็น Net Weight/Pallet ÷ Qty/Pallet × Qty แต่ใน Part Master ช่อง Net Weight/Pallet เก็บน้ำหนัก **ต่อชิ้น** (เท่ากับ Net Weight/PC ใน 4,374 จาก 4,486 รายการ) จึงได้ค่าเกือบ 0 — เช่น CD-1927ZH/XNWL 1,920 pcs: 0.07 ÷ 5,760 × 1,920 = 0.02 → แสดง 0 (PTM-261215-X-002)
+- **ตอนนี้:** Net kg = **Qty × Net Weight/Pallet ใน Master** (ตามที่ขอใน v3.60) · ไม่มีค่า → Qty × Net Weight/PC · CD-1927ZH/XNWL 1,920 pcs = 134.4 kg · Pallet เต็มยังใช้ Gross Weight/Pallet (v3.58)
+- แผนที่บันทึกไว้แล้วแสดงค่าเดิมจนกว่าจะกด Recalculate · `tests/weight358.test.js`
+
 ### v3.68 · Combine: เรียง Pallet ทีละ Invoice + เว้น 1 แถว
 
 - แผน Combine: Pallet เรียงและนับ Skid No. ทีละ Invoice — Invoice A ทั้งหมดก่อน (Pallet เดี่ยว แล้ว Mix Pallet ของ A) แล้วจึง B · กลุ่มเรียง A, B, C (ไม่ระบุ = ท้ายสุด) แม้พิมพ์บรรทัด B ก่อน
