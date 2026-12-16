@@ -30,16 +30,16 @@ const PB={model:'CTN-B',description:'Model B',qtyCarton:5,cartonD:50,cartonW:50,
  // slip + ใบส่งงาน
  const p=JSON.parse(JSON.stringify(w.makePlan()));p.planId='CMB-C1';p.booking={invoices:{A:'INV-101',B:'INV-102'},invoiceNo:'INV-101, INV-102',containerNo:'ABCD1234567'};
  const sd=new JSDOM(w.slipHtml(p)).window.document;
- ok(p.loadingType==='carton'&&!sd.querySelector('.slip.fx'),'Carton plan prints the flowing Slip');
+ ok(p.loadingType==='carton'&&!!sd.querySelector('.slip.fx'),'Carton plan prints the one-page form (v3.67)');
  const mh=[...sd.querySelectorAll('table.mt thead th')].map(x=>x.textContent.trim());
  ok(mh[1]==='Inv.'&&mh[2]==='Model Code','Model Detail: Inv. column');
- const mr=[...sd.querySelectorAll('table.mt tbody tr')].map(r=>[...r.children].map(x=>x.textContent.trim()));
+ const mr=[...sd.querySelectorAll('table.mt tbody tr:not(.pd):not(.ivsep)')].map(r=>[...r.children].map(x=>x.textContent.trim()));
  ok(mr.length===3&&mr.map(x=>x[1]+':'+x[2]+':'+x[x.length-1]).join(' ')==='A:CTN-A:455 B:CTN-B:90 B:CTN-A:305','Model Detail: one line per Model + Invoice ('+mr.map(x=>x[1]+':'+x[2]+':'+x[x.length-1]).join(' ')+')');
  const ni=w.noteItems(p).map(r=>r.inv+':'+r.model+':'+r.pallets).join(' ');ok(ni==='A:CTN-A:46 ctn B:CTN-B:18 ctn B:CTN-A:31 ctn','each line counts the cartons of its own Invoice ('+ni+')');
  const ch=[...sd.querySelectorAll('table.pat thead th')].map(x=>x.textContent.trim());
  ok(ch[1]==='Inv.'&&ch[2]==='Model No.','Carton Allocation Detail: Inv. column');
- const cr=[...sd.querySelectorAll('table.pat tbody tr')].map(r=>r.children[1].textContent.trim()+':'+r.children[2].textContent.trim()+':'+r.children[5].textContent.trim());
- ok(cr.join(' ')==='A:CTN-A:46 B:CTN-B:18 B:CTN-A:31'&&sd.querySelector('table.pat tfoot td').getAttribute('colspan')==='3','Carton Allocation Detail rows per Invoice; TOTAL spans 3 ('+cr.join(' ')+')');
+ const cr=[...sd.querySelectorAll('table.pat tbody tr:not(.pd):not(.ivsep)')].map(r=>r.children[1].textContent.trim()+':'+r.children[2].textContent.trim()+':'+r.children[5].textContent.trim());
+ ok(cr.join(' ')==='A:CTN-A:46 B:CTN-B:18 B:CTN-A:31'&&sd.querySelector('table.pat tfoot td').getAttribute('colspan')==='3'&&sd.querySelectorAll('table.pat tbody tr.ivsep').length===1&&sd.querySelectorAll('table.mt tbody tr.ivsep').length===1,'Carton Allocation Detail rows per Invoice, one blank row between A and B (v3.68); TOTAL spans 3 ('+cr.join(' ')+')');
  ok(/Combine 2 Invoice · A = INV-101 · B = INV-102/.test(sd.body.textContent),'legend: Combine 2 Invoice · A = INV-101 · B = INV-102');
  const dn=w.deliveryNoteHtml(p,null);
  ok(/INV INV-101/.test(dn)&&/INV INV-102/.test(dn)&&/46 ctn/.test(dn)&&/31 ctn/.test(dn),'ใบส่งงาน: Invoice No. and the cartons of each line');

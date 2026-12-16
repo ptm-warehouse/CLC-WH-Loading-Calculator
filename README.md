@@ -194,12 +194,44 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
-### v3.66 · Combine หลาย Invoice — Carton loading
+### v3.71 · Combine หลาย Invoice — Carton loading (เดิม PR #92 v3.66)
 
 - Carton (no pallet) แยกตาม Invoice: 1 แถวต่อ 1 บรรทัด Order (Model + Invoice) เรียงตาม Invoice · คิดจำนวนกล่องแยกต่อ Invoice (กล่องเศษไม่รวมข้าม Invoice) · Carton Auto ไม่ซ้อนกล่องของต่างบรรทัดในแถวเดียวกัน (Model เดียวกันคนละ Invoice ก็แยกแถวซ้อน)
 - Carton Allocation (หน้าคำนวณ + Plan Detail) มีคอลัมน์ **Invoice** · Loading order และป้าย 3D แสดง `INV A · N ctn`
 - Slip ของ Carton: Model Detail และ Carton Allocation Detail มีคอลัมน์ **Inv.** + `Combine N Invoice · A = <Invoice No.> …` · แก้บั๊ก: Model Detail / ใบส่งงานของ Model ที่อยู่ 2 Invoice เคยแสดงจำนวนกล่องของบรรทัดแรกซ้ำ
 - ตรวจ: Order Carton สุ่ม 40 ชุดไม่ใส่ Invoice ได้ผลเหมือน v3.65 ทุกชุด · 40 ชุดแบบ Combine: ยอด/จำนวนกล่องครบทุกบรรทัด แต่ละแถวซ้อนเป็นของบรรทัดเดียว · ใช้กล่องเพิ่ม 52 กล่อง (24,498 → 24,550) และความยาวตู้เพิ่ม 1.3% (25,555 → 25,897 cm รวม 40 ชุด) จากการแยกกล่องเศษ/แถวซ้อนตาม Invoice · `tests/combine366.test.js`
+
+### v3.70 · Import Part Master จาก AS400 (เพิ่มเฉพาะ Part ใหม่)
+
+- หน้า **Part & Packing Master** มีปุ่ม **⬆ Import AS400 (Excel)** (เฉพาะผู้มีสิทธิ์แก้ Part Master)
+- วิธีใช้: 1) Export Part Master (T21) จาก AS400 เป็น Excel 2) กดปุ่มแล้วเลือกไฟล์ (.xlsx หรือ .csv) 3) ตรวจรายการในหน้าต่าง แล้วกด **เพิ่ม N Part ใหม่เข้าระบบ**
+- **เพิ่มเฉพาะ Model ที่ยังไม่มีในระบบ** — Model ที่มีแล้ว (เทียบรหัส ไม่สนตัวพิมพ์เล็ก/ใหญ่ ตัดช่องว่างหน้า/หลัง) ถูกข้ามและ **ไม่แก้ค่าใด ๆ** · ฝั่งฐานข้อมูลใช้ INSERT … ON CONFLICT DO NOTHING จึงไม่ทับข้อมูลเดิมแม้รายการในหน้าจอไม่อัปเดต · Model ซ้ำในไฟล์ใช้แถวแรก
+- จับคอลัมน์ตามชื่อ AS400: Q41MODL → Model Code, Q41DESC, Q41OEMN, Q41REVC, Q41CTN → Qty/Carton, Q41CTNP → Qty/Pallet, Q41DIMW/H/D → Carton W/H/D, Q41DIMWP/HP/DP → Pallet W/H/D, Q41M3(P) → CBM, Q41GSWT(P) → Gross, Q41NTWT → Net/PC, Q41NTWTP → Net/Pallet (หรือชื่อคอลัมน์แบบหน้า Part Master) · **ค่าตามไฟล์ทุกช่อง รวมน้ำหนัก** (ผู้ใช้เลือก)
+- หน้าต่างตรวจ: จำนวนที่มีแล้ว (ข้าม) / ซ้ำในไฟล์ / Part ใหม่ · ติ๊กเลือกทีละรายการ · Part ใหม่ที่ไม่มีข้อมูลเลยไม่ติ๊กให้ · บอกช่องที่ไม่มีข้อมูล
+- อ่าน .xlsx ในเบราว์เซอร์เอง (ไม่ใช้ library เพิ่ม) · .xls ให้ Save As เป็น .xlsx
+- ตรวจกับไฟล์จริง T21_15-12-26.xlsx: อ่าน 4,492 แถว ตรงกับ Excel ทุกช่อง · เทียบ Part Master ปัจจุบัน (4,486): มีแล้ว 4,486 · **Part ใหม่ 6** (AVH-0039ZS99/XNJP, AVH-0149ZS95/XNJP, AVH-2569ZYS1/XNME, CPP4233-/XN, CPP4250-/XN, NVF-0749ZS08/XNJP) · `tests/masterimport370.test.js`
+
+### v3.69 · แก้ Net kg ของ Pallet ไม่เต็ม / Mix = 0
+
+- **บั๊กจาก v3.60:** Net kg ของ Pallet ไม่เต็มและแถว Mix คิดเป็น Net Weight/Pallet ÷ Qty/Pallet × Qty แต่ใน Part Master ช่อง Net Weight/Pallet เก็บน้ำหนัก **ต่อชิ้น** (เท่ากับ Net Weight/PC ใน 4,374 จาก 4,486 รายการ) จึงได้ค่าเกือบ 0 — เช่น CD-1927ZH/XNWL 1,920 pcs: 0.07 ÷ 5,760 × 1,920 = 0.02 → แสดง 0 (PTM-261215-X-002)
+- **ตอนนี้:** Net kg = **Qty × Net Weight/Pallet ใน Master** (ตามที่ขอใน v3.60) · ไม่มีค่า → Qty × Net Weight/PC · CD-1927ZH/XNWL 1,920 pcs = 134.4 kg · Pallet เต็มยังใช้ Gross Weight/Pallet (v3.58)
+- แผนที่บันทึกไว้แล้วแสดงค่าเดิมจนกว่าจะกด Recalculate · `tests/weight358.test.js`
+
+### v3.68 · Combine: เรียง Pallet ทีละ Invoice + เว้น 1 แถว
+
+- แผน Combine: Pallet เรียงและนับ Skid No. ทีละ Invoice — Invoice A ทั้งหมดก่อน (Pallet เดี่ยว แล้ว Mix Pallet ของ A) แล้วจึง B · กลุ่มเรียง A, B, C (ไม่ระบุ = ท้ายสุด) แม้พิมพ์บรรทัด B ก่อน
+- Slip: Model Detail และ Pallet / Carton Allocation Detail **เว้น 1 แถวว่าง** ระหว่าง Invoice · No. ไม่นับแถวว่าง · คู่ Stack ข้าม Invoice ไม่รวมช่อง Stack ข้ามแถวว่าง · Model Detail 16 บรรทัด + แถวว่าง ยังอยู่ในฟอร์ม 1 หน้า (แถวเตี้ยลงเล็กน้อย)
+- แผนที่บันทึกก่อน v3.68 (เช่น PTM-261215-X-002 ที่ B แทรกกลาง A): Slip / ใบส่งงาน / Sketch / Plan Detail พิมพ์ตามลำดับ Invoice ทันที (บันทึกใหม่หรือ Recalculate เพื่อให้หน้าคำนวณเรียงด้วย)
+- ปรับคอลัมน์ Total Qty ให้ `28,800 (5×)` ไม่ถูกตัด (7.5 → 9%) · Model Code 16–19 ตัวอักษรใช้ 9.5px
+- ไม่มีกลุ่ม Invoice = ลำดับเดิมทุกอย่าง (Order สุ่ม 40 ชุดเหมือน v3.67 ทุกชุด) · Combine สุ่ม 40 ชุด: ยอดครบ ไม่มี Mix ข้าม Invoice ไม่เกิน 130 cm / 20 ตำแหน่ง · `tests/invorder368.test.js`
+
+### v3.67 · Slip ของ Carton ใช้ฟอร์มเดียวกับ Pallet
+
+- Shipment Detail Slip ของแผน Carton (no pallet) เป็นฟอร์ม A4 แนวนอน 1 หน้าแบบเดียวกับ Pallet: Shipment Information + Summary (**CARTONS** แทน PALLETS) · Model Detail 16 แถว · **Carton Allocation Detail** 20 แถว (No. · Model No. · Qty · Qty/CTN · CTN · D × W × H · Net · Gross · CBM · Zone from head) + **Confirm Check = Carton · Pack STD** · ข้อควรระวัง (ข้อ 3 = ตรวจนับจำนวนกล่อง CTN) + Remark · ลายเซ็น 3 ช่องพร้อมวันที่
+- Container ในหัวเอกสาร = `40HC · Carton` (ความยาวที่ใช้แสดงในแถว TOTAL ของตาราง) · Combine: คอลัมน์ Inv. + บรรทัด Invoice No. (ใช้กับ v3.66)
+- เกิน 16 Model → ใช้แบบไหลหน้าเดิม
+- แก้: กฎตัวอักษรเล็กของ Description ในตาราง Model เคยผูกกับ "คอลัมน์ที่ 3" ทำให้ Plan Qty (ฟอร์ม 1 หน้า) / Model Code (Combine) ตัวเล็กลง → ผูกกับ class `td.dsc` แทน
+- ตรวจ Chrome PDF: 6 Model → 1 หน้า A4 แนวนอน ไม่ทับกล่องล่าง ไม่ตัดข้อความ · `tests/slipcarton367.test.js`
 
 ### v3.65 · Combine หลาย Invoice ใน 1 ตู้
 
