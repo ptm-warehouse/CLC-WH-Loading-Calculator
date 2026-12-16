@@ -194,6 +194,13 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.73 · Pallet ที่ Stack ซ้อนกันอยู่บรรทัดติดกันเสมอ
+
+- ปัญหา (PTM-261207-S-003): Stack 1-22 และ 21-23 ไม่อยู่ติดกัน (Stack 19-20 ถูก) — 1) Pallet เศษ ที่น้ำหนักเท่ากัน ระบบจับคู่ตามลำดับในรายการ พอย้ายให้ติดกันคู่ก็เปลี่ยน จึงยกเลิกการจัดเรียง 2) ทุกครั้งที่แสดงผล Mix Pallet ถูกย้ายไปท้ายรายการ ทำให้คู่ที่มี Mix แยกกันอีก
+- **แก้:** น้ำหนักเท่ากันตัดสินด้วยตัว Pallet เอง (Model · จำนวน · ความสูง) ไม่ใช่ตำแหน่ง · หลังเรียง (Invoice / Mix ท้าย) ดึง Pallet ที่ซ้อนกันมาไว้บรรทัดถัดกัน → Skid No. ต่อกัน (เช่น Stack 21-22) · Combine: ดึงเฉพาะคู่ใน Invoice เดียวกัน
+- Slip / ใบส่งงาน / Sketch / Plan Detail ของแผนที่บันทึกไว้ก่อน พิมพ์ตามลำดับใหม่ทันที (เฉพาะลำดับ ค่าอื่นตามที่บันทึก) · หน้าคำนวณเรียงใหม่เมื่อเปิดแผน
+- ตรวจ: Order สุ่มแบบเดียวกับแผนนี้ 40 ชุด — เดิมคู่ไม่ติดกัน 5 ชุด → 0 ชุด · จำนวน Pallet / พื้นที่ใช้ / จำนวนคู่ Stack เท่าเดิมทุกชุด · Order สุ่ม 40 ชุดทั่วไป: ข้อมูลทุก Pallet เหมือน v3.72 (ต่างแค่ลำดับ / เลข) · Combine 40 ชุดผ่าน · `tests/stackorder373.test.js`
+
 ### v3.72 · Slip: กล่องลายเซ็นไม่ทับตาราง
 
 - ปัญหา (PTM-261216-X-001): ช่อง Container `40HC · Floor 20/20 · Stack 1 คู่` ขึ้น 2 บรรทัด + แถวที่มีคู่ Stack ห่างกัน (Stack 1-21) สูงกว่าแถวปกติ → ตารางยาวเกินจนแถว TOTAL ทับกล่องข้อควรระวัง / ลายเซ็น

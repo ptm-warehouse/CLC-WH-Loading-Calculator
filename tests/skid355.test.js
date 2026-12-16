@@ -13,16 +13,16 @@ if(CHILD!==undefined){
   const snapshot=()=>{const st=w.planStacking();return {al:w.allocations.map(a=>JSON.stringify([a.shipmentModel,a.packingModel,a.qtyPallet,a.palletH,a.skidNo,a.mixGroup])),st,sig:w.stackPairSig(st),maxH:Math.max(0,...st.pls.map(p=>p.h)),perModel:w.allocations.reduce((m,a)=>(m[a.shipmentModel]=(m[a.shipmentModel]||0)+Number(a.qtyPallet),m),{}),adj:st.pairs.map(p=>Math.abs(p.bottom.seq-p.top.seq))}};
   const run=(o,group)=>{w.parts=JSON.parse(JSON.stringify(o.ps));w.manualStack=[];w.manualLayout=[];w.allocations=[];w.models=JSON.parse(JSON.stringify(o.ms));
     const d=w.document;if(d.getElementById('autoStackY'))d.getElementById('autoStackY').checked=false;if(d.getElementById('stackPallet'))d.getElementById('stackPallet').checked=true;
-    const real=w.groupStackPairs;if(!group)w.groupStackPairs=()=>false;w.generateAllocations();w.renderCalc();w.groupStackPairs=real;
+    const real=w.groupStackPairs,pull=w.stackPullAdjacent;if(!group){w.groupStackPairs=()=>false;w.stackPullAdjacent=()=>{}}w.generateAllocations();w.renderCalc();w.groupStackPairs=real;w.stackPullAdjacent=pull;   // v3.73: 'before' = neither the v3.55 grouping nor the v3.73 pull
     const st=w.planStacking();return {al:w.allocations.map(a=>JSON.stringify([a.shipmentModel,a.packingModel,a.qtyPallet,a.palletH,a.skidNo,a.mixGroup])),st,sig:w.stackPairSig(st),
       maxH:Math.max(0,...st.pls.map(p=>p.h)),perModel:w.allocations.reduce((m,a)=>(m[a.shipmentModel]=(m[a.shipmentModel]||0)+Number(a.qtyPallet),m),{}),adj:st.pairs.map(p=>Math.abs(p.bottom.seq-p.top.seq))}};
   setTimeout(()=>{const r={orders:0,withPairs:0,bad:[],moved:0,jb:0,ja:0,errs:[],has:typeof w.groupStackPairs==='function'};
-    for(let i=0;i<PER;i++){const o=build(),A=run(o,false);const snap=JSON.stringify(w.allocations);w.groupStackPairs();const B=snap&&snapshot();r.orders++;if(A.st.pairs.length)r.withPairs++;
+    for(let i=0;i<PER;i++){const o=build(),A=run(o,false);const snap=JSON.stringify(w.allocations);w.groupStackPairs();w.stackPullAdjacent();const B=snap&&snapshot();r.orders++;if(A.st.pairs.length)r.withPairs++;
       r.jb+=A.adj.filter(d=>d!==1).length;r.ja+=B.adj.filter(d=>d!==1).length;if(JSON.stringify(A.al)!==JSON.stringify(B.al))r.moved++;
       const same=[A.al.slice().sort().join('|')===B.al.slice().sort().join('|'),A.st.physical===B.st.physical,A.st.floorUsed===B.st.floorUsed,A.sig===B.sig,JSON.stringify(Object.entries(A.perModel).sort())===JSON.stringify(Object.entries(B.perModel).sort()),B.maxH<=Math.max(A.maxH,130)+1e-9];
       if(same.includes(false)){r.bad.push(CHILD+'.'+i+':'+same.map(x=>x?1:0).join('')+' phys '+A.st.physical+'/'+B.st.physical+' floor '+A.st.floorUsed+'/'+B.st.floorUsed+' pairsA '+A.st.pairs.length+' pairsB '+B.st.pairs.length)}if(B.adj.some(d=>d!==1))r.jumpOrders=(r.jumpOrders||[]).concat([CHILD+'.'+i+' adj '+B.adj.join(',')])}
     // a plan that is only opened keeps its numbers
-    const o=build();run(o,false);const before=JSON.stringify(w.allocations);w.renderCalc();r.openKeeps=JSON.stringify(w.allocations)===before;r.errs=errs;
+    const o=build();run(o,true);const before=JSON.stringify(w.allocations);w.renderCalc();w.renderCalc();r.openKeeps=JSON.stringify(w.allocations)===before;r.errs=errs;
     console.log('RESULT'+JSON.stringify(r));process.exit(0)},300);
 }else{
   let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
@@ -36,7 +36,7 @@ if(CHILD!==undefined){
     ok(rs.every(r=>r.bad.length===0),'every order: same pallet rows, same Physical Pallet, same floor use, same pairs (same Gross / height), same Qty per Model, no pallet taller than before / 130 cm'+(sum('bad')?'':'')+rs.map(r=>r.bad.join(',')).join(''));
     if(process.env.SKID_LOG)console.log(JSON.stringify(rs.map(r=>r.jumpOrders)));const jo=rs.reduce((n,r)=>n+(r.jumpOrders||[]).length,0);ok(sum('ja')<=sum('jb')*0.1&&jo<=4,'stacked pairs with a jump in Skid No.: before '+sum('jb')+' -> after '+sum('ja')+' ('+sum('moved')+' orders re-ordered; '+jo+' of 40 keep a jump because equal-weight pallets make the planner pick the other twin - those are left untouched)');
     ok(sum('jb')>0,'the random orders really contained jumps (so the test is meaningful)');
-    ok(rs.every(r=>r.openKeeps),'renderCalc alone (opening a plan) never re-orders');
+    ok(rs.every(r=>r.openKeeps),'renderCalc alone (opening a plan made by this version) never re-orders (v3.73: a plan saved earlier with a pair apart is put in order when opened / printed)');
     ok(rs.every(r=>r.errs.length===0),'no script errors');
     console.log(fail?'FAILED '+fail:'ALL PASSED');process.exit(fail?1:0)});
 }
