@@ -31,7 +31,7 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
  ok(ft[0]==='TOTAL'&&ft[1]===w.eval('fmt')(p.summary.qty)&&ft[3]===w.eval('fmt')(p.summary.ctn)&&/ \/ 1,203$/.test(ft[8]),'TOTAL: Qty, CTN and the length used / container length ('+ft.join(' | ')+')');
  const sop=[...sd.querySelectorAll('.cau li')].map(x=>x.textContent.trim());
  ok(sop.length===4&&/กล่อง \( CTN \)/.test(sop[2])&&!/พาเลท/.test(sop.join()),'SOP: item 3 counts cartons (CTN), nothing about pallets');
- ok(/ระวังกล่องเปียก/.test(sd.querySelector('.rmk').textContent)&&sd.querySelectorAll('.sg2').length===3&&[...sd.querySelectorAll('.sg2 em')].every(e=>/Date/.test(e.textContent)),'Remark / Note + 3 signature boxes with Date');
+ ok(/ระวังกล่องเปียก/.test(sd.querySelector('.rmk').textContent)&&sd.querySelectorAll('.sg2').length===3&&!sd.querySelector('.sg2 em'),'Remark / Note + 3 signature boxes (v3.72: no Date line)');
  ok(/@page slipfx\{size:A4 landscape;margin:0\}/.test(w.slipHtml(p).replace(/\s+/g,' ').replace(/ \{/g,'{').replace(/; /g,';'))||/page:slipfx/.test(w.slipHtml(p)),'A4 landscape page, same as Pallet');
  // 17 Models: too many for 16 rows -> the flowing layout as before
  p=plan(17);sd=new JSDOM(w.slipHtml(p)).window.document;

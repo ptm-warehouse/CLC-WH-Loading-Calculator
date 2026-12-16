@@ -28,7 +28,7 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
  const tf=[...pt.querySelectorAll('tfoot td')].map(x=>x.textContent.trim());ok(tf[0]==='TOTAL'&&tf.join('|').includes(w.eval('fmt')(p.summary.qty)),'its TOTAL row');
  // bottom
  ok(/ข้อควรระวังในการจัดเตรียม/.test(sl)&&(sl.match(/<li>/g)||[]).length>=4&&/Shipment Remark \/ Note/.test(sl)&&!!doc.querySelector('.fx3l .cau')&&!!doc.querySelector('.fx3l .rmk')&&/40fr 60fr/.test(css),'Bottom left (40%): SOP cautions (4) + Shipment Remark / Note');
- const sg=[...doc.querySelectorAll('.fx3r .sg2')];ok(sg.length===3&&/Prepared by/.test(sg[0].textContent)&&/Warehouse/.test(sg[0].textContent)&&/Checked by/.test(sg[1].textContent)&&/Logistics/.test(sg[1].textContent)&&/Approved by/.test(sg[2].textContent)&&/Supervisor/.test(sg[2].textContent)&&sg.every(x=>/Date:/.test(x.textContent)),'Bottom right (60%): 3 signature boxes with a signing line and a date');
+ const sg=[...doc.querySelectorAll('.fx3r .sg2')];ok(sg.length===3&&sg.map(x=>x.textContent.trim()).join('|')==='Prepared by|Checked by|Approved by'&&sg.every(x=>x.querySelector('i')),'Bottom right (60%): 3 signature boxes with a signing line (v3.72: no Warehouse / Logistics / Supervisor / Date)');
  ok(!/Q'ty Short|Leader Check|Final QC/.test(sl),'no Final QC / Leader Check / Q\'ty TTL box');
  ok(!/class="sheet slip f\d/.test(sl)&&/\\bfx\\b/.test(sl.match(/<script>\(function[^]*?<\/script>/)[0]),'the page-fit script leaves the fixed form alone');
  // fallback
