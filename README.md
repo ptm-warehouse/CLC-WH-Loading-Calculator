@@ -194,6 +194,14 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.72 · Slip: กล่องลายเซ็นไม่ทับตาราง
+
+- ปัญหา (PTM-261216-X-001): ช่อง Container `40HC · Floor 20/20 · Stack 1 คู่` ขึ้น 2 บรรทัด + แถวที่มีคู่ Stack ห่างกัน (Stack 1-21) สูงกว่าแถวปกติ → ตารางยาวเกินจนแถว TOTAL ทับกล่องข้อควรระวัง / ลายเซ็น
+- **ตารางคงขนาดเดิม** (20 แถว × 5.6 mm) · กล่องล่างเตี้ยลง 25 → 19 mm และชิดล่างของแผ่น · กล่องลายเซ็นเหลือแค่ **Prepared by / Checked by / Approved by** + เส้นเซ็น (ลบ Warehouse / Logistics / Supervisor / Date — ใช้ทั้งฟอร์ม 1 หน้าและแบบไหลหน้า)
+- ทุกแถวสูงเท่ากันเสมอ: คู่ Stack ที่อยู่คนละบรรทัด = ชิป Stack + `431 kg · H 219` 2 บรรทัดสั้นในแถวเดียว · Remark บรรทัดเดียว (`Pallet เศษ ▲บน`)
+- D × W × H กว้างขึ้น (เส้นสีฟ้าของ Stack เคยกิน `110 × 110 × 122`) · Remark กว้างขึ้น
+- ตรวจ Chrome PDF กรณีเดียวกับภาพ (21 Pallet / 20 ตำแหน่ง / Stack 1 คู่ ห่างกัน): 1 หน้า ตารางจบ 178.5 mm กล่องล่างเริ่ม 182.8 mm ไม่ทับ ไม่ตัดข้อความ · `tests/slipsign372.test.js`
+
 ### v3.71 · Combine หลาย Invoice — Carton loading (เดิม PR #92 v3.66)
 
 - Carton (no pallet) แยกตาม Invoice: 1 แถวต่อ 1 บรรทัด Order (Model + Invoice) เรียงตาม Invoice · คิดจำนวนกล่องแยกต่อ Invoice (กล่องเศษไม่รวมข้าม Invoice) · Carton Auto ไม่ซ้อนกล่องของต่างบรรทัดในแถวเดียวกัน (Model เดียวกันคนละ Invoice ก็แยกแถวซ้อน)
