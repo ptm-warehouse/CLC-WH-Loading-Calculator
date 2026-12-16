@@ -194,6 +194,14 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.68 · Combine: เรียง Pallet ทีละ Invoice + เว้น 1 แถว
+
+- แผน Combine: Pallet เรียงและนับ Skid No. ทีละ Invoice — Invoice A ทั้งหมดก่อน (Pallet เดี่ยว แล้ว Mix Pallet ของ A) แล้วจึง B · กลุ่มเรียง A, B, C (ไม่ระบุ = ท้ายสุด) แม้พิมพ์บรรทัด B ก่อน
+- Slip: Model Detail และ Pallet / Carton Allocation Detail **เว้น 1 แถวว่าง** ระหว่าง Invoice · No. ไม่นับแถวว่าง · คู่ Stack ข้าม Invoice ไม่รวมช่อง Stack ข้ามแถวว่าง · Model Detail 16 บรรทัด + แถวว่าง ยังอยู่ในฟอร์ม 1 หน้า (แถวเตี้ยลงเล็กน้อย)
+- แผนที่บันทึกก่อน v3.68 (เช่น PTM-261215-X-002 ที่ B แทรกกลาง A): Slip / ใบส่งงาน / Sketch / Plan Detail พิมพ์ตามลำดับ Invoice ทันที (บันทึกใหม่หรือ Recalculate เพื่อให้หน้าคำนวณเรียงด้วย)
+- ปรับคอลัมน์ Total Qty ให้ `28,800 (5×)` ไม่ถูกตัด (7.5 → 9%) · Model Code 16–19 ตัวอักษรใช้ 9.5px
+- ไม่มีกลุ่ม Invoice = ลำดับเดิมทุกอย่าง (Order สุ่ม 40 ชุดเหมือน v3.67 ทุกชุด) · Combine สุ่ม 40 ชุด: ยอดครบ ไม่มี Mix ข้าม Invoice ไม่เกิน 130 cm / 20 ตำแหน่ง · `tests/invorder368.test.js`
+
 ### v3.67 · Slip ของ Carton ใช้ฟอร์มเดียวกับ Pallet
 
 - Shipment Detail Slip ของแผน Carton (no pallet) เป็นฟอร์ม A4 แนวนอน 1 หน้าแบบเดียวกับ Pallet: Shipment Information + Summary (**CARTONS** แทน PALLETS) · Model Detail 16 แถว · **Carton Allocation Detail** 20 แถว (No. · Model No. · Qty · Qty/CTN · CTN · D × W × H · Net · Gross · CBM · Zone from head) + **Confirm Check = Carton · Pack STD** · ข้อควรระวัง (ข้อ 3 = ตรวจนับจำนวนกล่อง CTN) + Remark · ลายเซ็น 3 ช่องพร้อมวันที่
