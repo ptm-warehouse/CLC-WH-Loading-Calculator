@@ -194,6 +194,14 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.67 · Slip ของ Carton ใช้ฟอร์มเดียวกับ Pallet
+
+- Shipment Detail Slip ของแผน Carton (no pallet) เป็นฟอร์ม A4 แนวนอน 1 หน้าแบบเดียวกับ Pallet: Shipment Information + Summary (**CARTONS** แทน PALLETS) · Model Detail 16 แถว · **Carton Allocation Detail** 20 แถว (No. · Model No. · Qty · Qty/CTN · CTN · D × W × H · Net · Gross · CBM · Zone from head) + **Confirm Check = Carton · Pack STD** · ข้อควรระวัง (ข้อ 3 = ตรวจนับจำนวนกล่อง CTN) + Remark · ลายเซ็น 3 ช่องพร้อมวันที่
+- Container ในหัวเอกสาร = `40HC · Carton` (ความยาวที่ใช้แสดงในแถว TOTAL ของตาราง) · Combine: คอลัมน์ Inv. + บรรทัด Invoice No. (ใช้กับ v3.66)
+- เกิน 16 Model → ใช้แบบไหลหน้าเดิม
+- แก้: กฎตัวอักษรเล็กของ Description ในตาราง Model เคยผูกกับ "คอลัมน์ที่ 3" ทำให้ Plan Qty (ฟอร์ม 1 หน้า) / Model Code (Combine) ตัวเล็กลง → ผูกกับ class `td.dsc` แทน
+- ตรวจ Chrome PDF: 6 Model → 1 หน้า A4 แนวนอน ไม่ทับกล่องล่าง ไม่ตัดข้อความ · `tests/slipcarton367.test.js`
+
 ### v3.65 · Combine หลาย Invoice ใน 1 ตู้
 
 - **Shipment Model Input**: ทุกบรรทัดมีช่อง **Invoice** (กลุ่ม A / B / C …) · วางจาก Excel ได้ 3 คอลัมน์ `Model [Tab] Qty [Tab] Invoice` · Model เดียวกันอยู่ได้หลาย Invoice (คนละบรรทัด) · เว้นว่างทุกบรรทัด = ทำงานเหมือนเดิมทุกอย่าง
