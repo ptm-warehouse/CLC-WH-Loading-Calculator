@@ -590,8 +590,24 @@ function alOrderCmp(al,ms){const mk=a=>String(a.mixGroup||a.skidNo||'').trim().t
   al.forEach(a=>{if(isMixAllocation(a)){const k=mk(a);if(!order.has(k)){order.set(k,order.size);mixInv.set(k,invOf(a))}}});
   const G=isCombine(ms)?invGroupsOf(ms):null,gi=a=>G?Math.max(0,G.indexOf(isMixAllocation(a)?mixInv.get(mk(a)):invOf(a))):0;
   return (a,b)=>{const d=gi(a)-gi(b);if(d)return d;const am=isMixAllocation(a),bm=isMixAllocation(b);if(am!==bm)return am?1:-1;if(!am)return 0;return (order.get(mk(a))??999)-(order.get(mk(b))??999)}}
-function sortAllocationsForMix(){allocations.sort(alOrderCmp(allocations,models))}
-function invViewPlan(p){if(!p||!isCombine(p.models||[]))return p;const al=p.allocations||[],s=al.slice().sort(alOrderCmp(al,p.models));return s.every((a,i)=>a===al[i])?p:Object.assign({},p,{allocations:s})}   // a plan saved before v3.68 prints in the same order
+function sortAllocationsForMix(){allocations.sort(alOrderCmp(allocations,models));stackPullAdjacent()}
+// v3.73 · two pallets stacked on each other are always listed one after the other (Skid No. a, a+1) — also after the Mix Pallets are moved to the end, which used to
+// split a pair again (PTM-261207-S-003: Stack 1-22, 21-23). One pass after the order above: walking the list, the partner of a stacked pallet is pulled up right
+// after it. In a Combine plan only inside one Invoice (Invoices stay A, then B). Carton loading / no pair: nothing to do.
+function stackPullAdjacent(){
+  if(ltype()==='carton'||allocations.length<2)return;const CB=isCombine();
+  // twins (same Model, Qty, height) are interchangeable: after a move the planner may take the other twin, so the pass is repeated (at most 4 times)
+  for(let pass=0;pass<4;pass++){let st;try{st=planStacking()}catch(e){return}
+    const pp=st.pairs.filter(p=>!CB||invOf(p.bottom.rows[0])===invOf(p.top.rows[0]));if(!pp.length||pp.every(p=>Math.abs(p.bottom.seq-p.top.seq)===1))return;
+    const partner=new Map();pp.forEach(p=>{partner.set(p.bottom.key,p.top.key);partner.set(p.top.key,p.bottom.key)});
+    const PI=palletInfoOf(allocations),byKey=new Map(PI.groups.map(g=>[g.key,g])),used=new Set(),next=[];
+    PI.groups.forEach(g=>{if(used.has(g.key))return;used.add(g.key);g.idx.forEach(i=>next.push(allocations[i]));const mk=partner.get(g.key),mg=mk&&byKey.get(mk);if(mg&&!used.has(mk)){used.add(mk);mg.idx.forEach(i=>next.push(allocations[i]))}});
+    if(next.length!==allocations.length||next.every((a,i)=>a===allocations[i]))return;allocations=next}}
+// documents (Slip, ใบส่งงาน, Sketch, Plan Detail) list the pallets in the same order the calculator uses (Invoice order v3.68, stacked pairs together v3.73),
+// so a plan saved before prints the same way; only the ORDER is taken, every value stays as saved
+function invViewPlan(p){const al=p&&p.allocations;if(!al||al.length<2||ltFromPlan(p)==='carton')return p;let ord;
+  try{ord=withPlanCtx(Object.assign({},p,{allocations:al.map((a,i)=>Object.assign({},a,{__i:i}))}),()=>allocations.map(a=>a.__i))}catch(e){return p}
+  if(!ord||ord.length!==al.length||ord.some(i=>typeof i!=='number')||ord.every((x,i)=>x===i))return p;return Object.assign({},p,{allocations:ord.map(i=>al[i])})}
 function invSeps(list,invAt){let c=0;for(let i=1;i<list.length;i++)if(invAt(list[i])!==invAt(list[i-1]))c++;return c}   // blank rows between two Invoices
 function getPalletSequenceMap(){const map=new Map(),seen=new Map();let seq=0;allocations.forEach((a,i)=>{const key=isMixAllocation(a)?'mix:'+String(a.mixGroup||a.skidNo||'').trim().toLowerCase():'row:'+i;if(!seen.has(key)){seq++;seen.set(key,seq);}map.set(i,seen.get(key));});return map;}
 
@@ -1516,7 +1532,7 @@ function allocDetailHtml(p,tot,opt){
   const D=allocDetailItems(p),al=D.al,items=D.items,PI=D.PI,IV=isCombine(p.models||[]);let no=0;   // IV (v3.65): Combine plan = an Inv. column
   const remarkOf=(i,it,first)=>{const g=PI.byRow.get(i),tag=!first||!g?'':g.kind==='mix'?'<span class="rk mx">'+esc(g.label)+'</span>':g.kind==='rem'?'<span class="rk rm">Pallet เศษ</span>':'',t=String(al[i].remark||'').trim(),role=first&&it.pair?'<span class="rkr">'+it.pair.role+(FX?'':' ')+(it.pair.role==='▼'?'ล่าง':'บน')+'</span>':'';return tag+(t?(tag?' ':'')+esc(t):'')+(role?(tag||t?(FX?' ':'<br>'):'')+role:'')};   // one-page form: one line, the row keeps its height
   const stackTd=(pair,rs)=>pair?(FX&&rs<2&&pair.role?'<td class="stkc st1" rowspan="1"><span class="rk st">'+esc(pair.tag)+'</span>'+(pair.role?'<span class="s1"><b>'+fmtI(pair.gross)+' kg</b> · H '+fmtI(pair.h)+'</span>':'')+'</td>'   // v3.72: a pair that is not on two lines next to each other -> 2 short lines in ONE row
-      :'<td class="stkc" rowspan="'+rs+'"><span class="rk st">'+esc(pair.tag)+'</span>'+(pair.role?'<b>'+fmtI(pair.gross)+' kg</b><span>110 × 110 × '+fmtI(pair.h)+'</span>':'')+'</td>'):'<td class="stkc nil" rowspan="'+rs+'">–</td>';
+      :'<td class="stkc" rowspan="'+rs+'"><span class="rk st">'+esc(pair.tag)+'</span>'+(pair.role?'<b>'+fmtI(pair.gross)+' kg</b><span>'+(FX?'H ':'110 × 110 × ')+fmtI(pair.h)+'</span>':'')+'</td>'):'<td class="stkc nil" rowspan="'+rs+'">–</td>';
   let h='',k=0;
   const ivOf=u=>invOf(al[u.rows[0]]),sep='<tr class="ivsep"><td colspan="'+(11+(IV?1:0)+(CK?3:0))+'"></td></tr>';
   for(let x=0;x<items.length;x++){const it=items[x],nx=items[x+1],joined=!!(it.pair&&nx&&nx.pair&&nx.pair.tag===it.pair.tag&&(!IV||ivOf(it)===ivOf(nx)));k++;
@@ -3132,8 +3148,11 @@ function planStacking(){
   // pairs picked by hand come first and are always kept (even when automatic stacking is off); the automatic planner only adds the pairs still needed
   (manualStack||[]).forEach(m=>{const b=byRef.get(m.bottom),t=byRef.get(m.top);if(!b||!t||b===t||used.has(b)||used.has(t)||b.doubled||t.doubled){stale.push(m);return}pairs.push({bottom:b,top:t,manual:true});used.add(b);used.add(t)});
   if(needed){
-    const bottoms=pls.filter(p=>p.canBottom).sort((a,b)=>b.gross-a.gross);
-    const tops=pls.filter(p=>p.canTop).sort((a,b)=>(a.flat?1:0)-(b.flat?1:0)||b.gross-a.gross);
+    // v3.73 · equal weights are broken by what the pallet IS (Model, Qty, height), not by where it is listed: moving a stacked pair next to each other
+    // (groupStackPairs) then picks the same pairs again, so they stay listed together (PTM-261207-S-003: Stack 1-22 / 21-23 of equal 111 kg Pallet เศษ)
+    const idk=p=>p.rows.map(a=>String(a.shipmentModel||'')+'*'+n(a.qtyPallet)).sort().join('+')+'|'+Math.round(n(p.h)*10),cmpId=(a,b)=>{const x=idk(a),y=idk(b);return x<y?-1:x>y?1:0};
+    const bottoms=pls.filter(p=>p.canBottom).sort((a,b)=>b.gross-a.gross||cmpId(a,b));
+    const tops=pls.filter(p=>p.canTop).sort((a,b)=>(a.flat?1:0)-(b.flat?1:0)||b.gross-a.gross||cmpId(a,b));
     // v3.37 · full pallets are stacked first (they take the floor); a Pallet เศษ / Mix is paired only when the full ones cannot cover the need, so the ones left outside are the remainders
     const fullOnly=x=>x.kind==='full';
     for(const pass of [fullOnly,()=>true])for(const b of bottoms){
@@ -3143,7 +3162,7 @@ function planStacking(){
     }
     // v3.38 · a stack that has a Pallet เศษ / Mix on top takes the HEAVIEST remainder that fits there, so the lightest remainder (e.g. 1 carton) is the one left outside
     pairs.forEach(p=>{if(p.manual||p.top.kind==='full')return;
-      const x=pls.filter(q=>q.canTop&&!used.has(q)&&q.kind!=='full'&&q.gross>p.top.gross+1e-9&&q.gross<=p.bottom.gross+1e-9&&p.bottom.h+q.h<=H).sort((a,b)=>b.gross-a.gross)[0];
+      const x=pls.filter(q=>q.canTop&&!used.has(q)&&q.kind!=='full'&&q.gross>p.top.gross+1e-9&&q.gross<=p.bottom.gross+1e-9&&p.bottom.h+q.h<=H).sort((a,b)=>b.gross-a.gross||cmpId(a,b))[0];
       if(x){used.delete(p.top);used.add(x);p.top=x}})
   }
   const topOf=new Map(pairs.map(p=>[p.bottom,p.top])),isTop=new Set(pairs.map(p=>p.top));let positions=[];
