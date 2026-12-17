@@ -194,6 +194,12 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.75 · Shipment Model Input: ลบ Description · เพิ่ม Pack STD / Pallet STD / Bl diff · Invoice โชว์เมื่อติ๊ก Combine
+
+- ตาราง Shipment Model Input: ลบคอลัมน์ Description · เพิ่ม **Pack STD** (Qty/Carton), **Pallet STD** (Qty/Pallet) จาก Part Master และ **Bl diff (เศษ Pallet)** = WH Calculate Qty หาร Pallet STD แล้วเหลือ (pcs + จำนวนกล่อง, สีส้มเมื่อมีเศษ) เช่น AVH-0529ZS03 600 / 48 → 24 (8 ctn)
+- Combine: เพิ่มช่องติ๊ก **"Combine หลาย Invoice"** ในแถบเพิ่ม Model · ไม่ติ๊ก = ไม่มีช่อง/คอลัมน์ Invoice · ติ๊กแล้วจึงใส่ Invoice ได้ · แผนที่มี Invoice อยู่แล้วโชว์คอลัมน์เสมอ · ยกเลิกติ๊ก = ถามยืนยันแล้วล้าง Invoice ทุกบรรทัดและคำนวณใหม่ (ถ้ามี Model เดียวกันหลาย Invoice ต้องรวมบรรทัดก่อน) · New Plan = ไม่ติ๊ก
+- `tests/modeltable375.test.js`
+
 ### v3.74 · ตู้ล้น: ยอมให้ 1 ชั้นยื่นเกิน Pallet ≤ 12 cm + จับคู่ Stack ได้ครบขึ้น
 
 - ปัญหา (Order 17/12/2026, 11 Model, 40HC): หน้างานจัดได้ 20 ตำแหน่งตาม Excel (40 Pallet ซ้อน 2 ชั้นทุกตำแหน่ง) แต่ CLC ได้ 21 — 1) AVH-0149ZS95 (72.7 × 48.4 × 33.7) หน้างานวาง 3 กล่องในชั้นเดียว ยื่นเกิน Pallet 11 cm เกณฑ์เดิมยอม 6 cm → ต้องวาง 2 ชั้น Pallet สูงเกิน 130 cm ต้องเพิ่ม Pallet 1 ใบ (41) 2) การจับคู่ Stack แบบเดิมจับตัวหนักคู่กันก่อน (AVH-SZ600ZS + SDV-7098ZS) แล้ว Mix Pallet 2 ใบไม่มีตัวล่างเหลือ
