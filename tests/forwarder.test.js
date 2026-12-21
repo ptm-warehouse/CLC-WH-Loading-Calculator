@@ -72,8 +72,8 @@ const full=(date,time)=>({containerNo:'ABCD1234567',sealNo:'S1',loadingBy:'A',lo
   ok(saved.fwd.length===2&&saved.fwd[1].round===2&&saved.fwd[1].carrier==='Carrier Y'&&saved.fwd[0].bookingNo==='BK-777'&&saved.fwd[0].carrier==='Carrier X','new round appended; round 1 untouched (the carrier may change)');
   ok(!w.needRebook(p)&&/รอบที่ 1: Carrier Carrier X/.test($('bkFwdHist').innerHTML)&&/รอบที่ 2: Carrier Carrier Y/.test($('bkFwdHist').innerHTML),'history lists both rounds');
 
-  // ---- 5. Cancel: the process ends, the Forwarder stays on the record ----
-  await w.cancelBooking();
+  // ---- 5. Cancel: the process ends, the Forwarder stays on the record (v3.76: a reason is required) ----
+  $('bk_slideReason').value='ลูกค้ายกเลิก Order';await w.cancelBooking();
   ok(saved.cancel&&saved.cancel.fwd&&saved.cancel.fwd.carrier==='Carrier Y'&&saved.cancel.fwd.bookingNo==='BK-2','Cancel record keeps Carrier / Booking No. (Forwarder Performance)');
   w.openBooking('F1');alerts.length=0;await w.saveFwd();
   ok(alerts.some(a=>/Cancel แล้ว/.test(a)),'after Cancel no new round (process ended; Re-open first)');

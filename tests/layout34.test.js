@@ -77,7 +77,7 @@ setTimeout(()=>{
   }
 
   // ================= 3. container follows the Type Shipment =================
-  ok(['20FT','20F',"20'",'20GP'].every(x=>w.contKeyOf(x)==='20FT')&&w.contKeyOf('40HC')==='40HC'&&w.contKeyOf("40' HC")==='40HC'&&w.contKeyOf('40FT')==='40FT'&&w.contKeyOf('40GP')==='40FT'&&w.contKeyOf('45HC')==='45HC'&&['Air','LCL','',null].every(x=>w.contKeyOf(x)===''),'Type Shipment names map to a container: 20F/20FT, 40HC, 40FT/GP, 45HC; Air / LCL / empty = none');
+  ok(['20FT','20F',"20'",'20GP'].every(x=>w.contKeyOf(x)==='20FT')&&w.contKeyOf('40HC')==='40HC'&&w.contKeyOf("40' HC")==='40HC'&&w.contKeyOf('40FT')==='40FT'&&w.contKeyOf('40GP')==='40FT'&&['45HC','Air','LCL','',null].every(x=>w.contKeyOf(x)===''),'Type Shipment names map to a container: 20F/20FT, 40HC, 40FT/GP; 45HC (none at the site since v3.76) / Air / LCL / empty = none');
   w.fillSelect('shipType',['20FT','40HC','Air','LCL']);
   {setup([part('A')],[['A',200*12]]);
    $('shipType').value='20FT';w.syncContFromShipType();
