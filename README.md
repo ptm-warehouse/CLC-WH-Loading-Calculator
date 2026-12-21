@@ -194,6 +194,13 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.87 · หน้าสุขภาพข้อมูล Part Master + Import AS400 แสดงค่าที่ต่างจากระบบ
+
+- **หน้า Part Master มีปุ่ม "🩺 สุขภาพข้อมูล"** (Roadmap 2.13 · ดูอย่างเดียว): ตรวจทุก Model 11 ข้อ ได้แก่ ไม่พร้อมคำนวณ · รหัสซ้ำที่ต่างแค่ `/` หรือเว้นวรรค · ค่า 99 แทนค่าจริง · ด้านต่ำกว่า 5 cm · ด้านเกิน 300 cm · Qty/Pallet ไม่ลงตัวกับ Qty/Carton · Net มากกว่า Gross · Net Weight/Pallet ไม่ตรงกับ Net/PC · Gross/Pallet ไม่ตรงกับจำนวนกล่อง × Gross/Carton · CBM ไม่ตรงกับขนาด · Pallet H ไม่ลงตัวกับชั้นกล่อง (คลาดเกิน 3 cm ทั้งแบบรวมและไม่รวมฐาน 13 cm) · Model ที่แผนใช้อยู่ขึ้นก่อนพร้อมป้าย "ใช้ในแผน" · กดปุ่มตามข้อเพื่อกรอง · ติ๊ก "เฉพาะที่แผนใช้" · Export CSV · ปุ่ม Edit เปิดหน้าแก้ Part ปกติ (ต้องมีสิทธิ์ `parts.edit`) ระบบไม่แก้ค่าให้เอง
+- **ข้อมูลจริง 21/12/2026**: ตรวจ 4,492 Model · น่าสงสัย 891 Model · แผนใช้อยู่ 15 Model · Pallet H ไม่ลงตัวกับชั้นกล่อง 653 · ไม่พร้อมคำนวณ 128 · Net มากกว่า Gross 55 · ขนาด 1×1×1 cm 29 · Qty ไม่ลงตัว 28 · CBM ไม่ตรง 26 · Net Weight/Pallet ไม่ตรง 15 · รหัสซ้ำ 8 · ค่า 99 6 · Gross/Pallet ไม่ตรง 3
+- **Import AS400**: Model ที่มีในระบบแล้วยังไม่ถูกแก้เหมือนเดิม แต่หน้า Preview มีกล่อง "ต่างจาก AS400 N Model" แสดงช่องที่ค่าในไฟล์ต่างจากระบบ (ระบบ → AS400) ให้คนตรวจแล้วแก้ทีละ Model · ช่องว่างหรือ 0 ในไฟล์ไม่นับว่าต่าง
+- ไม่มี migration · ไม่เปลี่ยนการคำนวณ · เลื่อน Master Health (เดิมวางไว้ v3.88) ขึ้นมาก่อน Banner / ISO 6346 เพราะข้อมูล Part Master กระทบน้ำหนักบนเอกสาร · `tests/masterhealth387.test.js`
+
 ### v3.86 · หน้า "งานของฉัน" ตามสิทธิ์ขั้นตอน + Andon จอคลัง (Roadmap 2.2 / 2.3 / 2.11)
 
 - **หน้าแรก = "งานของฉัน"**: แสดงงานที่รอผู้ใช้ตามสิทธิ์ขั้นตอนของ v3.85 · warehouse: รอยืนยัน Dimension · รอเตรียมของ (ส่งภายใน 3 วัน, "ของไม่พอ" ขึ้นก่อน) · รอ Delivered Complete · logistics: รอ Confirm Schedule ("ต้องยืนยันใหม่" ขึ้นก่อน) · admin เห็นทุกขั้น · viewer ดูอย่างเดียว · บนสุดมี Andon ย่อ + รายการ 🔴 ต้องจัดการด่วน · ปุ่ม "เปิด" ไปที่ Delivery Booking ของแผนนั้น

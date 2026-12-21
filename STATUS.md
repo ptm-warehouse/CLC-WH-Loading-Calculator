@@ -1,6 +1,6 @@
 # STATUS — สถานะงาน CLC
 
-อัปเดตล่าสุด: 21 ธ.ค. 2026 · เวอร์ชันบน `main`: **v3.86**
+อัปเดตล่าสุด: 21 ธ.ค. 2026 · เวอร์ชันบน `main`: **v3.86** (v3.87 รอ merge)
 
 ## แผนพัฒนา 5 ขั้น
 | ขั้น | งาน | สถานะ |
@@ -49,5 +49,5 @@ Supabase / Cloudflare
 
 ## ขั้นต่อไปที่เสนอ
 1. Ctrl+Shift+R → "↻ Recalculate from Master" (v3.76)
-2. Phase 2: v3.81 (ETD จริง + calcVersion) v3.83 (สถานะ 5 ขั้น + `shipment_events`) และ v3.84 (ด่าน G3-G5: เตือนถึง 03/01/2027 แล้ว Block ตั้งแต่ 04/01/2027 · ดูประวัติการกดผ่านได้ที่ `payload.gateLog`) เสร็จ → ถัดไป: ลดการโหลดข้อมูลซ้ำ (ผลจาก `clc-db-health`) · Mix Rem สูงเกิน 130 cm (RND-13, RND-36 จาก `clc-layout-measure`) · v3.85 สิทธิ์ตามขั้น + รหัสเหตุผล + Pareto เสร็จ (Block พร้อมด่าน G3-G5 ตั้งแต่ 04/01/2027) · v3.86 หน้า "งานของฉัน" (หน้าแรก) + Andon จอคลัง เสร็จ → ถัดไป v3.87 Banner แทน alert + Delivered Complete ตรวจ ISO 6346 + รูป
+2. Phase 2: v3.81 (ETD จริง + calcVersion) v3.83 (สถานะ 5 ขั้น + `shipment_events`) และ v3.84 (ด่าน G3-G5: เตือนถึง 03/01/2027 แล้ว Block ตั้งแต่ 04/01/2027 · ดูประวัติการกดผ่านได้ที่ `payload.gateLog`) เสร็จ → ถัดไป: ลดการโหลดข้อมูลซ้ำ (ผลจาก `clc-db-health`) · Mix Rem สูงเกิน 130 cm (RND-13, RND-36 จาก `clc-layout-measure`) · v3.85 สิทธิ์ตามขั้น + รหัสเหตุผล + Pareto เสร็จ (Block พร้อมด่าน G3-G5 ตั้งแต่ 04/01/2027) · v3.86 หน้า "งานของฉัน" (หน้าแรก) + Andon จอคลัง เสร็จ · v3.87 หน้าสุขภาพข้อมูล Part Master + Import AS400 เทียบความต่าง (PR รอ merge) → ถัดไป v3.88 Banner แทน alert + Delivered Complete ตรวจ ISO 6346 + รูป
 4. ตั้งรายงานประจำสัปดาห์ (scheduled task) — รอผู้ใช้กำหนดวัน/เวลา
