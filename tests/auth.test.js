@@ -47,10 +47,10 @@ async function scenario(role,perms){
   await s.w.deleteDest(0);ok(s.alerts.some(a=>/Your role cannot delete/.test(a))&&!s.writes.includes('del:destination_ports'),'masters.delete removed -> cannot delete Destination-Port');
   s=await scenario('warehouse',['plans.view','plans.delete_own']);
   s.w.CLC_STATE.plans=[{planId:'P1',createdBy:'u1'},{planId:'P2',createdBy:'someone-else'}];
-  await s.w.deletePlan('P2');ok(s.alerts.some(a=>/Your role cannot delete/.test(a))&&!s.writes.includes('del:shipment_plans'),'plans.delete_own: cannot delete somebody else\'s plan');
-  await s.w.deletePlan('P1');ok(s.writes.includes('del:shipment_plans'),'plans.delete_own: can delete your own plan');
+  await s.w.deletePlan('P2');ok(s.alerts.some(a=>/Your role cannot delete/.test(a))&&!s.writes.includes('del:shipment_plans')&&!s.rpcs.includes('plan_trash'),'plans.delete_own: cannot delete somebody else\'s plan');
+  await s.w.deletePlan('P1');ok(s.rpcs.includes('plan_trash')&&!s.writes.includes('del:shipment_plans'),'plans.delete_own: can delete your own plan (v3.90: moved to the trash, the row is kept)');
   s=await scenario('viewer',['plans.view','plans.delete']);
-  s.w.CLC_STATE.plans=[{planId:'P2',createdBy:'someone-else'}];await s.w.deletePlan('P2');ok(s.writes.includes('del:shipment_plans'),'plans.delete: can delete any plan (even for a viewer role)');
+  s.w.CLC_STATE.plans=[{planId:'P2',createdBy:'someone-else'}];s.rpcs.length=0;await s.w.deletePlan('P2');ok(s.rpcs.includes('plan_trash'),'plans.delete: can delete any plan (even for a viewer role)');
   // admin API used by the Users page
   s=await scenario('admin');
   ok(s.w.clcAdmin.me()==='u1','clcAdmin.me() = signed-in user id');
