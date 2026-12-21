@@ -194,6 +194,14 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.88 · ด่าน G6 Delivered Complete: เลขตู้ ISO 6346 + รูปถ่ายตู้ครบ
+
+- **ด่าน G6 ตอนกด Save · Delivered Complete** (Roadmap 2.6) ใช้สวิตช์เดียวกับ G3-G5: เตือนและเก็บประวัติใน `gateLog` ถึง 03/01/2027 · บันทึกไม่ได้ตั้งแต่ 04/01/2027
+- **ตู้เต็ม (20FT / 40HC / 45)**: Container No. ต้องเป็นรูปแบบ ISO 6346 (ตัวอักษร 3 ตัว + U / J / Z / R + ตัวเลข 7 ตัว) และหลักสุดท้ายต้องตรงเลขตรวจสอบ ถ้าพิมพ์ผิดระบบบอกเลขที่ควรเป็น เช่น CSQU3054384 → "ควรเป็น 3" · Air / DHL / LCL ไม่ตรวจเลขตู้ (เดิมทุกแผนขึ้นเตือนรูปแบบ 4+7 หลังบันทึก ซึ่งเตือนผิดกับ Air)
+- **Customer ต้องการรูป**: ต้องมีรูปถ่ายตู้ครบ 5 รูปก่อน Delivered Complete (ตรวจเมื่อโหลดรายการรูปได้ ถ้าออฟไลน์ไม่ตรวจ)
+- เลขตู้ซ้ำกับแผนอื่นยังเป็นข้อสังเกตหลังบันทึกเหมือนเดิม (แผน Combine ใช้ตู้เดียวกันได้)
+- ข้อมูลจริง 21/12/2026: มีแผน Delivered Complete 1 แผน (Air) จึงไม่มีแผนเดิมที่ติดด่านนี้ · ไม่มี migration · ไม่เปลี่ยนการคำนวณ · `tests/gate388.test.js`
+
 ### v3.87 · หน้าสุขภาพข้อมูล Part Master + Import AS400 แสดงค่าที่ต่างจากระบบ
 
 - **หน้า Part Master มีปุ่ม "🩺 สุขภาพข้อมูล"** (Roadmap 2.13 · ดูอย่างเดียว): ตรวจทุก Model 11 ข้อ ได้แก่ ไม่พร้อมคำนวณ · รหัสซ้ำที่ต่างแค่ `/` หรือเว้นวรรค · ค่า 99 แทนค่าจริง · ด้านต่ำกว่า 5 cm · ด้านเกิน 300 cm · Qty/Pallet ไม่ลงตัวกับ Qty/Carton · Net มากกว่า Gross · Net Weight/Pallet ไม่ตรงกับ Net/PC · Gross/Pallet ไม่ตรงกับจำนวนกล่อง × Gross/Carton · CBM ไม่ตรงกับขนาด · Pallet H ไม่ลงตัวกับชั้นกล่อง (คลาดเกิน 3 cm ทั้งแบบรวมและไม่รวมฐาน 13 cm) · Model ที่แผนใช้อยู่ขึ้นก่อนพร้อมป้าย "ใช้ในแผน" · กดปุ่มตามข้อเพื่อกรอง · ติ๊ก "เฉพาะที่แผนใช้" · Export CSV · ปุ่ม Edit เปิดหน้าแก้ Part ปกติ (ต้องมีสิทธิ์ `parts.edit`) ระบบไม่แก้ค่าให้เอง
