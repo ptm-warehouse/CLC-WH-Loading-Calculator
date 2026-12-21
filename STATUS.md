@@ -1,6 +1,6 @@
 # STATUS — สถานะงาน CLC
 
-อัปเดตล่าสุด: 21 ธ.ค. 2026 · เวอร์ชันบน `main`: **v3.76**
+อัปเดตล่าสุด: 21 ธ.ค. 2026 · เวอร์ชันบน `main`: **v3.81**
 
 ## แผนพัฒนา 5 ขั้น
 | ขั้น | งาน | สถานะ |
@@ -49,5 +49,5 @@ Supabase / Cloudflare
 
 ## ขั้นต่อไปที่เสนอ
 1. Ctrl+Shift+R → "↻ Recalculate from Master" (v3.76)
-2. Phase 2 เริ่มที่ v3.81 (เขียน `etd` จริง + calcVersion) ตาม `docs/audit/06_roadmap_setup_plan.md`
+2. Phase 2: v3.81 เสร็จ (คอลัมน์ `etd` จริง + calcVersion) → ถัดไป v3.83 สถานะ Shipment 5 ขั้น + `shipment_events`
 4. ตั้งรายงานประจำสัปดาห์ (scheduled task) — รอผู้ใช้กำหนดวัน/เวลา

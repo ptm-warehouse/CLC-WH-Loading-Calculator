@@ -194,6 +194,14 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.81 · Phase 2 เริ่ม: คอลัมน์ ETD จริง + เวอร์ชันสูตรคำนวณในแผน (Roadmap 2.14, 2.15)
+
+- เลขเวอร์ชันข้ามจาก 3.76 เป็น 3.81 ตามแผน `docs/audit/06_roadmap_setup_plan.md` (3.77-3.80 ของ Phase 1 รวมอยู่ใน 3.76 แล้ว)
+- **คอลัมน์ `etd` / `delivery_time` เป็น ETD PTM จริง:** trigger `clc_plan_sync_etd` (migration `20261221_plan_etd_sync.sql`) เขียนจาก Forwarder รอบแรกที่ Logistics ยืนยันทุกครั้งที่บันทึก ไม่ว่าจะบันทึกทั้งแผนหรือผ่าน `plan_delivery_update` · กฎเดียวกับ `fwdBase()` (Slide ก่อนใช้ Forwarder = ไม่ใช้) · เติมแผนเดิมครั้งเดียวโดยไม่เปลี่ยน `updated_at`
+- **`payload` ไม่เก็บข้อมูลซ้ำกับคอลัมน์แล้ว** (models, allocations, summary, ข้อมูล Shipment) · เก็บเฉพาะ Booking, Slide, Cancel, cancelLog, Prep, photoReq, Forwarder, Dimension, calcVersion และค่าตั้งของหน้าคำนวณ (manualStack, manualLayout, loadingType, cartonMaxLayers) · `fromPlan()` รวมกลับเหมือนเดิม · แผนเดิมไม่ต้องแก้
+- **`calcVersion`:** ทุกแผนที่บันทึกเก็บเวอร์ชันเครื่องคำนวณ · เปิดแผนที่คำนวณด้วยเวอร์ชันเก่าจะมีข้อความให้กด ↻ Recalculate from Master แล้ว Save
+- `tests/etdcalc381.test.js`
+
 ### v3.76 · Phase 1 ของ Audit Roadmap: Poka-Yoke และความถูกต้อง (`docs/audit/06_roadmap_setup_plan.md`)
 
 - **Part Master gate:** Add Model / Paste import / Save Plan ไม่รับ Model ที่ข้อมูลใช้คำนวณไม่ได้ (Qty/Carton, Qty/Pallet, Carton W×D×H, Pallet H > 13 cm และ ≤ 269 cm, Gross Weight) · ข้อมูลที่ควรตรวจ (Qty/Pallet ไม่ลงตัวกับ Qty/Carton, Net/PC × Qty มากกว่า Gross) แสดงเป็นคำเตือนใต้ผังพื้น ไม่ Block · บันทึก Part Master ที่ยังไม่ครบต้องกดยืนยัน
