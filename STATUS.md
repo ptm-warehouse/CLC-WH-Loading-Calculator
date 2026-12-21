@@ -20,7 +20,7 @@
 
 ## Roadmap จาก Audit (`docs/audit/03` และ `06`)
 - Phase 1 (v3.76): ด่านข้อมูล Part Master · Actual ≥ 0 · ปี พ.ศ. · payload / ความสูงเกินตู้ Block · นับ Skid ของ Stack = Y · ช่องบังคับก่อน Save · ล็อกแผนที่ปิดงาน · เหตุผล Cancel / Re-open + ประวัติ · ลายน้ำ DRAFT · Date basis ETD · เอา 45HC ออก · ป้องกันบันทึกทับ · schema 4 ตารางหลักใน `supabase/schema/`
-- Q15 ปิดแล้ว: Pallet 110 × 110 × 13 cm · เครื่องคำนวณแยก Pallet H แบบรวม / ไม่รวมฐานให้อัตโนมัติ ไม่ต้องแก้โค้ด · ป้ายช่อง Net Weight/Pallet ยังรอ Q2
+- Q15 ปิดแล้ว: Pallet 110 × 110 × 13 cm · เครื่องคำนวณแยก Pallet H แบบรวม / ไม่รวมฐานให้อัตโนมัติ ไม่ต้องแก้โค้ด · แก้ Part Master 83 แถวให้ Pallet H รวมฐาน 13 cm แล้ว (21/12, `supabase/data/20261221_pallet_h_add_base.sql`, สำรองใน `part_master_hbackup_20261221`) · ป้ายช่อง Net Weight/Pallet ยังรอ Q2
 - Q16 ปิดแล้ว: สถานะ Shipment 5 ขั้น + Cancel → Phase 2 เริ่มที่ v3.81
 
 ## งานที่ผู้ใช้ต้องทำเอง (ไม่ใช่งาน AI)
@@ -38,7 +38,7 @@ Supabase / Cloudflare
 ข้อมูลที่รอคลัง
 10. DMH-Z5350BT02/XNCS: 72 vs 96 pcs และ pallet_h (ตรวจ sibling XNRC ด้วย)
 11. น้ำหนักของแถว placeholder 99 (ตรวจใหม่ 21/12: ค่า 99 ในช่องขนาด 35 แถว) และ 96 แถวที่ไม่มีน้ำหนัก
-12. ตรวจ Pallet H ของ 3 Model ที่ใช้อยู่และไม่ลงตัวกับชั้นกล่อง: AVH-SZ600ZS/XNJP (112 cm, กล่อง 18 cm), SDV-0019ZSS1/XNRB และ SDV-1349ZS/XNRB (129.2 cm, กล่อง 29.8 cm)
+12. ตรวจ 10 แถวที่ Pallet H = Carton H (ค่า 99 / 670 ยังไม่ได้แก้) และ Pallet H ของ 3 Model ที่ใช้อยู่และไม่ลงตัวกับชั้นกล่อง: AVH-SZ600ZS/XNJP (112 cm, กล่อง 18 cm), SDV-0019ZSS1/XNRB และ SDV-1349ZS/XNRB (129.2 cm, กล่อง 29.8 cm)
 
 ## ข้อมูล Part Master ที่น่าสงสัย (รอผู้ใช้อนุญาตก่อนแก้)
 - NVF-0239ZS09/XNJP: pallet_h = 92.7 cm น่าจะผิด (ควร ≈ 120 เหมือน ZS0A)
