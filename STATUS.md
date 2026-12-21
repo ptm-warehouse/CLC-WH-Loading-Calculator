@@ -1,6 +1,6 @@
 # STATUS — สถานะงาน CLC
 
-อัปเดตล่าสุด: 21 ธ.ค. 2026 · เวอร์ชันบน `main`: **v3.75** · PR ที่รอ merge: **v3.76** (Phase 1 ของ Roadmap)
+อัปเดตล่าสุด: 21 ธ.ค. 2026 · เวอร์ชันบน `main`: **v3.76** (Phase 1 ของ Roadmap)
 
 ## แผนพัฒนา 5 ขั้น
 | ขั้น | งาน | สถานะ |
@@ -20,8 +20,9 @@
 
 ## Roadmap จาก Audit (`docs/audit/03` และ `06`)
 - Phase 1 (v3.76): ด่านข้อมูล Part Master · Actual ≥ 0 · ปี พ.ศ. · payload / ความสูงเกินตู้ Block · นับ Skid ของ Stack = Y · ช่องบังคับก่อน Save · ล็อกแผนที่ปิดงาน · เหตุผล Cancel / Re-open + ประวัติ · ลายน้ำ DRAFT · Date basis ETD · เอา 45HC ออก · ป้องกันบันทึกทับ · schema 4 ตารางหลักใน `supabase/schema/`
-- ยังไม่ทำใน Phase 1: ความสูง Pallet รวมฐาน 13 cm (รอวัด Pallet จริง Q15) · ป้ายช่อง Net Weight/Pallet (รอ Q2)
-- Phase 2: รอยืนยันสถานะ Shipment 5 ขั้น (Q16)
+- Phase 1 merge แล้ว (PR #102) · migration `20261221_cancel_log.sql` รันบน production แล้ว 21/12
+- Q15 ปิดแล้ว: Pallet 110 × 110 × 13 cm · เครื่องคำนวณถูกแล้ว ไม่ต้องแก้ความสูง · ป้ายช่อง Net Weight/Pallet ยังรอ Q2
+- Q16: Shipment คงขั้นตอนเดิม · Phase 2 เริ่มที่ v3.77 (`etd` จริง + `calcVersion`) ตาม `docs/audit/06` หัวข้อ 5
 
 ## งานที่ผู้ใช้ต้องทำเอง (ไม่ใช่งาน AI)
 Supabase / Cloudflare
@@ -32,13 +33,13 @@ Supabase / Cloudflare
 5. เพิกถอน Cloudflare token ที่หลุด
 6. เปิด 2FA, branch protection, Leaked Password Protection
 7. ตรวจ SMTP / MX; (ถ้าต้องการ) repo stub เก่า
-8. (v3.76) รัน `supabase/migrations/20261221_cancel_log.sql` ใน SQL Editor ให้ Logistics Re-open แผนที่ Cancel ได้พร้อมเก็บประวัติ
+8. ~~(v3.76) รัน `20261221_cancel_log.sql`~~ รันแล้ว 21/12/2026
 9. (v3.76) สร้างบัญชี Logistics (Q16) และอนุมัติ / ลบบัญชีที่ค้างรออนุมัติ
 
 ข้อมูลที่รอคลัง
 10. DMH-Z5350BT02/XNCS: 72 vs 96 pcs และ pallet_h (ตรวจ sibling XNRC ด้วย)
 11. น้ำหนักของแถว placeholder 99 (ตรวจใหม่ 21/12: ค่า 99 ในช่องขนาด 35 แถว) และ 96 แถวที่ไม่มีน้ำหนัก
-12. วัด Pallet จริง 3-5 Model เพื่อตอบว่า Pallet H รวมฐาน 13 cm หรือไม่ (Q15 · `docs/audit/00_INDEX.md`)
+12. ~~Q15~~ ปิดแล้ว (Pallet 110 × 110 × 13 cm) · ถ้าสะดวก วัดยืนยัน 1 Pallet เต็มของกลุ่ม Pallet H 122 cm
 
 ## ข้อมูล Part Master ที่น่าสงสัย (รอผู้ใช้อนุญาตก่อนแก้)
 - NVF-0239ZS09/XNJP: pallet_h = 92.7 cm น่าจะผิด (ควร ≈ 120 เหมือน ZS0A)
@@ -48,7 +49,7 @@ Supabase / Cloudflare
 - กล่อง 57×48 cm ไม่ลงช่องกลาง Pinwheel ของกล่อง 68.8×40.2 cm และไม่ลงชั้นเดียวกับ 3 ใบของมัน (ตรวจเรขาคณิตแล้ว)
 
 ## ขั้นต่อไปที่เสนอ
-1. ตรวจและ merge PR v3.76 แล้วกด Ctrl+Shift+R → "↻ Recalculate from Master"
-2. ผลวัด Q15 → v3.80 (ความสูง Pallet) ถ้าจำเป็น
-3. ยืนยันสถานะ 5 ขั้น (Q16) → เริ่ม Phase 2
+1. Ctrl+Shift+R → "↻ Recalculate from Master" (v3.76 merge แล้ว)
+2. Phase 2 · v3.77 `etd` จริง + `calcVersion`
+3. สร้างบัญชี Logistics
 4. ตั้งรายงานประจำสัปดาห์ (scheduled task) — รอผู้ใช้กำหนดวัน/เวลา
