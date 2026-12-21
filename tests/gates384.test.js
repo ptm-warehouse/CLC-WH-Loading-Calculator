@@ -8,6 +8,9 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
   w.alert=m=>calls.alert.push(m);w.confirm=m=>{calls.confirm.push(m);return confirmAns};w.prompt=m=>{calls.prompt.push(m);return promptAns};w.toast=()=>{};
   await new Promise(r=>setTimeout(r,250));
   const reset=()=>{calls.alert=[];calls.confirm=[];calls.prompt=[]};
+  // v3.85: reasons come from the reason picker (code + detail) instead of prompt()
+  const tick=()=>new Promise(r=>setTimeout(r,5));
+  const answer=async(pr,a)=>{await tick();if(a==='skip')w.reasonClose({skip:true});else if(a===null)w.reasonClose(null);else{$('rsCode').value=a.code;$('rsText').value=a.text||'';w.reasonOk()}return await pr};
   const day=v=>w.eval("localDay=()=>'"+v+"'");
   const P=o=>Object.assign({planId:'G1',requestDate:'2026-12-22',models:[],allocations:[],summary:{},slides:[]},o);
   day('2026-12-21');
@@ -37,16 +40,17 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
   day('2026-12-21');
 
   // G3 · Dimension NG needs a reason
-  p=P({planId:'D1'});w.plans=[p];reset();promptAns='Pallet สูงเกิน';
-  ok(await w.dimCommit(p,'ng')&&p.dimApproval.result==='ng'&&p.dimApproval.reason==='Pallet สูงเกิน'&&!p.gateLog,'G3: NG stores the reason (the database logs it as dim_ng)');
-  p=P({planId:'D2'});w.plans=[p];reset();promptAns='';confirmAns=false;
-  ok(await w.dimCommit(p,'ng')===false&&!p.dimApproval,'G3 warn: empty reason + No = not saved');
-  confirmAns=true;reset();
-  ok(await w.dimCommit(p,'ng')&&p.dimApproval.result==='ng'&&!p.dimApproval.reason&&p.gateLog[0].gate==='G3','G3 warn: empty reason + Yes = saved, override logged');
+  p=P({planId:'D1'});w.plans=[p];reset();
+  ok(await answer(w.dimCommit(p,'ng'),{code:'Pallet สูงเกิน',text:'ชั้นบน'})&&p.dimApproval.result==='ng'&&p.dimApproval.reason==='Pallet สูงเกิน · ชั้นบน'&&p.dimApproval.reasonCode==='Pallet สูงเกิน'&&!p.gateLog,'G3: NG stores code + reason (the database logs it as dim_ng)');
+  p=P({planId:'D2'});w.plans=[p];reset();
+  ok(await answer(w.dimCommit(p,'ng'),null)===false&&!p.dimApproval,'G3: closing the reason picker = not saved');
+  reset();
+  ok(await answer(w.dimCommit(p,'ng'),'skip')&&p.dimApproval.result==='ng'&&!p.dimApproval.reason&&p.gateLog[0].gate==='G3','G3 warn: skip = saved without a code, override logged');
   p=P({planId:'D3'});w.plans=[p];reset();
   ok(await w.dimCommit(p,'ok')&&!calls.prompt.length,'G3: OK asks no reason');
-  day('2027-01-04');p=P({planId:'D4'});w.plans=[p];reset();promptAns='';
-  ok(await w.dimCommit(p,'ng')===false&&!p.dimApproval&&calls.alert.length===1,'G3 block: NG without a reason is refused');
+  day('2027-01-04');p=P({planId:'D4'});w.plans=[p];reset();
+  const pr4=w.dimCommit(p,'ng');await tick();const skipShown=$('rsSkip').style.display!=='none';$('rsCode').value='';w.reasonOk();const errShown=/เลือกรหัส/.test($('rsErr').textContent);w.reasonClose(null);
+  ok(await pr4===false&&!p.dimApproval&&!skipShown&&errShown,'G3 block: no skip button, a code is required');
   day('2026-12-21');
 
   // G5 · ready needs steps 2 and 3, short needs a reason
@@ -55,8 +59,8 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
   ok(!p.prep&&$('bk_prep').value===''&&/Dimension/.test(calls.confirm[0])&&/Schedule/.test(calls.confirm[0]),'G5 warn: ready without Dimension / Schedule + No = not saved');
   p=P({planId:'R2',dimApproval:{result:'ok'},fwd:[{round:1,confDate:'2026-12-23',carrier:'A',bookingNo:'B'}]});reset();await prep(p,'ready');
   ok(p.prep==='ready'&&!calls.confirm.length,'G5: ready after Dimension + Schedule saves without a question');
-  p=P({planId:'R3'});reset();promptAns='ขาด 2 Pallet รอผลิต';await prep(p,'short');
-  ok(p.prep==='short'&&p.prepShort.reason==='ขาด 2 Pallet รอผลิต','G5: short stores the reason');
+  p=P({planId:'R3'});reset();await answer(prep(p,'short'),{code:'อื่น ๆ',text:'ขาด 2 Pallet รอผลิต'});
+  ok(p.prep==='short'&&p.prepShort.reason==='อื่น ๆ · ขาด 2 Pallet รอผลิต'&&p.prepShort.reasonCode==='อื่น ๆ','G5: short stores code + detail');
   day('2027-01-04');p=P({planId:'R4'});reset();await prep(p,'ready');
   ok(!p.prep&&calls.alert.length===1,'G5 block: ready without steps 2-3 is refused');
   day('2026-12-21');

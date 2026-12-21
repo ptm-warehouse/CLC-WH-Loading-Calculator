@@ -194,6 +194,15 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.85 · สิทธิ์ตามขั้น + รหัสเหตุผล Slide / Cancel / NG / ของไม่พอ + Pareto (Roadmap 2.4 + 2.5)
+
+- **ใครทำขั้นไหน** (ผู้ใช้ยืนยัน 21/12/2026): ขั้น 2 Dimension = warehouse (WH FG) · ขั้น 3 Confirm Schedule = logistics · ขั้น 4 เตรียมของ + ขั้น 5 Delivered = warehouse · Slide / Cancel = ทั้งสอง · admin ทุกขั้น · สิทธิ์ใหม่ `step.dim`, `step.sched`, `step.prep`, `step.deliver` ปรับรายคนได้ในหน้า Users (แถว "ขั้นตอน Shipment")
+- **เปลี่ยนผ่าน:** ถึง 03/01/2027 ทำขั้นที่ไม่ใช่หน้าที่ → ถาม + เก็บใน `gateLog` (ด่าน "สิทธิ์ตามขั้น") · ตั้งแต่ 04/01/2027 แอปปิดปุ่ม และฐานข้อมูลปฏิเสธ (trigger `shipment_plans_step_guard`)
+- **รหัสเหตุผล (2.5):** Slide / Cancel เลือกรหัสในหน้า Booking (+ รายละเอียด) · Dimension NG และ "ของไม่พอ" เลือกรหัสในหน้าต่างเหตุผล (เลือก "อื่น ๆ" ต้องพิมพ์รายละเอียด) · ช่วงเตือนกด "ข้ามไปก่อน" ได้ (เก็บประวัติ) · รายการรหัสแก้ได้ที่ Destination-Port & Options (หมวด Reason Slide / Cancel / NG / Short)
+- **Pareto เหตุผล** ใน Management Overview: 4 กล่อง Slide · Cancel · Dimension NG · ของไม่พอ ตามปีที่เลือก + % สะสม · เหตุผลก่อน v3.85 นับเป็น "ไม่มีรหัส"
+- **แก้ช่องโหว่ v3.84:** ผู้ใช้ที่มีแค่สิทธิ์ Slide / Cancel (logistics) บันทึก `gateLog` / `prepShort` ขึ้น Cloud ได้แล้ว (`plan_delivery_update`)
+- migration `20261221_step_perms_reasons.sql` (+ rollback) · Edge Function `users` รับ 19 สิทธิ์ · `tests/steps385.test.js` · ผลคำนวณ Load Plan ไม่เปลี่ยน
+
 ### v3.84 · ด่าน G3-G5 ตอนเปลี่ยนขั้น (เตือน 2 สัปดาห์ แล้ว Block)
 
 - **ช่วงเตือนถึง 03/01/2027** (`GATE_BLOCK_FROM = 2027-01-04`): ไม่ผ่านด่าน → ถามว่าบันทึกต่อไหม ถ้าบันทึกต่อจะเก็บประวัติไว้ใน `payload.gateLog` (ด่าน · ข้อความ · เวลา) · **ตั้งแต่ 04/01/2027 บันทึกไม่ได้** จนกว่าจะแก้ครบ

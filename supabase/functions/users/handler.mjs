@@ -4,7 +4,7 @@
 // the browser never sees it, and every request is checked against the CALLER's own session first (role must be admin).
 // Pure logic – all I/O comes in through `getDeps`, so it is unit-tested in Node (tests/createuser.test.js). Passwords are never logged or echoed back.
 export const ROLES = ['admin', 'logistics', 'warehouse', 'viewer'];
-export const ALL_PERMS = ['plans.view', 'plans.view_own', 'plans.edit', 'plans.create', 'plans.slide', 'plans.delete', 'plans.delete_own', 'parts.view', 'parts.edit', 'parts.delete', 'masters.view', 'masters.edit', 'masters.delete', 'photos.view', 'photos.edit'];
+export const ALL_PERMS = ['plans.view', 'plans.view_own', 'plans.edit', 'plans.create', 'plans.slide', 'plans.delete', 'plans.delete_own', 'parts.view', 'parts.edit', 'parts.delete', 'masters.view', 'masters.edit', 'masters.delete', 'photos.view', 'photos.edit', 'step.dim', 'step.sched', 'step.prep', 'step.deliver'];
 export const MIN_PASSWORD = 8, MAX_PASSWORD = 72;   // 72 = bcrypt limit used by Supabase Auth
 // v3.29: the site is moving to the GitHub Organization ptm-warehouse; both addresses are allowed during and after the move
 const DEFAULT_ORIGINS = ['https://nattapongfc11-max.github.io', 'https://ptm-warehouse.github.io', 'http://localhost:8000', 'http://localhost:8080', 'http://127.0.0.1:8000'];
