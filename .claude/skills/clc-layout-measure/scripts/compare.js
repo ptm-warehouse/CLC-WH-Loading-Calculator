@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+// Compares two measure.js results and decides whether a layout change may be called "better".
+// Usage: node compare.js <before.json> <after.json> [--md <report.md>]
+// Exit code: 0 = no regression, 1 = regression found (the change must not ship as is), 2 = bad input.
+const fs = require('fs');
+const [, , a, b, flag, mdPath] = process.argv;
+if (!a || !b) { console.error('usage: compare.js before.json after.json [--md report.md]'); process.exit(2); }
+const A = JSON.parse(fs.readFileSync(a)).out, B = JSON.parse(fs.readFileSync(b)).out;
+const byId = Object.fromEntries(A.map(x => [x.id, x]));
+if (A.length !== B.length || B.some(x => !byId[x.id])) { console.error('order sets differ: same data, seed and --random are required'); process.exit(2); }
+
+const KEYS = ['floor', 'physical', 'pallets', 'gross', 'maxStackH', 'maxMixH'];
+const rows = [], regress = [];
+let better = 0, same = 0;
+for (const y of B) {
+  const x = byId[y.id], diff = KEYS.filter(k => x[k] !== y[k]);
+  const why = [];
+  if (y.qtyMissing.length && y.qtyMissing.join() !== x.qtyMissing.join()) why.push('ยอดไม่ครบ ' + y.qtyMissing.join(', '));
+  if (y.mixOver130 > x.mixOver130) why.push(`Mix Pallet เกิน 130 cm ${y.mixOver130}`);
+  if (y.errors.length > x.errors.length) why.push('error ' + y.errors[0]);
+  if (y.floor > x.floor) why.push(`พื้น ${x.floor}→${y.floor}`);
+  if (y.physical > x.physical) why.push(`Pallet จริง ${x.physical}→${y.physical}`);
+  if (y.over && !x.over) why.push('เกินตู้ ' + y.overMsg);
+  if (why.length) regress.push({ id: y.id, why });
+  else if (diff.length) better++; else same++;
+  if (diff.length || why.length) rows.push(`| ${y.id} | ${KEYS.map(k => x[k] === y[k] ? x[k] : `${x[k]}→**${y[k]}**`).join(' | ')} | ${why.join('; ') || 'ok'} |`);
+}
+const head = `| Order | ${KEYS.join(' | ')} | ผล |\n|---|${KEYS.map(() => '---').join('|')}|---|`;
+const summary = `orders ${B.length} (real ${B.filter(x => x.real).length}) · ไม่เปลี่ยน ${same} · เปลี่ยนโดยไม่แย่ลง ${better} · แย่ลง/ผิดกฎ ${regress.length}`;
+const md = `${summary}\n\n${rows.length ? head + '\n' + rows.join('\n') : 'ไม่มี Order ที่ผลเปลี่ยน'}\n`;
+if (flag === '--md' && mdPath) fs.writeFileSync(mdPath, md);
+console.log(summary);
+regress.slice(0, 20).forEach(r => console.log('  REGRESSION', r.id, '-', r.why.join('; ')));
+process.exit(regress.length ? 1 : 0);
