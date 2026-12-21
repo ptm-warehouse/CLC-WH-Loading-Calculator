@@ -194,6 +194,16 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.84 · ด่าน G3-G5 ตอนเปลี่ยนขั้น (เตือน 2 สัปดาห์ แล้ว Block)
+
+- **ช่วงเตือนถึง 03/01/2027** (`GATE_BLOCK_FROM = 2027-01-04`): ไม่ผ่านด่าน → ถามว่าบันทึกต่อไหม ถ้าบันทึกต่อจะเก็บประวัติไว้ใน `payload.gateLog` (ด่าน · ข้อความ · เวลา) · **ตั้งแต่ 04/01/2027 บันทึกไม่ได้** จนกว่าจะแก้ครบ
+- **G3 Dimension:** เลือก NG ต้องพิมพ์เหตุผล (เก็บใน `dimApproval.reason` · ฐานข้อมูลบันทึกเป็นเหตุการณ์ `dim_ng` พร้อมเหตุผล) · OK ไม่ถาม
+- **G4 Confirm Schedule** (ตรวจเมื่อรอบนั้นมี ETD PTM Date): ต้องยืนยัน Dimension แล้ว (OK หรือ NG → Approve) · ETD ที่กรอกใหม่/เปลี่ยนต้องไม่ใช่วันที่ผ่านมาแล้ว · ไม่ก่อน Request Date · ต้องมี Carrier Name และ Booking No. · รอบที่ยังรอ Forwarder (ไม่มีวันที่) ไม่ตรวจ
+- **G5 Preparation:** "เตรียมครบ" ต้องผ่านขั้น 2 (Dimension) และ 3 (Schedule ยืนยัน) · "ของไม่พอ" ต้องพิมพ์เหตุผล (`prepShort.reason`) แล้ว Slide / Cancel ตามจริง · การเช็คครบทุก Pallet ด้วย QR อยู่ Phase 3
+- บันทึกขึ้น Cloud ไม่สำเร็จ → ย้อนทั้งค่าและประวัติด่านกลับ
+- ข้อมูลจริง ณ 21/12/2026: แผนที่ยังเปิด 18 แผน · ยังไม่ยืนยัน Dimension 14 แผน (จะเจอคำเตือน G4 / G5 เมื่อยืนยัน Schedule หรือเตรียมของ) · NG ที่ไม่มีเหตุผล 1 แผน (แผนเดิมไม่ถูกบังคับย้อนหลัง)
+- ไม่มี migration · ผลคำนวณ Load Plan ไม่เปลี่ยน · `tests/gates384.test.js`
+
 ### v3.83 · สถานะ Shipment เดียว 5 ขั้น + ประวัติ `shipment_events` (Roadmap 2.11 + 2.1)
 
 - **สถานะเดียวต่อแผน** (ผู้ใช้ยืนยัน 21/12/2026): 1 บันทึกแผนแล้ว → 2 Dimension อนุมัติ → 3 Schedule ยืนยัน → 4 เตรียมของครบ → 5 ส่งแล้ว / Cancel · คอลัมน์ `status` ที่ฐานข้อมูลคิดให้เองทุกครั้งที่บันทึก (`clc_plan_status`) จากข้อมูลที่แผนมีอยู่แล้ว (Dimension, ETD ยืนยัน, Prep, Booking 8 ช่อง, Cancel) · แอปคิดแบบเดียวกัน (`shipStatus()`) · ตรวจกับแผนจริง 19 แผนแล้วตรงกันทุกแผน
