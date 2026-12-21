@@ -194,6 +194,10 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.92 · แยกส่วนเกินไปตู้ใหม่ (เลือก Model เอง)
+
+- เมื่อ Pallet เกินพื้นตู้ มีปุ่ม "✂ แยกส่วนเกินไปตู้ใหม่" ใต้สถานะพื้นตู้ · ผู้ใช้ติ๊ก Model และใส่จำนวนที่จะย้ายเอง (ย้ายทุก Model ทั้งหมดไม่ได้ · จำนวนต้องเป็นจำนวนเต็ม 1 ถึง Qty ในแผน) · แผนนี้คำนวณ Pallet ใหม่ทันทีและแสดงพื้นตู้ก่อน → หลัง · "ยกเลิกการแยก" คืนค่าเดิม · บันทึกแผนนี้แล้วกด "▶ เปิดแผนส่วนที่แยก" ได้แผนใหม่ที่มี Model ที่ย้าย ชนิดตู้ / Request Date / ปลายทางเดิม และ Remark "แยกจาก …" · ไม่เปลี่ยนการคำนวณ ไม่มี migration · `tests/split392.test.js`
+
 ### v3.91 · Rule table: กฎความสูงและน้ำหนักจากฐานข้อมูล
 
 - **กฎ 8 ค่า** (ความสูง Mix สูงสุด 130 · เป้า 125 · ฐาน 13 · ยื่นปกติ 6 · ยื่นกว้าง 12 cm · Pallet เปล่า 7 kg · กล่องใกล้กัน 3 cm / 8%) อ่านจากตาราง `rule_params` หลังเข้าสู่ระบบ (Roadmap 2.7 · PQ-05 · BL-12) · อ่านไม่ได้ใช้ค่าในโปรแกรมเหมือนเดิม · ค่าที่ผิดช่วงไม่ถูกใช้และแสดงเตือน

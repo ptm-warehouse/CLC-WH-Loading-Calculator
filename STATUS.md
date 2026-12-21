@@ -1,6 +1,6 @@
 # STATUS — สถานะงาน CLC
 
-อัปเดตล่าสุด: 21 ธ.ค. 2026 · เวอร์ชันบน `main`: **v3.90** (v3.91 รอ merge)
+อัปเดตล่าสุด: 21 ธ.ค. 2026 · เวอร์ชันบน `main`: **v3.91** (v3.92 รอ merge)
 
 ## แผนพัฒนา 5 ขั้น
 | ขั้น | งาน | สถานะ |
@@ -49,5 +49,5 @@ Supabase / Cloudflare
 
 ## ขั้นต่อไปที่เสนอ
 1. Ctrl+Shift+R → "↻ Recalculate from Master" (v3.76)
-2. Phase 2: v3.81 (ETD จริง + calcVersion) v3.83 (สถานะ 5 ขั้น + `shipment_events`) และ v3.84 (ด่าน G3-G5: เตือนถึง 03/01/2027 แล้ว Block ตั้งแต่ 04/01/2027 · ดูประวัติการกดผ่านได้ที่ `payload.gateLog`) เสร็จ → ถัดไป: ลดการโหลดข้อมูลซ้ำ (ผลจาก `clc-db-health`) · Mix Rem สูงเกิน 130 cm (RND-13, RND-36 จาก `clc-layout-measure`) · v3.85 สิทธิ์ตามขั้น + รหัสเหตุผล + Pareto เสร็จ (Block พร้อมด่าน G3-G5 ตั้งแต่ 04/01/2027) · v3.86 หน้า "งานของฉัน" (หน้าแรก) + Andon จอคลัง เสร็จ · v3.87 หน้าสุขภาพข้อมูล Part Master + Import AS400 เทียบความต่าง เสร็จ · v3.88 ด่าน G6 เลขตู้ ISO 6346 + รูปครบ เสร็จ · v3.89 Banner แทน alert เสร็จ · v3.90 ถังขยะ (Soft delete, migration `20261221_plan_trash.sql` ใช้แล้ว 21/12) เสร็จ · v3.91 Rule table (`rule_params`, migration ใช้แล้ว 21/12) PR รอ merge → Phase 2 เหลือปุ่มแยกส่วนเกินไปตู้ใหม่ (รอกติกาการย้าย Model) · 2.2 stackable / max_top_kg (รอ Q3) · 2.12 Wizard (ทำเมื่อแยกงาน Logistics / คลังจริง)
+2. Phase 2: v3.81 (ETD จริง + calcVersion) v3.83 (สถานะ 5 ขั้น + `shipment_events`) และ v3.84 (ด่าน G3-G5: เตือนถึง 03/01/2027 แล้ว Block ตั้งแต่ 04/01/2027 · ดูประวัติการกดผ่านได้ที่ `payload.gateLog`) เสร็จ → ถัดไป: ลดการโหลดข้อมูลซ้ำ (ผลจาก `clc-db-health`) · Mix Rem สูงเกิน 130 cm (RND-13, RND-36 จาก `clc-layout-measure`) · v3.85 สิทธิ์ตามขั้น + รหัสเหตุผล + Pareto เสร็จ (Block พร้อมด่าน G3-G5 ตั้งแต่ 04/01/2027) · v3.86 หน้า "งานของฉัน" (หน้าแรก) + Andon จอคลัง เสร็จ · v3.87 หน้าสุขภาพข้อมูล Part Master + Import AS400 เทียบความต่าง เสร็จ · v3.88 ด่าน G6 เลขตู้ ISO 6346 + รูปครบ เสร็จ · v3.89 Banner แทน alert เสร็จ · v3.90 ถังขยะ (Soft delete, migration `20261221_plan_trash.sql` ใช้แล้ว 21/12) เสร็จ · v3.91 Rule table (`rule_params`, migration ใช้แล้ว 21/12) เสร็จ · v3.92 ปุ่มแยกส่วนเกินไปตู้ใหม่ (ผู้ใช้ติ๊ก Model + จำนวนเอง) รอ merge → Phase 2 เหลือ 2.2 stackable / max_top_kg (รอ Q3) · 2.12 Wizard (ทำเมื่อแยกงาน Logistics / คลังจริง)
 4. ตั้งรายงานประจำสัปดาห์ (scheduled task) — รอผู้ใช้กำหนดวัน/เวลา
