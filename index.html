@@ -224,6 +224,10 @@ table.stk tr.pair td{background:#fff8d6}table.stk tr.outpos td{background:#fdece
 tr.newrow td{background:#fff8d6!important;box-shadow:inset 0 0 0 1px #ecd47a}td .chip.new,.chip.new{background:var(--yellow);color:var(--navy);white-space:nowrap}
 .toast{position:fixed;right:18px;bottom:18px;z-index:60;background:var(--navy);color:#fff;border-radius:10px;padding:10px 12px 10px 16px;display:none;align-items:center;gap:12px;box-shadow:0 8px 28px #0000004d;max-width:min(560px,calc(100vw - 36px));font-size:13px}
 .toast.show{display:flex}.toast .btn{background:var(--yellow);color:var(--navy);border:0;white-space:nowrap}.toast .x{background:none;border:0;color:#f0d3db;font-size:15px;cursor:pointer;padding:0 4px}
+.clcbanners{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:8px;width:min(640px,calc(100vw - 24px));pointer-events:none}
+.clcbanner{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;background:var(--yellow2,#fff8db);border:1px solid #ecd47a;border-left:5px solid #d4a017;color:#4b3a00;border-radius:10px;padding:10px 12px;box-shadow:0 8px 28px #0000002e;font-size:13.5px;line-height:1.45}
+.clcbanner .t{flex:1;white-space:pre-line;word-break:break-word}
+.clcbanner .x{background:none;border:0;color:#6b5400;font-size:16px;cursor:pointer;padding:0 4px;line-height:1}
 .mtbl{margin-top:8px;overflow-x:auto}.mmatrix{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%}
 .mmatrix th,.mmatrix td{padding:4px 3px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
 .mmatrix thead th{background:var(--blue);color:var(--navy);font-weight:700;position:sticky;top:0;cursor:pointer}
@@ -352,6 +356,20 @@ ABC-001	300	B"></textarea><div class="toolbar" style="margin-top:6px"><button cl
 <div class="modal" id="mfaModal"><div class="modalbox" style="max-width:460px"><div class="modalhead"><h3>Two-factor authentication (2FA)</h3><button class="btn secondary" onclick="closeModal('mfaModal')">✕</button></div><div id="mfaState" class="sub" style="margin-bottom:10px"></div><div id="mfaSetup" style="display:none"><div class="sub">1. Scan this QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…) or type the key by hand.</div><div style="text-align:center;margin:10px 0"><img id="mfaQr" alt="2FA QR code" width="180" height="180" style="background:#fff;border:1px solid var(--line);border-radius:8px;display:none"></div><div class="sub">Key: <code id="mfaSecret" style="user-select:all;word-break:break-all"></code></div><div class="field" style="margin-top:10px"><label>2. Enter the 6-digit code to turn 2FA on</label><input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" onkeydown="if(event.key==='Enter')clcMfaConfirm()"></div></div><div id="mfaMsg" class="auth-error"></div><div class="toolbar" style="justify-content:flex-end;margin-top:12px"><button class="btn danger" id="mfaOffBtn" onclick="clcMfaOff()" style="display:none">Turn 2FA off</button><button class="btn" id="mfaOnBtn" onclick="clcMfaStart()" style="display:none">Set up 2FA</button><button class="btn" id="mfaConfirmBtn" onclick="clcMfaConfirm()" style="display:none">Verify &amp; turn on</button></div></div></div>
 <div class="modal" id="destModal"><div class="modalbox"><div class="modalhead"><h3>Destination-Port</h3><button class="btn secondary" onclick="closeModal('destModal')">✕</button></div><div class="row"><div class="field"><label>Destination-Port</label><input id="destCode"></div><div class="field"><label>Port</label><input id="destPort"></div></div><input type="hidden" id="destOld"><div class="toolbar" style="justify-content:flex-end;margin-top:15px"><button class="btn secondary" onclick="closeModal('destModal')">Cancel</button><button class="btn" onclick="saveDest()">Save</button></div></div></div>
 <script>
+// v3.89 · Banner แทน alert (roadmap 2.10 · UX-01): every alert() of the app (index.html and supabase.js) shows as a banner at the top of the page instead of
+// a pop-up that stops the page. The banner stays until it is closed (✕ or Esc) so a long message can be read; at most 3 are shown, newest on top.
+// confirm() is unchanged: a question still waits for the answer. Print windows keep their own alert.
+(function(){const nat=typeof window.alert==='function'?window.alert.bind(window):null;
+  window.clcBanner=function(msg){const b=document.body;if(!b){if(nat)nat(msg);return null}
+    let box=document.getElementById('clcBanners');if(!box){box=document.createElement('div');box.id='clcBanners';box.className='clcbanners';b.appendChild(box)}
+    const el=document.createElement('div');el.className='clcbanner';el.setAttribute('role','alert');
+    const t=document.createElement('div');t.className='t';t.textContent=String(msg==null?'':msg);
+    const x=document.createElement('button');x.type='button';x.className='x';x.setAttribute('aria-label','ปิด');x.textContent='✕';x.onclick=()=>el.remove();
+    el.appendChild(t);el.appendChild(x);box.insertBefore(el,box.firstChild);while(box.children.length>3)box.lastChild.remove();
+    try{x.focus({preventScroll:true})}catch(e){}return el};
+  window.alert=function(msg){try{window.clcBanner(msg)}catch(e){if(nat)nat(msg)}};
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const box=document.getElementById('clcBanners');if(box&&box.firstChild)box.firstChild.remove()});
+})();
 const EMBED_PARTS=[];const EMBED_OPTIONS=[];const EMBED_DESTS=[];
 var parts=EMBED_PARTS.slice(),options=EMBED_OPTIONS.slice(),destinations=EMBED_DESTS.slice(),plans=[],models=[],allocations=[],manualStack=[],manualLayout=[],autoStackInfo=null,editingPart=null,googleConnected=!!(window.google&&google.script&&google.script.run);
 window.CLC_STATE={get parts(){return parts},set parts(v){parts=v},get options(){return options},set options(v){options=v},get destinations(){return destinations},set destinations(v){destinations=v},get plans(){return plans},set plans(v){plans=v},get models(){return models},set models(v){models=v},get allocations(){return allocations},set allocations(v){allocations=v}};
