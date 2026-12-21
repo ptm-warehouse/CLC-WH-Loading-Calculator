@@ -11,7 +11,8 @@ const part=(model,o)=>Object.assign({model,description:model,qtyCarton:10,carton
   const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/'});const w=dom.window,d=w.document,$=id=>d.getElementById(id);
   w.alert=()=>{};w.confirm=()=>true;w.toast=()=>{};await new Promise(r=>setTimeout(r,250));
   const V=w.eval('CLC_CALC_VERSION');
-  ok(V===pkg.version&&sw.includes("const VERSION = '"+V+"'"),'CLC_CALC_VERSION = package.json = sw.js ('+V+')');
+  const sv=x=>x.split('.').map(Number),le=(a,b)=>{a=sv(a);b=sv(b);for(let i=0;i<3;i++){if(a[i]!==b[i])return a[i]<b[i]}return true};
+  ok(/^\d+\.\d+\.\d+$/.test(V)&&le(V,pkg.version)&&sw.includes("const VERSION = '"+pkg.version+"'"),'CLC_CALC_VERSION '+V+' ≤ app '+pkg.version+' (= sw.js) · it changes only when the calculation changes');
   w.parts=[part('A')];w.models=[{model:'A',planQty:400,actualQty:null,packingModel:'A'}];w.generateAllocations();w.renderCalc();
   ok(w.makePlanBase().calcVersion===V,'every plan built for saving carries calcVersion');
   w.plans.push({planId:'OLD1',requestDate:'2026-12-01',models:[{model:'A',planQty:400,actualQty:null,packingModel:'A'}],allocations:[],summary:{},slides:[]});
