@@ -194,6 +194,15 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.83 · สถานะ Shipment เดียว 5 ขั้น + ประวัติ `shipment_events` (Roadmap 2.11 + 2.1)
+
+- **สถานะเดียวต่อแผน** (ผู้ใช้ยืนยัน 21/12/2026): 1 บันทึกแผนแล้ว → 2 Dimension อนุมัติ → 3 Schedule ยืนยัน → 4 เตรียมของครบ → 5 ส่งแล้ว / Cancel · คอลัมน์ `status` ที่ฐานข้อมูลคิดให้เองทุกครั้งที่บันทึก (`clc_plan_status`) จากข้อมูลที่แผนมีอยู่แล้ว (Dimension, ETD ยืนยัน, Prep, Booking 8 ช่อง, Cancel) · แอปคิดแบบเดียวกัน (`shipStatus()`) · ตรวจกับแผนจริง 19 แผนแล้วตรงกันทุกแผน
+- **`shipment_events`** ประวัติแบบเพิ่มได้อย่างเดียว เขียนโดย trigger เท่านั้น: สร้าง / เปลี่ยนสถานะ / Cancel + เหตุผล / Re-open + เหตุผล / Slide + เหตุผล / Dimension NG / แก้ Load Plan / ลบแผน · ผู้ใช้อ่านได้ แก้ / ลบไม่ได้
+- **Plan Detail:** แถบสถานะ 5 ขั้น + ประวัติ (admin เห็นอีเมลผู้ทำ)
+- ยังไม่ Block ข้ามขั้น (ด่าน G3-G5 อยู่ใน v3.84)
+- migration `20261221_shipment_status.sql` (+ rollback) · `tests/shipstatus383.test.js`
+- ข้อมูล: แก้ขนาด 4 Model ลำโพงที่กรอกเป็น mm (`supabase/data/20261221_ts_dims_mm_to_cm.sql`)
+
 ### v3.81 · Phase 2 เริ่ม: คอลัมน์ ETD จริง + เวอร์ชันสูตรคำนวณในแผน (Roadmap 2.14, 2.15)
 
 - เลขเวอร์ชันข้ามจาก 3.76 เป็น 3.81 ตามแผน `docs/audit/06_roadmap_setup_plan.md` (3.77-3.80 ของ Phase 1 รวมอยู่ใน 3.76 แล้ว)

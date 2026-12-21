@@ -1,6 +1,6 @@
 # STATUS — สถานะงาน CLC
 
-อัปเดตล่าสุด: 21 ธ.ค. 2026 · เวอร์ชันบน `main`: **v3.81**
+อัปเดตล่าสุด: 21 ธ.ค. 2026 · เวอร์ชันบน `main`: **v3.83**
 
 ## แผนพัฒนา 5 ขั้น
 | ขั้น | งาน | สถานะ |
@@ -38,7 +38,7 @@ Supabase / Cloudflare
 ข้อมูลที่รอคลัง
 10. DMH-Z5350BT02/XNCS: 72 vs 96 pcs และ pallet_h (ตรวจ sibling XNRC ด้วย)
 11. น้ำหนักของแถว placeholder 99 (ตรวจใหม่ 21/12: ค่า 99 ในช่องขนาด 35 แถว) และ 96 แถวที่ไม่มีน้ำหนัก
-12. ใส่ค่าจริงของ 10 แถวที่เป็นค่าแทน (6 แถวค่า 99 ทุกช่อง · 4 แถว 335 × 288 × 670 น่าจะเป็นหน่วย mm) · 3 Model ที่ไม่ลงตัวปรับแล้ว 21/12 (`supabase/data/20261221_pallet_h_fit_layers.sql`)
+12. ใส่ค่าจริงของ 6 แถวที่เป็นค่า 99 ทุกช่อง (DEH-P7450MPZF/XNES, KEH-P5015ZF/XN/ES, KEH-P6025ZF/XN/ES, TS-G1641R, TS-T110ZF, TS-06515ZH/XN/ES) · 4 แถว mm → cm แก้แล้ว 21/12 · 3 Model ที่ไม่ลงตัวปรับแล้ว 21/12 (`supabase/data/20261221_pallet_h_fit_layers.sql`)
 
 ## ข้อมูล Part Master ที่น่าสงสัย (รอผู้ใช้อนุญาตก่อนแก้)
 - NVF-0239ZS09/XNJP: pallet_h = 92.7 cm น่าจะผิด (ควร ≈ 120 เหมือน ZS0A)
@@ -49,5 +49,5 @@ Supabase / Cloudflare
 
 ## ขั้นต่อไปที่เสนอ
 1. Ctrl+Shift+R → "↻ Recalculate from Master" (v3.76)
-2. Phase 2: v3.81 เสร็จ (คอลัมน์ `etd` จริง + calcVersion) → ถัดไป v3.83 สถานะ Shipment 5 ขั้น + `shipment_events`
+2. Phase 2: v3.81 (ETD จริง + calcVersion) และ v3.83 (สถานะ 5 ขั้น + `shipment_events`) เสร็จ → ถัดไป v3.84 ด่าน G3-G5 (เตือนก่อน 2 สัปดาห์)
 4. ตั้งรายงานประจำสัปดาห์ (scheduled task) — รอผู้ใช้กำหนดวัน/เวลา
