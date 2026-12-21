@@ -90,7 +90,9 @@ setTimeout(async()=>{
   w.openBooking('P4');set('slideDate',w.shiftDay(day,3));set('slideTime','09:00');set('slideReason','รถไม่มา');await w.slideBooking();
   ok(saved.slides.length===2&&saved.slides[1].fromDate===w.shiftDay(day,2)&&saved.requestDate===day,'second Slide logged, original request date unchanged');
   w.openBooking('P2');w.document.getElementById('bkReopen');
-  w.plans.push(mk('P5','12:00'));w.openBooking('P5');await w.cancelBooking();
+  w.plans.push(mk('P5','12:00'));w.openBooking('P5');d.getElementById('bk_slideReason').value='';await w.cancelBooking();
+  ok(!w.plans.find(x=>x.planId==='P5').cancel,'v3.76: Cancel without a reason is refused');
+  d.getElementById('bk_slideReason').value='ลูกค้าเลื่อน';await w.cancelBooking();
   ok(saved.cancel&&saved.requestDate===day,'Cancel recorded, original date kept');
   ok(!d.body.innerHTML.includes('copyFirmBookings')&&!d.body.textContent.includes('Copy Firm Bookings'),'Copy Firm Bookings removed');
   // paste import

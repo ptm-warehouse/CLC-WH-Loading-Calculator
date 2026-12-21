@@ -18,10 +18,13 @@ async function cloud(dbIds,dup){
   w.eval(sbjs);await new Promise(r=>setTimeout(r,120));
   return {w,d:w.document,alerts,inserts,upserts};
 }
+// v3.76: a plan is saved only with its Shipment Information complete -> fill Order Type / Type Shipment / Destination / Port
+function req(d){   // (the stub has no Destination-Port master, so Port is filled again after a plan is opened)
+[['orderType','OEM'],['shipType','40HC'],['destination','D'],['port','P']].forEach(([id,v])=>{const e=d.getElementById(id);e.innerHTML='<option value=""></option><option>'+v+'</option>';e.value=v})}
 function fill(s,reqDay,ship){
   const {w,d}=s;w.parts=[part('A')];w.models=[{model:'A',planQty:200,actualQty:null,packingModel:'A'}];w.generateAllocations();w.renderCalc();
   d.getElementById('planId').value='';d.getElementById('reqDate').value=reqDay;
-  const sel=d.getElementById('shipBy');sel.innerHTML='<option value=""></option><option>Sea</option><option>Air</option>';sel.value=ship||'';
+  const sel=d.getElementById('shipBy');sel.innerHTML='<option value=""></option><option>Sea</option><option>Air</option>';sel.value=ship||'';req(d);
 }
 
 (async()=>{
@@ -49,12 +52,12 @@ function fill(s,reqDay,ship){
   // ---- local save
   w.alert=()=>{};w.parts=[part('A')];w.models=[{model:'A',planQty:200,actualQty:null,packingModel:'A'}];w.generateAllocations();w.renderCalc();
   const d=w.document;d.getElementById('planId').value='';d.getElementById('reqDate').value='2026-11-30';
-  const sel=d.getElementById('shipBy');sel.innerHTML='<option></option><option>Sea</option>';sel.value='Sea';
+  const sel=d.getElementById('shipBy');sel.innerHTML='<option></option><option>Sea</option>';sel.value='Sea';req(d);
   w.plans=[{planId:'PTM-261130-S-001',etd:'2026-11-30',slides:[]}];
   w.savePlan();
   ok(w.plans.some(p=>p.planId==='PTM-261130-S-002'),'local save: new plan gets the next running no. (PTM-261130-S-002)');
   ok(d.getElementById('planId').value===''&&/^New/.test(d.getElementById('planId').placeholder)&&!w.models.length&&!w.allocations.length&&d.getElementById('reqDate').value===w.localDay()&&d.getElementById('shipBy').value==='','after Save Loading Plan the form is cleared and shows New (Plan ID empty, models / pallets / Ship by cleared, request date = today)');
-  w.loadPlan('PTM-261130-S-002');ok(d.getElementById('planId').value==='PTM-261130-S-002','opening a saved plan shows its Plan ID');w.savePlan();ok(w.plans.filter(p=>p.planId==='PTM-261130-S-002').length===1&&d.getElementById('planId').value===''&&!w.models.length,'saving an opened plan again keeps its Plan ID (no new number) and clears the form again');
+  w.loadPlan('PTM-261130-S-002');ok(d.getElementById('planId').value==='PTM-261130-S-002','opening a saved plan shows its Plan ID');req(d);w.savePlan();ok(w.plans.filter(p=>p.planId==='PTM-261130-S-002').length===1&&d.getElementById('planId').value===''&&!w.models.length,'saving an opened plan again keeps its Plan ID (no new number) and clears the form again');
   // ---- cloud save: number is taken from the database, duplicates retry
   let s=await cloud(['PTM-261130-S-001','PTM-261130-S-002','PTM-261130-S-007'],0);fill(s,'2026-11-30','Sea');await s.w.savePlan();
   ok(s.inserts.length===1&&s.inserts[0].plan_id==='PTM-261130-S-008'&&s.upserts.length===0,'cloud: reads the highest running no. of the day from the database (not only what this browser sees) -> PTM-261130-S-008, inserted (not upserted)');
@@ -63,11 +66,13 @@ function fill(s,reqDay,ship){
   s=await cloud([],2);fill(s,'2026-11-30','Air');await s.w.savePlan();
   ok(s.inserts.map(x=>x.plan_id).join()==='PTM-261130-A-001,PTM-261130-A-002,PTM-261130-A-003'&&s.alerts.some(a=>/PTM-261130-A-003/.test(a)),'cloud: two duplicate-key rejections (someone saved at the same time) -> retries with 002, then 003');
   s=await cloud([],0);fill(s,'2026-11-30','Sea');await s.w.savePlan();const first=s.inserts[0].plan_id;
-  s.w.loadPlan(first);s.inserts.length=0;await s.w.savePlan();
+  s.w.loadPlan(first);req(s.d);s.inserts.length=0;await s.w.savePlan();
   ok(s.inserts.length===0&&s.upserts.length===1&&s.upserts[0].plan_id===first,'cloud: editing an existing plan upserts under the same Plan ID');
   s=await cloud([],0);fill(s,'2026-11-20','Sea');await s.w.savePlan();
   ok(s.inserts[0].plan_id==='PTM-261120-S-001'&&/Wait Log Confirm Schedule/.test(s.d.getElementById('clcToast').textContent),'cloud: Plan ID date code from the Log Request Container Date; the board status is Wait Log Confirm Schedule');
   s=await cloud([],0);fill(s,'','Sea');await s.w.savePlan();
-  ok(/^PTM-\d{6}-S-001$/.test(s.inserts[0].plan_id)&&/Wait Log Confirm Schedule/.test(s.d.getElementById('clcToast').textContent),'cloud: no request date -> Plan ID from today and the status is Wait Log Confirm Schedule');
+  ok(!s.inserts.length&&s.alerts.some(x=>/กรอกให้ครบก่อนบันทึก.*Log Request Container Date/.test(x)),'v3.76 cloud: no request date -> not saved, the message names the missing field');
+  s=await cloud([],0);fill(s,'2026-11-20','');await s.w.savePlan();
+  ok(!s.inserts.length&&s.alerts.some(x=>/SHIP BY/.test(x)),'v3.76 cloud: no SHIP BY -> not saved (no more X Plan IDs)');
   console.log(fail?fail+' FAILED':'ALL PASSED');process.exit(fail?1:0);
 })();

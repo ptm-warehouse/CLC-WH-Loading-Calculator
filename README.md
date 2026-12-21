@@ -194,6 +194,22 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.76 · Phase 1 ของ Audit Roadmap: Poka-Yoke และความถูกต้อง (`docs/audit/06_roadmap_setup_plan.md`)
+
+- **Part Master gate:** Add Model / Paste import / Save Plan ไม่รับ Model ที่ข้อมูลใช้คำนวณไม่ได้ (Qty/Carton, Qty/Pallet, Carton W×D×H, Pallet H > 13 cm และ ≤ 269 cm, Gross Weight) · ข้อมูลที่ควรตรวจ (Qty/Pallet ไม่ลงตัวกับ Qty/Carton, Net/PC × Qty มากกว่า Gross) แสดงเป็นคำเตือนใต้ผังพื้น ไม่ Block · บันทึก Part Master ที่ยังไม่ครบต้องกดยืนยัน
+- **Stack = Y 1 แถวที่มี 2 Pallet = 2 Skid:** Physical Pallet และ Tare นับ 2 (ความสูงนับฐาน 13 cm ให้ทั้ง 2 ใบอยู่แล้ว) · Gross บนเอกสารเพิ่มขึ้น 7 kg ต่อ Pallet ที่ซ้อนในแถวเดียวกัน
+- **Block Save เพิ่มในโหมด Pallet:** Gross (สินค้า + Tare) เกิน payload ตู้ (40HC 28,600 kg) และตำแหน่งที่สูงเกินตู้
+- **ช่องบังคับก่อน Save:** Log Request Container Date, Order Type, SHIP BY, Type Shipment, Destination, Port · แผนที่ไม่มีชิ้นงาน (Qty = 0) บันทึกไม่ได้ · Plan ID รหัส X จึงไม่เกิดกับแผนใหม่
+- **วันที่:** พิมพ์ปี พ.ศ. (เช่น 2569) ระบบอ่านเป็น ค.ศ. · ปีที่ห่างเกิน (ย้อน 5 ปี / ล่วงหน้า 2 ปี) ไม่รับ · Revise Actual WH Qty ติดลบไม่รับ
+- **แผนที่ปิดงาน (Delivered Complete / Cancel) แก้ใน Calculator ไม่ได้** ต้อง Re-open ก่อน · Cancel ต้องมีเหตุผล · Re-open ต้องมีเหตุผลและเก็บประวัติ Cancel ไว้ใน `cancelLog` (migration `20261221_cancel_log.sql` สำหรับผู้ใช้ Logistics)
+- **ป้องกันบันทึกทับ:** ก่อน Save แผนเดิม อ่านแถวล่าสุดจากฐานข้อมูล · Booking / Slide / Cancel / Forwarder / Dimension / ETD ใช้ค่าจากฐานข้อมูลเสมอ · ถ้ามีผู้ใช้อื่นบันทึกหลังจากเปิดแผน ระบบถามก่อนบันทึก
+- **พิมพ์ Slip / Sketch จากแผนที่ยังไม่บันทึกหรือเกินตู้:** มีลายน้ำ DRAFT
+- **Management Overview Date basis ETD PTM:** ใช้ ETD ที่ Logistics ยืนยันจริง (เดิมใช้ Request Date แทนเพราะคอลัมน์ `etd` ว่าง)
+- **ตู้ 45HC ถูกเอาออก** (หน้างานมีแค่ 20 และ 40)
+- `supabase/schema/baseline_core_tables.sql`: schema ของ 4 ตารางหลัก (ส่งออกแบบอ่านอย่างเดียว ไม่ใช่ migration)
+- วัดก่อน / หลัง: แผนจริง 19 แผน + Order สุ่ม 40 ชุด → ผังพื้น ความสูง ยอดทุก Model และ Net ไม่เปลี่ยน · ไม่มีแผนจริงที่ถูก Block ใหม่ · Physical Pallet / Gross เปลี่ยนเฉพาะแผนที่มี Stack = Y
+- `tests/phase1v376.test.js` · ปรับเทสต์เดิมให้กรอกช่องบังคับ / เหตุผล Cancel และ 45HC: `planid`, `logistics`, `delivery`, `forwarder`, `layout34`
+
 ### v3.75 · Shipment Model Input: ลบ Description · เพิ่ม Pack STD / Pallet STD / Bl diff · Invoice โชว์เมื่อติ๊ก Combine
 
 - ตาราง Shipment Model Input: ลบคอลัมน์ Description · เพิ่ม **Pack STD** (Qty/Carton), **Pallet STD** (Qty/Pallet) จาก Part Master และ **Bl diff (เศษ Pallet)** = WH Calculate Qty หาร Pallet STD แล้วเหลือ (pcs + จำนวนกล่อง, สีส้มเมื่อมีเศษ) เช่น AVH-0529ZS03 600 / 48 → 24 (8 ctn)

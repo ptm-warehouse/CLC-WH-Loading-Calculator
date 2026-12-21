@@ -22,6 +22,8 @@ function fill(s){
   const {w,d}=s;w.parts=[part('A')];w.models=[{model:'A',planQty:200,actualQty:null,packingModel:'A'}];w.generateAllocations();w.renderCalc();
   d.getElementById('planId').value='';d.getElementById('reqDate').value='2026-12-01';
   const sel=d.getElementById('shipBy');sel.innerHTML='<option value=""></option><option>Sea</option>';sel.value='Sea';
+  // v3.76: the Shipment Information must be complete to save
+  [['orderType','OEM'],['shipType','40HC'],['destination','D'],['port','P']].forEach(([id,v])=>{const e=d.getElementById(id);e.innerHTML='<option value=""></option><option>'+v+'</option>';e.value=v});
 }
 const savedPlan=(over)=>Object.assign({planId:'PTM-261201-S-001',requestDate:'2026-11-20',etd:'2026-12-01',deliveryTime:'09:00',destination:'D',port:'P',shipBy:'Sea',summary:{pallets:2,gross:500},slides:[],createdBy:'someone',models:[],allocations:[]},over||{});
 
