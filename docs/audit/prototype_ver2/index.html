@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CLC Ver2 · ต้นแบบหน้าจอ (Prototype)</title>
+<!--
+==========================================================================================
+ CLC Ver2 · Prototype · Clean Warehouse Logistics (Toyota / Lean style)
+ ไฟล์เดียว ไม่มีไลบรารีภายนอก · ข้อมูลทั้งหมดเป็น Mock ที่อิงโครงสร้างจริงของ repo
+ (planId, requestDate, shipBy, shipmentType, models[], allocations[], summary{}, booking{}, prep, dimApproval, fwd[])
+ ตัวเลขของ 3 Scenario มาจากการรันเครื่องคำนวณจริง v3.75 ด้วยข้อมูล Mock (ดู docs/audit/02_user_guide_wi.md หัวข้อ 4.3-4.5)
+
+ DESIGN SYSTEM
+ ------------------------------------------------------------------------------------------
+ 1) Color tokens (พื้นฐาน)
+    --bg        #F3F5F7  พื้นหลังหน้า (เทาอ่อน ลดแสงจ้าบนจอคลัง)
+    --panel     #FFFFFF  การ์ด / ตาราง
+    --ink       #0F172A  ตัวอักษรหลัก (contrast 16:1 บน --panel)
+    --ink-2     #475569  ตัวอักษรรอง
+    --line      #D8DEE6  เส้นแบ่ง
+    --navy      #0B2E4F  แถบหัว / แบรนด์
+    --focus     #2563EB  เส้น focus (keyboard / scanner)
+ 2) Andon colors (ใช้กับสถานะเท่านั้น ห้ามใช้ตกแต่ง · ทุกสีมีข้อความกำกับเสมอ ไม่พึ่งสีอย่างเดียว)
+    --ok        #1B9E5A  🟢 ปกติ / สำเร็จ        (ตรงกับ BSTAT.done ใน index.html:2131)
+    --info      #2F6FDB  🔵 จัดเตรียมแล้ว / ข้อมูล (BSTAT.ready)
+    --warn      #F2B705  🟡 เฝ้าระวัง / Slide     (BSTAT.slide) ตัวอักษรบนพื้นนี้ใช้ --ink
+    --stop      #D62828  🔴 หยุด / ต้องจัดการ     (BSTAT.delay)
+    --short     #E8590C  🟠 ของไม่พอ             (BSTAT.short)
+    --wait      #7C3AED  🟣 รอยืนยัน Schedule     (BSTAT.wait)
+    --idle      #9CA3AF  ⚪ ยังไม่เริ่ม           (BSTAT.none)
+    --cancel    #2B2B33  ⚫ ยกเลิก               (BSTAT.cancel)
+ 3) Typography
+    ฟอนต์: "Noto Sans Thai" (มีใน repo vendor/fonts) → "Sarabun" → "Leelawadee UI" → Tahoma → system-ui
+    Tablet (โหมดปกติ): body 16px/1.5 · หัวตาราง 14px · ตัวเลข KPI 40px/700
+    จอคลัง (โหมด TV, class .tv): body 20px · สถานะ 28px/800 · ตัวเลข KPI 72px/800 อ่านได้ระยะ 5 เมตร
+    ตัวเลขใช้ font-variant-numeric: tabular-nums เพื่อไม่ให้คอลัมน์กระโดด
+ 4) Spacing & Touch
+    Grid 8px (4 / 8 / 12 / 16 / 24 / 32 / 48) · มุมโค้ง 10px
+    ปุ่มสูงอย่างน้อย 48px (สวมถุงมือแนะนำ 56px) · ระยะห่างปุ่มอันตรายจากปุ่มปกติ ≥ 24px
+ 5) หลัก Andon "อ่านใน 3 วินาที"
+    สี + คำเดียว + ตัวเลข อยู่บนสุดเสมอ · สถานะแดงขึ้นก่อนทุกอย่าง · ไม่มีข้อมูลที่ไม่ต้องตัดสินใจบนจอ TV
+ 6) Poka-Yoke
+    ปุ่มบันทึกถูกปิดจนกว่าด่านตรวจผ่าน · ปุ่มอันตรายต้องมีเหตุผล + ยืนยัน · ทุกการกระทำสำคัญสร้าง Audit event
+ 7) ฉบับรวม (Merged) กับ Claude Duet · 21/12/2026
+    รับจาก Duet: หน้า "งานของฉัน" ตามบทบาท, สถานะ Shipment เดียว 7 ขั้นพร้อมเจ้าของ, Timeline + ประวัติ (shipment_events),
+                 ตรวจ Part Master ราย Model ตอนสร้าง Order (Wizard ขั้น 1), หน้าโหลดตู้บนมือถือ, หน้า Master Health,
+                 นำเข้า AS400 แบบเทียบความต่าง
+    รับจาก Audit นี้: Andon, ด่านตรวจ G1-G6 ทุกจุดเปลี่ยนสถานะ, Modal อนุมัติพร้อมเหตุผล, Rule Config ที่ต้องผ่านเทสต์, WI drawer,
+                 ตัวเลขจากเครื่องคำนวณจริง
+    ตัวเลขในแท็บ Master Health เป็นจำนวนนับจริงจาก Supabase (อ่านอย่างเดียว 21/12/2026) · แถวตัวอย่าง รหัส Model และข้อมูล AS400 เป็น Mock
+    แผนภาพสถานะ: docs/audit/04_system_flows.md หัวข้อ 5 · ผลการเทียบ: docs/audit/05_compare_duet_merge.md
+    สถานะที่เสนอ: 1 ร่าง → 2 Order ยืนยัน → 3 วางแผนโหลดแล้ว → 4 Dimension อนุมัติ → 5 Schedule ยืนยัน → 6 เตรียมของครบ → 7 ส่งแล้ว (ล็อก) / Cancel
+    Plan ID ออกตอนยืนยัน Order (ขั้น 2) จึงไม่มีรหัส X อีก
+==========================================================================================
+-->
+<style>
+:root{
+  --bg:#F3F5F7;--panel:#FFFFFF;--ink:#0F172A;--ink-2:#475569;--line:#D8DEE6;--navy:#0B2E4F;--focus:#2563EB;
+  --ok:#1B9E5A;--info:#2F6FDB;--warn:#F2B705;--stop:#D62828;--short:#E8590C;--wait:#7C3AED;--idle:#9CA3AF;--cancel:#2B2B33;
+  --ok-bg:#E7F6EE;--info-bg:#E8F0FD;--warn-bg:#FEF6D8;--stop-bg:#FDE8E8;--short-bg:#FDEEE5;--wait-bg:#F1EAFE;--idle-bg:#F1F3F5;--cancel-bg:#E6E6EA;
+  --r:10px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+  --font:"Noto Sans Thai","Sarabun","Leelawadee UI",Tahoma,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.5}
+body.tv{font-size:20px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+/* ---------- top bar ---------- */
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;display:flex;align-items:center;gap:var(--s4);padding:var(--s2) var(--s5);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:var(--s3);font-weight:800;letter-spacing:.2px}
+.brand .logo{width:34px;height:34px;border-radius:8px;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:900}
+.brand small{display:block;font-weight:500;opacity:.8;font-size:12px}
+.mock{background:#ffffff26;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+.scn{display:flex;gap:var(--s2);margin-left:auto;flex-wrap:wrap;align-items:center}
+.scn span{font-size:13px;opacity:.85}
+.scn button{min-height:40px;border-radius:999px;border:2px solid #ffffff55;background:transparent;color:#fff;padding:0 var(--s4);font-weight:700}
+.scn button[aria-pressed="true"]{background:#fff;color:var(--navy);border-color:#fff}
+.clock{font-size:20px;font-weight:800}
+.top .btn{color:var(--navy)}
+/* ---------- layout ---------- */
+.wrap{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 56px)}
+body.tv .wrap{grid-template-columns:minmax(0,1fr)}
+body.tv nav{display:none}
+nav{background:#fff;border-right:1px solid var(--line);padding:var(--s4) var(--s3);display:flex;flex-direction:column;gap:var(--s2)}
+nav h2{font-size:12px;color:var(--ink-2);margin:var(--s3) var(--s2) var(--s1);letter-spacing:.5px}
+nav button{display:flex;align-items:center;gap:var(--s3);min-height:52px;width:100%;text-align:left;border:0;border-radius:var(--r);background:transparent;padding:0 var(--s3);font-weight:600;color:var(--ink)}
+nav button .n{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--idle-bg);font-weight:800;font-size:14px;flex:none}
+nav button[aria-current="page"]{background:var(--navy);color:#fff}
+nav button[aria-current="page"] .n{background:#fff;color:var(--navy)}
+nav .foot{margin-top:auto;font-size:12px;color:var(--ink-2);padding:var(--s2)}
+main{padding:var(--s5);min-width:0}
+section.page{display:none}section.page.on{display:block}
+h1{font-size:24px;margin:0 0 var(--s1)}
+body.tv h1{font-size:32px}
+.sub{color:var(--ink-2);font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:var(--s4);min-width:0;overflow-x:auto}
+.row{display:flex;gap:var(--s4);flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:var(--s4)}
+.btn{min-height:48px;border-radius:var(--r);border:1px solid var(--line);background:#fff;padding:0 var(--s4);font-weight:700;display:inline-flex;align-items:center;gap:var(--s2)}
+.btn.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.btn.danger{background:#fff;color:var(--stop);border:2px solid var(--stop)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.c-ok{background:var(--ok-bg);color:#0E6B3B}.c-ok i{background:var(--ok)}
+.c-info{background:var(--info-bg);color:#1C4FA8}.c-info i{background:var(--info)}
+.c-warn{background:var(--warn-bg);color:#6B5100}.c-warn i{background:var(--warn)}
+.c-stop{background:var(--stop-bg);color:#A11A1A}.c-stop i{background:var(--stop)}
+.c-short{background:var(--short-bg);color:#9A3A06}.c-short i{background:var(--short)}
+.c-wait{background:var(--wait-bg);color:#5B21B6}.c-wait i{background:var(--wait)}
+.c-idle{background:var(--idle-bg);color:#4B5563}.c-idle i{background:var(--idle)}
+.c-cancel{background:var(--cancel-bg);color:#2B2B33}.c-cancel i{background:var(--cancel)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--ink-2);font-weight:700;background:#F8FAFC}
+td.r,th.r{text-align:right}
+/* ---------- 1 · Andon board ---------- */
+.andon{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s4);margin:var(--s4) 0}
+.lamp{border-radius:14px;padding:var(--s4) var(--s5);color:#fff;display:flex;flex-direction:column;justify-content:space-between;min-height:132px;position:relative;overflow:hidden}
+.lamp b{font-size:56px;line-height:1;font-weight:900}
+body.tv .lamp b{font-size:88px}
+.lamp span{font-size:20px;font-weight:800}
+body.tv .lamp span{font-size:28px}
+.lamp small{opacity:.9;font-size:13px;font-weight:600}
+.lamp.ok{background:var(--ok)}.lamp.warn{background:var(--warn);color:var(--ink)}.lamp.stop{background:var(--stop)}.lamp.done{background:#334155}
+.lamp.blink{animation:blink 1.2s steps(2,start) infinite}
+@keyframes blink{50%{box-shadow:inset 0 0 0 6px #ffffffaa}}
+@media (prefers-reduced-motion:reduce){.lamp.blink{animation:none}}
+.hdr{display:flex;align-items:flex-end;gap:var(--s4);flex-wrap:wrap}
+.hdr .grow{flex:1}
+.trips{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:var(--s4)}
+.trip{background:#fff;border:1px solid var(--line);border-radius:14px;display:grid;grid-template-columns:12px 1fr;overflow:hidden;min-height:176px}
+.trip .bar{background:var(--idle)}
+.trip .in{padding:var(--s3) var(--s4);display:flex;flex-direction:column;gap:6px}
+.trip .t1{display:flex;align-items:baseline;gap:var(--s3)}
+.trip .time{font-size:28px;font-weight:900}
+body.tv .trip .time{font-size:36px}
+.trip .stat{font-size:20px;font-weight:900}
+body.tv .trip .stat{font-size:26px}
+.trip .why{font-size:14px;font-weight:600}
+.stages{display:flex;gap:4px;margin-top:auto}
+.stages b{flex:1;font-size:11px;text-align:center;padding:6px 2px;border-radius:6px;background:var(--idle-bg);color:#64748B;font-weight:700}
+.stages b.on{background:var(--ok);color:#fff}
+.stages b.bad{background:var(--stop);color:#fff}
+.legend{display:flex;gap:var(--s2);flex-wrap:wrap;margin-top:var(--s4)}
+/* ---------- 2 · Loading workspace ---------- */
+.ws{display:grid;grid-template-columns:minmax(360px,470px) minmax(0,1fr);gap:var(--s4);margin-top:var(--s4)}
+.ws>*,.ws2>*{min-width:0}
+.ws2{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:var(--s4)}
+.gate{display:flex;flex-direction:column;gap:6px}
+.gate .g{display:grid;grid-template-columns:30px 1fr;gap:var(--s2);align-items:start;padding:8px 10px;border-radius:8px;background:#F8FAFC;font-size:14px}
+.gate .g .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;font-size:14px}
+.gate .g.pass .ic{background:var(--ok)}.gate .g.fail{background:var(--stop-bg)}.gate .g.fail .ic{background:var(--stop)}.gate .g.warn{background:var(--warn-bg)}.gate .g.warn .ic{background:var(--warn);color:var(--ink)}
+.gate .g b{display:block}
+.floorwrap{overflow:auto}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s3);margin-top:var(--s4)}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:var(--s3) var(--s4)}
+.kpi span{display:block;font-size:13px;color:var(--ink-2);font-weight:700}
+.kpi b{font-size:30px;font-weight:900}
+.kpi small{display:block;color:var(--ink-2);font-size:12px}
+.meter{height:10px;border-radius:999px;background:#E5E7EB;overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%}
+.ml{font-size:13px}
+.ml li{margin:2px 0}
+.banner{border-radius:var(--r);padding:var(--s3) var(--s4);font-weight:700;display:flex;gap:var(--s3);align-items:flex-start;margin-top:var(--s3)}
+.banner.stop{background:var(--stop-bg);color:#8E1515;border-left:8px solid var(--stop)}
+.banner.warn{background:var(--warn-bg);color:#5C4600;border-left:8px solid var(--warn)}
+.banner.ok{background:var(--ok-bg);color:#0E5A33;border-left:8px solid var(--ok)}
+.banner .act{margin-left:auto;display:flex;gap:var(--s2);flex-wrap:wrap}
+.lines th,.lines td{padding:8px 6px}
+.lines td input{width:70px;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px}
+.sidechart{display:flex;align-items:flex-end;gap:3px;height:180px;border-bottom:2px solid var(--ink);position:relative;padding:0 2px;margin-top:var(--s3);overflow:hidden}
+.sidechart .bx{flex:1 1 0;display:flex;flex-direction:column-reverse;gap:2px;min-width:3px}
+.sidechart .bx i{display:block;border-radius:3px 3px 0 0}
+.sidechart .lim{position:absolute;left:0;right:0;border-top:2px dashed var(--stop);height:0}
+.sidechart .lim span{position:absolute;right:0;bottom:2px;font-size:12px;font-weight:800;color:var(--stop);background:#fff;padding:0 4px;border-radius:4px}
+.sidechart .lim.d{border-color:var(--warn)}
+.sidechart .lim.d span{bottom:auto;top:2px;color:#6B5100}
+/* ---------- 3 · exceptions ---------- */
+.q td .chip{font-size:12px}
+.modal{position:fixed;inset:0;background:#0F172A99;display:none;align-items:center;justify-content:center;padding:var(--s4);z-index:50}
+.modal.open{display:flex}
+.mbox{background:#fff;border-radius:16px;width:min(720px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 24px 64px #0006}
+.mhead{display:flex;align-items:center;gap:var(--s3);padding:var(--s4) var(--s5);border-bottom:1px solid var(--line)}
+.mhead.stop{background:var(--stop);color:#fff;border-radius:16px 16px 0 0}
+.mhead.warn{background:var(--warn);color:var(--ink);border-radius:16px 16px 0 0}
+.mhead.ok{background:var(--ok);color:#fff;border-radius:16px 16px 0 0}
+.mhead h3{margin:0;font-size:20px;flex:1}
+.mhead button{border:0;background:#ffffff33;color:inherit;width:40px;height:40px;border-radius:10px;font-size:18px}
+.mbody{padding:var(--s4) var(--s5);display:flex;flex-direction:column;gap:var(--s3)}
+.mfoot{display:flex;gap:var(--s3);padding:var(--s4) var(--s5);border-top:1px solid var(--line);flex-wrap:wrap}
+.mfoot .sp{flex:1}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-weight:700;font-size:14px}
+.field input,.field select,.field textarea{min-height:48px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff}
+.field textarea{min-height:80px}
+.field .hint{font-size:13px;color:var(--ink-2)}
+.field.bad input{border:2px solid var(--stop);background:var(--stop-bg)}
+.field.good input{border:2px solid var(--ok);background:var(--ok-bg)}
+.chk{display:flex;gap:var(--s2);align-items:center;font-weight:600;min-height:44px}
+.chk input{width:24px;height:24px}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s2)}
+.slot{border:2px dashed var(--line);border-radius:10px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;text-align:center;padding:4px;background:#fff}
+.slot.has{border-style:solid;border-color:var(--ok);background:var(--ok-bg)}
+.audit{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:#0F172A;color:#E2E8F0;border-radius:10px;padding:var(--s3);white-space:pre-wrap}
+/* ---------- 4 · admin ---------- */
+.rules td input{width:110px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;text-align:right}
+.rules td input.chg{border:2px solid var(--warn);background:var(--warn-bg)}
+.steps{display:flex;gap:var(--s2);flex-wrap:wrap;margin:var(--s3) 0}
+.steps .st{flex:1;min-width:150px;border-radius:10px;padding:var(--s2) var(--s3);background:var(--idle-bg);font-size:13px;font-weight:700}
+.steps .st.done{background:var(--ok-bg);color:#0E5A33}
+.steps .st.cur{background:var(--warn-bg);color:#5C4600}
+.diff td.up{color:var(--stop);font-weight:800}.diff td.dn{color:var(--ok);font-weight:800}
+.switch{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.switch input{width:22px;height:22px}
+/* ---------- 5 · help drawer ---------- */
+.helpbtn{width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:#fff;color:var(--navy);font-size:22px;font-weight:900;flex:none}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:min(460px,100%);background:#fff;box-shadow:-20px 0 50px #0004;transform:translateX(105%);transition:transform .2s ease;z-index:45;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer header{display:flex;align-items:center;gap:var(--s3);padding:var(--s4) var(--s5);background:var(--navy);color:#fff}
+.drawer header h3{margin:0;flex:1;font-size:18px}
+.drawer header button{border:0;background:#ffffff33;color:#fff;width:40px;height:40px;border-radius:10px;font-size:18px}
+.drawer .dbody{padding:var(--s4) var(--s5);overflow:auto;flex:1}
+.drawer h4{margin:var(--s4) 0 var(--s2);font-size:15px}
+.drawer ol,.drawer ul{margin:0;padding-left:22px}
+.drawer li{margin:4px 0}
+.drawer .tbl td,.drawer .tbl th{font-size:13px;padding:6px 8px}
+.drawer .foot{display:flex;gap:var(--s2);padding:var(--s3) var(--s5);border-top:1px solid var(--line)}
+/* ---------- merged · tabs, status pipeline, my work, timeline ---------- */
+[hidden]{display:none!important}
+.tabs{display:flex;gap:4px;background:#E9EDF2;border-radius:12px;padding:4px;width:max-content;max-width:100%;overflow:auto;margin-top:var(--s3)}
+.tabs button{min-height:44px;border:0;border-radius:9px;background:transparent;padding:0 var(--s4);font-weight:700;color:var(--ink-2);white-space:nowrap}
+.tabs button[aria-selected="true"],.tabs button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0002}
+body.tv #p1 [role="tablist"]{display:none}
+.pipe{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,.85fr);gap:6px;margin-top:var(--s4)}
+.pipe .ps{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:104px;display:flex;flex-direction:column;gap:2px}
+.pipe .ps .no{font-size:12px;font-weight:800;color:var(--ink-2)}
+.pipe .ps .nm{font-weight:800;font-size:14px;line-height:1.25}
+.pipe .ps b.c{font-size:28px;font-weight:900;line-height:1;margin-top:auto}
+.pipe .ps .ow{font-size:12px;color:var(--ink-2)}
+.pipe .ps.mine{border:2px solid var(--navy);background:#F0F5FA}
+.pipe .ps.mine .ow{color:var(--navy);font-weight:800}
+.pipe .ps.cx{background:var(--cancel-bg)}
+.mywork{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:var(--s4);margin-top:var(--s4)}
+.mywork>*{min-width:0}
+.wcards{display:flex;flex-direction:column;gap:var(--s3)}
+.wcard{background:#fff;border:1px solid var(--line);border-left:8px solid var(--idle);border-radius:12px;padding:var(--s3) var(--s4);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px var(--s4);align-items:center}
+.wcard.stop{border-left-color:var(--stop)}.wcard.warn{border-left-color:var(--warn)}.wcard.info{border-left-color:var(--info)}.wcard.cancel{border-left-color:var(--cancel)}
+.wcard .id{font-weight:900;font-size:17px}
+.wcard .meta{font-size:13px;color:var(--ink-2)}
+.empty{border:2px dashed var(--line);border-radius:12px;padding:var(--s5);text-align:center;color:var(--ink-2)}
+.andon.mini{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 0}
+.andon.mini .lamp{min-height:76px;padding:8px 12px;border-radius:10px}
+.andon.mini .lamp b{font-size:30px}.andon.mini .lamp span{font-size:14px}.andon.mini .lamp small{display:none}
+.tl{display:flex;gap:4px;margin-top:var(--s3);flex-wrap:wrap}
+.tl .t{flex:1 1 100px;border-radius:8px;padding:6px 8px;background:var(--idle-bg);font-size:12px;font-weight:700;color:#4B5563;min-width:96px}
+.tl .t small{display:block;font-weight:600;opacity:.85}
+.tl .t.done{background:var(--ok-bg);color:#0E5A33}
+.tl .t.cur{background:var(--navy);color:#fff}
+.tl .t.blocked{background:var(--stop);color:#fff}
+.mchk{font-weight:800;font-size:13px;white-space:nowrap}
+.mchk.ok{color:#0E6B3B}.mchk.warn{color:#6B5100}.mchk.bad{color:#A11A1A}
+.ev{font-size:13px;margin:8px 0 0;padding-left:20px}
+.ev li{margin:4px 0}
+.nw{white-space:nowrap}
+.inl{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#fff}
+/* phone frame · mobile loading */
+.phone{width:min(390px,100%);margin:0 auto;border:10px solid #0F172A;border-radius:32px;background:#fff;overflow:hidden}
+.phone .ph{background:var(--navy);color:#fff;padding:10px 14px;font-weight:800;display:flex;align-items:center;gap:8px}
+.phone .ph button{border:0;background:#ffffff33;color:#fff;width:40px;height:40px;border-radius:10px;font-size:18px;flex:none}
+.phone .pb{padding:12px 14px;display:flex;flex-direction:column;gap:10px;max-height:70vh;overflow:auto}
+.seq{display:flex;flex-direction:column;gap:6px}
+.seq button{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:52px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:left;padding:4px 10px}
+.seq button .q{font-weight:900;font-size:16px}
+.seq button.done{background:var(--ok-bg);border-color:var(--ok)}
+.seq button.next{border:2px solid var(--navy)}
+.prog{height:12px;border-radius:999px;background:#E5E7EB;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ok)}
+.slots.sm .slot{min-height:58px;font-size:11px}
+/* master health */
+.hk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s3);margin-top:var(--s3)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--s4);margin-top:var(--s4)}
+.hgrid>*{min-width:0}
+@media (max-width:1180px){.pipe{grid-template-columns:repeat(4,minmax(0,1fr))}.mywork,.hgrid{grid-template-columns:1fr}.hk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1180px){.ws,.ws2{grid-template-columns:1fr}.andon{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.wrap{grid-template-columns:1fr}nav{flex-direction:row;overflow:auto;border-right:0;border-bottom:1px solid var(--line)}nav h2,nav .foot{display:none}nav button{min-width:180px}.slots{grid-template-columns:repeat(3,1fr)}}
+@media print{
+  body *{visibility:hidden}
+  .drawer,.drawer *{visibility:visible}
+  .drawer{position:absolute;inset:0;width:100%;transform:none;box-shadow:none}
+  .drawer header button,.drawer .foot{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="logo" aria-hidden="true">C</div><div>CLC Ver2 · Delivery &amp; Container Loading<small>Prototype · Clean Warehouse Logistics</small></div></div>
+  <span class="mock">ข้อมูลจำลอง (Mock)</span>
+  <div class="scn" role="group" aria-label="เลือก Scenario">
+    <span>Scenario:</span>
+    <button type="button" data-scn="normal" aria-pressed="true">เคสปกติ</button>
+    <button type="button" data-scn="mix" aria-pressed="false">Mix Pallet ผสม Stack</button>
+    <button type="button" data-scn="error" aria-pressed="false">Error หรือเกินความจุ</button>
+  </div>
+  <button type="button" class="btn" id="tvBtn" style="min-height:40px" aria-pressed="false" title="โหมดจอคลัง ตัวใหญ่ ซ่อนเมนู">📺 TV</button>
+  <div class="clock num" id="clock" aria-live="off">--:--</div>
+  <button type="button" class="helpbtn" id="helpBtn" aria-label="Quick Help / Work Instruction" aria-controls="drawer" aria-expanded="false" title="Quick Help / WI ของหน้านี้">?</button>
+</header>
+
+<div class="wrap">
+  <nav aria-label="เมนูหลัก">
+    <h2>หน้าจอต้นแบบ</h2>
+    <button type="button" data-page="p1" aria-current="page"><span class="n">1</span>งานของฉัน · Andon</button>
+    <button type="button" data-page="p2"><span class="n">2</span>Loading Workspace</button>
+    <button type="button" data-page="p3"><span class="n">3</span>Exception &amp; Approval</button>
+    <button type="button" data-page="p4"><span class="n">4</span>Master Config &amp; Health</button>
+    <h2>ช่วยเหลือ</h2>
+    <button type="button" id="navHelp"><span class="n">?</span>Quick Help / WI</button>
+    <div class="foot">อ้างอิง docs/audit/01-04 · ไม่เชื่อมต่อฐานข้อมูลจริง</div>
+  </nav>
+
+  <main>
+    <!-- ================= 1 · Delivery Monitoring Dashboard ================= -->
+    <section class="page on" id="p1" aria-labelledby="p1h">
+      <div class="hdr">
+        <div class="grow"><h1 id="p1h">Delivery Monitoring · งานของฉัน &amp; Andon</h1><div class="sub">วันนี้ <b>21/12/2026</b> · "งานของฉัน" สำหรับคนทำงานตามบทบาท · "Andon Board" สำหรับจอคลัง (สีแดงขึ้นก่อนเสมอ)</div></div>
+        <div class="row"><span class="chip c-info"><i></i>Realtime (จำลอง)</span><button type="button" class="btn" id="judgeBtn">ยังไม่ Judge <b class="num" id="judgeN">0</b></button></div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="มุมมองหน้า 1">
+        <button type="button" role="tab" id="t1work" data-p1tab="work" aria-selected="true" aria-controls="p1work">👤 งานของฉัน (ตามบทบาท)</button>
+        <button type="button" role="tab" id="t1andon" data-p1tab="andon" aria-selected="false" aria-controls="p1andon">🚦 Andon Board (จอคลัง)</button>
+      </div>
+      <div id="p1msg"></div>
+      <div id="p1work" role="tabpanel" aria-labelledby="t1work">
+        <div class="row" style="margin-top:16px">
+          <b>บทบาท</b>
+          <div class="tabs" role="group" aria-label="เลือกบทบาท" id="roleSw" style="margin-top:0">
+            <button type="button" data-role="log" aria-pressed="true">Logistics</button>
+            <button type="button" data-role="wh" aria-pressed="false">คลัง / WH FG</button>
+            <button type="button" data-role="mgr" aria-pressed="false">ผู้บริหาร</button>
+          </div>
+          <span class="sub" id="roleNote"></span>
+        </div>
+        <div class="pipe" id="pipe" aria-label="สถานะ Shipment 7 ขั้น"></div>
+        <div class="mywork">
+          <div><h2 id="waitH" style="font-size:18px;margin:0 0 8px"></h2><div class="wcards" id="wcards"></div></div>
+          <div class="grid" style="align-content:start">
+            <div class="card"><div class="row"><b>Andon วันนี้</b><button type="button" class="btn" id="toAndon" style="margin-left:auto;min-height:40px">เปิดจอ Andon</button></div><div class="andon mini" id="miniAndon"></div></div>
+            <div class="card"><b>แนวทางรวม (Merged)</b><div class="sub" style="margin-top:4px">สถานะ Shipment เดียว 7 ขั้นและหน้า "งานของฉัน" มาจาก Claude Duet · ด่านตรวจ G1-G6 และ Andon มาจาก Audit นี้ · ทุกการเปลี่ยนสถานะบันทึกลง <code>shipment_events</code> (ข้อเสนอ ยังไม่มีในโค้ด)</div></div>
+          </div>
+        </div>
+      </div>
+      <div id="p1andon" role="tabpanel" aria-labelledby="t1andon" hidden>
+        <div class="andon" id="andon" aria-live="polite"></div>
+        <div class="trips" id="trips"></div>
+        <div class="legend" id="legend" aria-label="ความหมายสี"></div>
+      </div>
+    </section>
+
+    <!-- ================= 2 · Container Loading & Mix Pallet / Stack Workspace ================= -->
+    <section class="page" id="p2" aria-labelledby="p2h">
+      <div class="hdr">
+        <div class="grow"><h1 id="p2h">Container Loading · Mix Pallet / Stack Workspace</h1><div class="sub" id="p2sub"></div></div>
+        <div class="row">
+          <button type="button" class="btn" id="printBtn">▤ Print Slip &amp; Sketch</button>
+          <button type="button" class="btn pri" id="saveBtn">Save Loading Plan</button>
+        </div>
+      </div>
+      <div id="p2banner"></div>
+      <div class="card" style="margin-top:12px"><div class="row"><b>สถานะ Shipment</b><span class="sub" id="wsNext" style="flex:1;min-width:220px"></span><span class="row" id="wsAct" style="gap:8px"></span></div><div class="tl" id="wsTl" aria-label="Timeline สถานะ"></div></div>
+      <div class="ws">
+        <div class="grid" style="align-content:start">
+          <div class="card"><b>Shipment Model Input</b>
+            <div class="floorwrap"><table class="lines" id="lines" style="margin-top:8px"></table></div>
+          </div>
+          <div class="card"><b>ด่านตรวจก่อนบันทึก (G1 ช่องบังคับ + G2 Load Plan)</b><div class="sub" style="margin:4px 0 8px">ทุกข้อต้องผ่านจึงกด Save ได้ · ⚠️ = ต้องยืนยันด้วยคน</div><div class="gate" id="gate"></div></div>
+        </div>
+        <div class="grid" style="align-content:start">
+          <div class="card"><div class="row"><b>Floor Plan · มองจากด้านบน</b><span class="sub" id="floorTxt"></span></div>
+            <div class="floorwrap"><svg id="floor" role="img" aria-label="ผังพื้นตู้" viewBox="0 0 1000 290" width="100%"></svg></div>
+            <div class="legend" style="margin-top:8px"><span class="chip c-idle"><i></i>Pallet เดี่ยว</span><span class="chip c-info"><i></i>ซ้อน 2 ชั้น / Stack = Y</span><span class="chip c-warn"><i></i>Mix Pallet</span><span class="chip c-stop"><i></i>ล้นนอกตู้</span></div>
+          </div>
+          <div class="ws2">
+            <div class="card"><div class="row"><b>Side View · ความสูงแต่ละตำแหน่ง</b></div><div class="sub">เส้นแดง = ความสูงภายในตู้ 269 cm · เส้นเหลือง = ประตู 259.7 cm (40HC)</div>
+              <div class="sidechart" id="side" aria-label="กราฟความสูง"></div>
+            </div>
+            <div class="grid" style="align-content:start">
+              <div class="card"><b>Mix Pallet · ชั้นกล่อง</b><div id="mix"></div></div>
+              <div class="card"><b>คู่ซ้อน / Stack</b><div id="pairs" class="ml"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="card" style="margin-top:16px"><b>ประวัติ · shipment_events</b> <span class="sub">(เพิ่มได้อย่างเดียว ลบ / แก้ไม่ได้ · ข้อเสนอ)</span><ol class="ev" id="wsEv"></ol></div>
+    </section>
+
+    <!-- ================= 3 · Exception / Validation Alert & Approval ================= -->
+    <section class="page" id="p3" aria-labelledby="p3h">
+      <div class="hdr"><div class="grow"><h1 id="p3h">Exception · Validation &amp; Approval</h1><div class="sub">คิวเรื่องที่ต้องตัดสินใจ (Andon Call) · กด "เปิด" เพื่อดู Modal แต่ละแบบ</div></div></div>
+      <div id="p3msg"></div>
+      <div class="card" style="margin-top:16px"><table class="q" id="queue"></table></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:16px">
+        <div class="card"><b>🛑 Validation Block</b><div class="sub">ระบบหยุดงานเมื่อข้อมูลทำให้ตัวเลขผิด เช่น Part Master เป็น 0</div><button type="button" class="btn danger" data-modal="mBlock" style="margin-top:8px">ดูตัวอย่าง</button></div>
+        <div class="card"><b>✋ Approval (Re-open / Cancel)</b><div class="sub">ต้องมีรหัสเหตุผล คำอธิบาย และผู้อนุมัติ · บันทึก Audit event</div><button type="button" class="btn" data-modal="mApprove" style="margin-top:8px">ดูตัวอย่าง</button></div>
+        <div class="card"><b>✅ Delivered Complete</b><div class="sub">ตรวจเลขตู้ ISO 6346 สด ๆ และรูปครบ 5 ช่องเมื่อลูกค้าต้องการ</div><button type="button" class="btn ok" data-modal="mDeliver" style="margin-top:8px">ดูตัวอย่าง</button></div>
+        <div class="card"><b>📱 โหลดตู้หน้างาน (มือถือ)</b><div class="sub">สแกน QR ป้าย Pallet ตามลำดับหัวตู้ → ประตู · เลขตู้ · รูป → ปิดงานได้เมื่อครบ (แนวคิด Claude Duet + ด่าน G5 / G6)</div><button type="button" class="btn pri" id="ldOpen" style="margin-top:8px">เปิดหน้ามือถือ</button></div>
+        <div class="card"><b>📝 สร้างแผน ขั้น 1 · Order</b><div class="sub">ช่องบังคับ 6 ช่อง + ตรวจ Part Master ราย Model ก่อนส่งให้คลัง (แนวคิด Claude Duet + ด่าน G1)</div><button type="button" class="btn" id="drOpen" style="margin-top:8px">ดูตัวอย่าง</button></div>
+      </div>
+    </section>
+
+    <!-- ================= 4 · Admin / Master Config & Rule Parameters ================= -->
+    <section class="page" id="p4" aria-labelledby="p4h">
+      <div class="hdr"><div class="grow"><h1 id="p4h">Master Config · Rules &amp; Master Health</h1><div class="sub">ค่ากฎที่ตอนนี้ฝังในโค้ด (index.html:411, 619, 1939, 4007) ย้ายมาเป็นตารางมีเวอร์ชัน · แก้แล้วต้องผ่านการทดสอบก่อนใช้จริง</div></div><span class="chip c-info"><i></i>ใช้อยู่: Rule v11 · มีผล 01/12/2026</span></div>
+      <div class="tabs" role="tablist" aria-label="มุมมองหน้า 4">
+        <button type="button" role="tab" id="t4rules" data-p4tab="rules" aria-selected="true" aria-controls="p4rules">⚙ Rule Parameters &amp; ตู้</button>
+        <button type="button" role="tab" id="t4health" data-p4tab="health" aria-selected="false" aria-controls="p4health">🩺 Master Health · Part Master</button>
+      </div>
+      <div id="p4rules" role="tabpanel" aria-labelledby="t4rules">
+      <div class="steps" id="ruleSteps"></div>
+      <div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+        <div class="card"><b>Rule Parameters · Mix / Stack / Weight</b>
+          <table class="rules" id="rules" style="margin-top:8px"></table>
+          <div class="row" style="margin-top:12px"><button type="button" class="btn" id="simBtn">▶ จำลองผลกระทบกับ 3 Scenario</button><button type="button" class="btn" id="resetRules">↺ คืนค่าปัจจุบัน</button></div>
+        </div>
+        <div class="grid">
+          <div class="card"><b>Container Types</b><table id="conts" style="margin-top:8px"></table></div>
+          <div class="card"><b>ผลจำลอง (ต้นแบบแบบย่อ ไม่ใช่เครื่องคำนวณจริง)</b><div id="simOut" class="sub" style="margin-top:8px">กด "จำลองผลกระทบ" หลังแก้ค่า</div>
+            <div style="margin-top:12px" class="grid">
+              <label class="chk"><input type="checkbox" id="tReal"> ทดสอบกับ Order จริงของผู้ใช้แล้ว (ก่อน / หลัง)</label>
+              <label class="chk"><input type="checkbox" id="tRand"> ทดสอบ Order สุ่ม ≥ 40 ชุด ไม่มีชุดที่แย่ลง และไม่มี Pallet เกิน 130 cm</label>
+              <div class="row"><button type="button" class="btn pri" id="publish" disabled>ขออนุมัติใช้ Rule v12</button><span class="sub" id="pubWhy">ต้องแก้ค่าอย่างน้อย 1 ค่า และติ๊กการทดสอบครบ</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+      <div id="p4health" role="tabpanel" aria-labelledby="t4health" hidden>
+        <div class="sub" style="margin-top:12px">ตัวเลขในการ์ดและตารางปัญหาเป็น <b>จำนวนนับจริง</b> จาก Supabase (อ่านอย่างเดียว 21/12/2026) · แถวตัวอย่าง รหัส Model และข้อมูล AS400 เป็น Mock · การแก้ข้อมูลจริงต้องมีผู้อนุมัติ</div>
+        <div class="hk" id="hk"></div>
+        <div class="hgrid">
+          <div class="card"><b>ปัญหาที่พบ</b> <span class="sub">(แถวหนึ่งอาจอยู่หลายกลุ่ม · ค่าเผื่อน้ำหนัก 0.01 kg)</span><table id="hIssues" style="margin-top:8px"></table></div>
+          <div class="card" style="align-self:start"><b>รายการรอตัดสินใจ (Mock)</b><table id="hRows" style="margin-top:8px"></table></div>
+        </div>
+        <div class="card" style="margin-top:16px"><div class="row"><b>นำเข้า AS400 (T21) แบบเทียบความต่าง</b><span class="chip c-warn" style="margin-left:auto"><i></i>ข้อเสนอ DS-11</span></div>
+          <div class="sub" style="margin-top:4px">ปัจจุบัน Import เพิ่ม Model ใหม่ได้อย่างเดียว อัปเดตค่าเดิมไม่ได้ (<code>supabase.js:142-145</code>) · แบบใหม่แสดงความต่างให้เลือกก่อนนำเข้า</div>
+          <div class="row" id="asSum" style="margin-top:8px;gap:8px"></div>
+          <table id="asDiff" style="margin-top:8px"></table>
+          <div class="row" style="margin-top:12px"><select id="asBy" class="inl" aria-label="ผู้อนุมัติการนำเข้า"><option value="">-- ผู้อนุมัติ --</option><option>Warehouse Supervisor (Mock)</option></select><button type="button" class="btn pri" id="asGo" disabled>นำเข้าเฉพาะที่เลือก</button></div>
+          <div id="asMsg" class="sub" style="margin-top:6px"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= 5 · Quick Help / WI drawer ================= -->
+<aside class="drawer" id="drawer" aria-label="Quick Help / WI" aria-hidden="true">
+  <header><h3 id="dTitle">Quick Help</h3><button type="button" id="dClose" aria-label="ปิด">✕</button></header>
+  <div class="dbody" id="dBody"></div>
+  <div class="foot"><input id="dSearch" placeholder="ค้นหาในคู่มือ" style="flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px" aria-label="ค้นหาในคู่มือ"><button type="button" class="btn" id="dPrint">🖨 พิมพ์ WI</button></div>
+</aside>
+
+<!-- ================= Modals ================= -->
+<div class="modal" id="mBlock" role="dialog" aria-modal="true" aria-labelledby="mBlockH">
+  <div class="mbox">
+    <div class="mhead stop"><h3 id="mBlockH">🛑 หยุด · Part Master ไม่พร้อมคำนวณ</h3><button type="button" data-close aria-label="ปิด">✕</button></div>
+    <div class="mbody">
+      <div><b>Model MDL-ZERO</b> (Mock) ถูกเพิ่มเข้า Order แต่ข้อมูลบรรจุภัณฑ์ไม่ครบ ระบบจึง <b>ไม่รับเข้าแผน</b> (ปัจจุบันระบบรับเงียบ ๆ และได้ Pallet สูง 0 cm หนัก 7 kg · BL-03)</div>
+      <table><thead><tr><th>ช่องใน Part Master</th><th class="r">ค่า</th><th>กฎ</th></tr></thead><tbody>
+        <tr><td>Qty/Pallet (PCS)</td><td class="r num">0</td><td><span class="chip c-stop"><i></i>ต้อง &gt; 0</span></td></tr>
+        <tr><td>Qty/Carton (PCS)</td><td class="r num">0</td><td><span class="chip c-stop"><i></i>ต้อง &gt; 0</span></td></tr>
+        <tr><td>Carton W × D × H (cm)</td><td class="r num">0 × 0 × 0</td><td><span class="chip c-stop"><i></i>ต้อง &gt; 0</span></td></tr>
+        <tr><td>Pallet H (cm)</td><td class="r num">0</td><td><span class="chip c-stop"><i></i>ต้อง &gt; 13</span></td></tr>
+        <tr><td>Gross / Net Weight</td><td class="r num">0 / 0</td><td><span class="chip c-stop"><i></i>ต้อง &gt; 0 และ Net ≤ Gross</span></td></tr>
+      </tbody></table>
+      <div class="banner warn">ในฐานข้อมูลจริงมี 96 Model ที่เป็นแบบนี้ · ส่งเรื่องให้ Warehouse แก้ Master (ต้องได้รับอนุญาตก่อนแก้ข้อมูลจริง)</div>
+    </div>
+    <div class="mfoot"><button type="button" class="btn" data-close>เอา Model ออกจาก Order</button><span class="sp"></span><button type="button" class="btn pri" id="raiseMaster">📣 แจ้ง Warehouse แก้ Master</button></div>
+  </div>
+</div>
+
+<div class="modal" id="mApprove" role="dialog" aria-modal="true" aria-labelledby="mApproveH">
+  <div class="mbox">
+    <div class="mhead warn"><h3 id="mApproveH">✋ ขออนุมัติ Re-open แผนที่ Cancel แล้ว</h3><button type="button" data-close aria-label="ปิด">✕</button></div>
+    <div class="mbody">
+      <div class="row"><span class="chip c-cancel"><i></i>PTM-261219-S-004 · Cancel 19/12/2026</span><span class="sub">เหตุผลเดิม: ลูกค้าเลื่อนรับสินค้า</span></div>
+      <div class="field"><label for="apCode">รหัสเหตุผล (บังคับ)</label>
+        <select id="apCode"><option value="">-- เลือก --</option><option>R01 ลูกค้ายืนยันรับเดิม</option><option>R02 Forwarder ได้เรือใหม่</option><option>R03 Cancel ผิดแผน</option><option>R09 อื่น ๆ (ระบุ)</option></select></div>
+      <div class="field"><label for="apText">คำอธิบาย (อย่างน้อย 10 ตัวอักษร)</label><textarea id="apText" placeholder="เช่น ลูกค้าอีเมลยืนยันรับตามวันเดิม 18/12"></textarea><span class="hint" id="apCount">0 / 10</span></div>
+      <div class="field"><label for="apBy">ผู้อนุมัติ</label><select id="apBy"><option value="">-- เลือก Supervisor --</option><option>Logistics Supervisor (Mock)</option><option>WH FG Supervisor (Mock)</option></select></div>
+      <label class="chk"><input type="checkbox" id="apAck"> เข้าใจว่าบันทึก Cancel เดิมจะ <b>ถูกเก็บไว้</b> ในประวัติ ไม่ถูกลบ (แก้ WF-01)</label>
+      <div><b>Audit event ที่จะถูกบันทึก</b><div class="audit" id="apAudit"></div></div>
+    </div>
+    <div class="mfoot"><button type="button" class="btn" data-close>ยกเลิก</button><span class="sp"></span><button type="button" class="btn pri" id="apGo" disabled>ยืนยัน Re-open</button></div>
+  </div>
+</div>
+
+<div class="modal" id="mDeliver" role="dialog" aria-modal="true" aria-labelledby="mDeliverH">
+  <div class="mbox">
+    <div class="mhead ok"><h3 id="mDeliverH">✅ Save · Delivered Complete · PTM-261221-S-001</h3><button type="button" data-close aria-label="ปิด">✕</button></div>
+    <div class="mbody">
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <div class="field" id="fCont"><label for="dvCont">Container No. (สแกนหรือพิมพ์)</label><input id="dvCont" value="CSQU3054384" autocomplete="off" inputmode="text"><span class="hint" id="dvContHint"></span></div>
+        <div class="field"><label for="dvSeal">Seal No.</label><input id="dvSeal" value="SL-000123"></div>
+        <div class="field"><label for="dvInv">Invoice No.</label><input id="dvInv" value="INV-MOCK-01"></div>
+        <div class="field"><label for="dvBy">Loading by</label><input id="dvBy" value="ทีม A"></div>
+        <div class="field"><label for="dvDate">Loading date</label><input id="dvDate" value="21/12/2026"></div>
+        <div class="field"><label for="dvTime">Loading time</label><input id="dvTime" value="08:40"></div>
+        <div class="field"><label for="dvDrv">พขร. (Driver)</label><input id="dvDrv" value="นายสมมติ"></div>
+        <div class="field"><label for="dvSub">Sub control truck</label><input id="dvSub" value="SUB-01"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="dvPhotoReq" checked> Customer ต้องการรูป (ต้องครบ 5 ช่องก่อนปิดงาน · แก้ WF-05)</label>
+      <div class="slots" id="slots"></div>
+      <div id="dvMsg"></div>
+    </div>
+    <div class="mfoot"><button type="button" class="btn" data-close>Close</button><span class="sp"></span><button type="button" class="btn ok" id="dvGo" disabled>Save · Delivered Complete</button></div>
+  </div>
+</div>
+
+<div class="modal" id="mDraft" role="dialog" aria-modal="true" aria-labelledby="mDraftH">
+  <div class="mbox">
+    <div class="mhead warn"><h3 id="mDraftH">📝 สร้างแผน ขั้น 1 / 3 · Order (Logistics)</h3><button type="button" data-close aria-label="ปิด">✕</button></div>
+    <div class="mbody">
+      <div class="tl" style="margin-top:0"><div class="t cur">1 Order<small>Logistics</small></div><div class="t">2 Load Plan<small>คลัง</small></div><div class="t">3 ตรวจและบันทึก<small>คลัง</small></div></div>
+      <div class="sub" id="drId"></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+        <div class="field" id="fdrReq"><label for="drReq">Log Request Container Date *</label><input id="drReq" placeholder="วว/ดด/ปปปป (ค.ศ.)" autocomplete="off"><span class="hint" id="drReqHint"></span></div>
+        <div class="field"><label for="drOt">Order Type *</label><select id="drOt"><option value="">-- เลือก --</option><option>OEM</option><option>After Market</option></select></div>
+        <div class="field"><label for="drSb">SHIP BY *</label><select id="drSb"><option value="">-- เลือก --</option><option>Sea</option><option>Air</option></select></div>
+        <div class="field"><label for="drTs">Type Shipment *</label><select id="drTs"><option value="">-- เลือก --</option><option>40HC</option><option>20FT</option><option>LCL</option><option>Air</option></select></div>
+        <div class="field"><label for="drDest">Destination *</label><select id="drDest"><option value="">-- เลือก --</option><option>DST-01</option><option>DST-02</option><option>DST-03</option></select></div>
+        <div class="field"><label for="drPort">Port *</label><select id="drPort"><option value="">-- เลือก --</option><option>PORT-A</option><option>PORT-B</option><option>PORT-C</option></select></div>
+      </div>
+      <div><b>Model ใน Order · ตรวจกับ Part Master ทันที</b><table id="drModels" style="margin-top:6px"></table></div>
+      <label class="chk" id="drAckWrap"><input type="checkbox" id="drAck"> รับทราบ Model ที่มี ⚠ และส่งให้คลังตรวจ Part Master ก่อนวางแผน</label>
+      <div id="drMsg"></div>
+    </div>
+    <div class="mfoot"><button type="button" class="btn" data-close>เก็บเป็นร่างไว้ก่อน</button><span class="sp"></span><button type="button" class="btn pri" id="drGo" disabled>ยืนยัน Order → ส่งให้คลังวางแผน</button></div>
+  </div>
+</div>
+
+<div class="modal" id="mLoad" role="dialog" aria-modal="true" aria-labelledby="mLoadH">
+  <div class="mbox" style="width:min(430px,100%);background:transparent;box-shadow:none">
+    <div class="phone">
+      <div class="ph"><span id="mLoadH" style="flex:1">📱 โหลดตู้ · <span id="ldId"></span></span><button type="button" data-close aria-label="ปิด">✕</button></div>
+      <div class="pb">
+        <div id="ldGate"></div>
+        <div class="row" style="justify-content:space-between"><b>Pallet เข้าตู้ <span class="num" id="ldN"></span></b><span class="sub">หัวตู้ → ประตู</span></div>
+        <div class="prog"><i id="ldBar"></i></div>
+        <button type="button" class="btn pri" id="ldScan">⌁ สแกน QR ป้าย Pallet ถัดไป</button>
+        <div id="ldMsg" aria-live="polite"></div>
+        <div class="seq" id="ldSeq"></div>
+        <div class="field" id="fLdCont"><label for="ldCont">Container No. (สแกนหรือพิมพ์)</label><input id="ldCont" value="CSQU3054383" autocomplete="off"><span class="hint" id="ldContHint"></span></div>
+        <div class="field"><label for="ldSeal">Seal No.</label><input id="ldSeal" value="SL-000124"></div>
+        <div><b>รูป <span class="num" id="ldPh"></span> / 5</b> <span class="sub">(ลูกค้าต้องการรูป)</span><div class="slots sm" id="ldSlots" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-top:6px"></div></div>
+        <button type="button" class="btn ok" id="ldGo" disabled>Delivered Complete</button>
+        <div class="sub" id="ldWhy"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="mOver" role="dialog" aria-modal="true" aria-labelledby="mOverH">
+  <div class="mbox">
+    <div class="mhead stop"><h3 id="mOverH">🛑 ตู้ล้น · บันทึกไม่ได้</h3><button type="button" data-close aria-label="ปิด">✕</button></div>
+    <div class="mbody" id="mOverBody"></div>
+    <div class="mfoot"><button type="button" class="btn" data-close>กลับไปแก้</button><span class="sp"></span><button type="button" class="btn pri" id="splitGo">แยกส่วนเกินไปตู้ใหม่ (ร่าง)</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=0)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+/* ---------- constants as in v3.75 (index.html:619, 1939, 4007) ---------- */
+const RULES0={MIX_MAX_H:130,MIX_TARGET_H:125,MIX_TOL:5,MIX_BASE_H:13,MIX_OVER_STD:6,MIX_OVER_WIDE:12,PALLET_TARE_KG:7,MIX_SIM_CM:3,MIX_SIM_PCT:8,STACK_CLEAR_CM:0,DOOR_CHECK:0};
+const RULE_META=[
+ ['MIX_MAX_H','ความสูง Pallet สูงสุด (Layer 1)','cm','index.html:619'],
+ ['MIX_TARGET_H','ความสูงเป้าหมาย Mix','cm','index.html:619'],
+ ['MIX_TOL','ช่วงยอมรับ ±','cm','README (125±5)'],
+ ['MIX_BASE_H','ความสูงฐาน Pallet (Skid)','cm','index.html:619'],
+ ['MIX_OVER_STD','ยื่นเกินขอบปกติ','cm','index.html:619'],
+ ['MIX_OVER_WIDE','ยื่นเกินขอบเมื่อตู้ล้น (1 ชั้น)','cm','index.html:619'],
+ ['PALLET_TARE_KG','น้ำหนัก Pallet (Tare) ต่อ Skid','kg','index.html:619'],
+ ['MIX_SIM_CM','ขนาดกล่องใกล้กัน (cm)','cm','index.html:411'],
+ ['MIX_SIM_PCT','ขนาดกล่องใกล้กัน (%)','%','index.html:411'],
+ ['STACK_CLEAR_CM','ระยะเผื่อเหนือ Pallet ซ้อน (ใหม่)','cm','ข้อเสนอ BL-06'],
+ ['DOOR_CHECK','ตรวจความสูงประตู (0 = ซ้อนในตู้, 1 = ซ้อนนอกตู้)','—','ข้อเสนอ BL-06']
+];
+const CONTS=[
+ {k:'20GP',L:590,W:235,H:239,door:229.2,cap:10,payload:28180,on:true},
+ {k:'40GP',L:1203,W:235,H:239,door:229.2,cap:20,payload:28750,on:true},
+ {k:'40HC',L:1203,W:235,H:269,door:259.7,cap:20,payload:28600,on:true},
+ {k:'45HC',L:1355,W:235,H:269,door:null,cap:24,payload:null,on:false}
+];
+
+/* ---------- Mock data (numbers from the real v3.75 engine run with mock Part Master) ---------- */
+const COL={'MDL-A100':'#2F6FDB','MDL-B200':'#0F766E','MDL-C300':'#B45309','MDL-D400':'#7C3AED','MDL-E500':'#BE185D'};
+function P(seq,model,kind,h,kg,extra){return Object.assign({seq,model,kind,h,kg},extra||{})}
+const SCN={
+ normal:{
+  plan:{planId:'PTM-261223-S-002',requestDate:'23/12/2026',orderType:'OEM',shipBy:'Sea',type:'40HC',dest:'DST-01',port:'PORT-A'},
+  lines:[{model:'MDL-A100',plan:500,actual:null,pack:10,pallet:200,bl:100}],
+  pos:[[P(1,'MDL-A100','full',125,267)],[P(2,'MDL-A100','full',125,267)],[P(3,'Mix Rem 1','mix',69,137,{mixModels:['MDL-A100']})]],
+  mix:[{name:'Mix Rem 1',h:69,status:'ต่ำกว่าเกณฑ์ 125±5 (แจ้งให้ทราบ)',cls:'c-idle',layers:[[['MDL-A100',8,28]],[['MDL-A100',2,28]]],rows:[['MDL-A100',100,10]]}],
+  pairs:[],auto:null,
+  sum:{units:3,skidsReal:3,goods:650,net:640,cbm:3.86,cap:20,payload:28600},
+  flags:{masterOk:true,stackUnknown:false}
+ },
+ mix:{
+  plan:{planId:'PTM-261221-S-002',requestDate:'21/12/2026',orderType:'OEM',shipBy:'Sea',type:'40HC',dest:'DST-02',port:'PORT-B'},
+  lines:[{model:'MDL-B200',plan:2050,actual:null,pack:10,pallet:240,bl:130},{model:'MDL-C300',plan:2400,actual:null,pack:20,pallet:360,bl:240},{model:'MDL-D400',plan:1180,actual:null,pack:6,pallet:144,bl:28},{model:'MDL-E500',plan:300,actual:null,pack:4,pallet:48,bl:12}],
+  pos:[
+   [P(11,'MDL-D400','y',266,789,{u:[133,133]})],[P(12,'MDL-D400','y',266,789,{u:[133,133]})],
+   [P(13,'MDL-D400','y',266,789,{u:[133,133]})],[P(14,'MDL-D400','y',266,789,{u:[133,133]})],
+   [P(7,'MDL-B200','y',250,623,{u:[125,125]})],[P(8,'MDL-B200','y',250,623,{u:[125,125]})],
+   [P(9,'MDL-B200','y',250,623,{u:[125,125]})],[P(10,'MDL-B200','y',250,623,{u:[125,125]})],
+   [P(15,'MDL-C300','y',250,525,{u:[125,125]})],[P(16,'MDL-C300','y',250,525,{u:[125,125]})],
+   [P(17,'MDL-C300','y',250,525,{u:[125,125]})],[P(1,'MDL-E500','full',118,266)],
+   [P(2,'MDL-E500','full',118,266)],[P(3,'MDL-E500','full',118,266)],
+   [P(4,'MDL-E500','full',118,266)],[P(5,'MDL-E500','full',118,266)],
+   [P(6,'MDL-E500','full',118,266)],[P(18,'Mix Pallet 1','mix',127,422.5,{mixModels:['MDL-B200','MDL-C300','MDL-D400']})],
+   [P(19,'Mix Rem 1','mix',83,71.8,{mixModels:['MDL-E500']})]
+  ],
+  mix:[
+   {name:'Mix Pallet 1',h:127,status:'อยู่ในช่วง 125±5 cm',cls:'c-ok',layers:[[['MDL-D400',5,30],['MDL-B200',1,30]],[['MDL-B200',4,28],['MDL-C300',4,28]],[['MDL-B200',4,28],['MDL-C300',4,28]],[['MDL-B200',4,28],['MDL-C300',4,28]]],rows:[['MDL-B200',130,13],['MDL-C300',240,12],['MDL-D400',28,5]]},
+   {name:'Mix Rem 1',h:83,status:'ต่ำกว่าเกณฑ์ 125±5 (แจ้งให้ทราบ)',cls:'c-idle',layers:[[['MDL-E500',2,35]],[['MDL-E500',1,35]]],rows:[['MDL-E500',12,3]]}
+  ],
+  pairs:[],auto:{before:30,after:19,models:['MDL-B200','MDL-D400','MDL-C300']},
+  sum:{units:19,skidsReal:30,goods:9180.3,net:9123.1,cbm:45.157,cap:20,payload:28600},
+  flags:{masterOk:true,stackUnknown:true}
+ },
+ error:{
+  plan:{planId:'PTM-261222-S-002',requestDate:'22/12/2026',orderType:'After Market',shipBy:'Sea',type:'40HC',dest:'DST-02',port:'PORT-B'},
+  lines:[{model:'MDL-B200',plan:3600,actual:null,pack:10,pallet:240,bl:0},{model:'MDL-C300',plan:4300,actual:null,pack:20,pallet:360,bl:340},{model:'MDL-D400',plan:2100,actual:null,pack:6,pallet:144,bl:84},{model:'MDL-E500',plan:520,actual:null,pack:4,pallet:48,bl:40}],
+  pos:(function(){const a=[];let s=1;
+    for(let i=0;i<7;i++)a.push([P(s++,'MDL-B200','y',250,623,{u:[125,125]})]);
+    for(let i=0;i<7;i++)a.push([P(s++,'MDL-D400','y',266,789,{u:[133,133]})]);
+    for(let i=0;i<5;i++)a.push([P(s++,'MDL-C300','y',250,525,{u:[125,125]})]);
+    a.push([P(s++,'MDL-C300','y',222,510.6,{u:[125,97]})]);
+    for(let i=0;i<5;i++)a.push([P(s++,'MDL-E500','y',236,525,{u:[118,118]})]);
+    a.push([P(26,'Mix Rem 1','mix',125,315,{mixModels:['MDL-B200']}),P(27,'Mix Rem 2','mix',103,235.1,{mixModels:['MDL-D400']})]);
+    a.push([P(29,'Mix Rem 4','mix',118,136.5,{mixModels:['MDL-E500']}),P(28,'Mix Rem 3','mix',83,93.3,{mixModels:['MDL-E500']})]);
+    return a})(),
+  mix:[
+   {name:'Mix Rem 1',h:125,status:'อยู่ในช่วง 125±5 cm',cls:'c-ok',layers:[[['MDL-B200',6,28]],[['MDL-B200',6,28]],[['MDL-B200',6,28]],[['MDL-B200',6,28]]],rows:[['MDL-B200',240,24]]},
+   {name:'Mix Rem 2',h:103,status:'ต่ำกว่าเกณฑ์ 125±5',cls:'c-idle',layers:[[['MDL-D400',6,30]],[['MDL-D400',6,30]],[['MDL-D400',2,30]]],rows:[['MDL-D400',84,14]]},
+   {name:'Mix Rem 3',h:83,status:'ต่ำกว่าเกณฑ์ 125±5',cls:'c-idle',layers:[[['MDL-E500',2,35]],[['MDL-E500',2,35]]],rows:[['MDL-E500',16,4]]},
+   {name:'Mix Rem 4',h:118,status:'ต่ำกว่าเกณฑ์ 125±5',cls:'c-idle',layers:[[['MDL-E500',2,35]],[['MDL-E500',2,35]],[['MDL-E500',2,35]]],rows:[['MDL-E500',24,6]]}
+  ],
+  pairs:[['Mix Rem 1 (125 cm · 315 kg)','Mix Rem 2 (103 cm · 235 kg)'],['Mix Rem 4 (118 cm · 137 kg)','Mix Rem 3 (83 cm · 93 kg)']],
+  auto:{before:54,after:27,models:['MDL-B200','MDL-D400','MDL-C300','MDL-E500']},
+  sum:{units:29,skidsReal:54,goods:16221.5,net:16069.6,cbm:80.985,cap:20,payload:28600},
+  flags:{masterOk:true,stackUnknown:true}
+ }
+};
+const TRIPS={
+ normal:[
+  {t:'08:00',no:1,id:'PTM-261221-S-001',dest:'DST-01 · PORT-A',ct:'40HC',pl:3,st:'done',why:'Delivered Complete · On time',stg:[1,1,1,1]},
+  {t:'09:30',no:2,id:'PTM-261221-S-005',dest:'DST-03 · PORT-C',ct:'20GP',pl:8,st:'ready',why:'จัดเตรียมชิ้นงานแล้ว · รอรถ',stg:[1,1,1,0]},
+  {t:'10:00',no:3,id:'PTM-261221-S-002',dest:'DST-02 · PORT-B',ct:'40HC',pl:19,st:'ready',why:'จัดเตรียมชิ้นงานแล้ว',stg:[1,1,1,0]},
+  {t:'13:00',no:4,id:'PTM-261220-S-003',dest:'DST-01 · PORT-A',ct:'40HC',pl:20,st:'none',why:'ยังไม่จัดเตรียม · เหลือ 4 ชม.',stg:[1,1,0,0]},
+  {t:'15:30',no:5,id:'PTM-261221-A-001',dest:'DST-05 · AIR-1',ct:'-',pl:2,st:'none',why:'ยังไม่จัดเตรียม',stg:[1,1,0,0]}
+ ],
+ mix:[
+  {t:'08:00',no:1,id:'PTM-261221-S-001',dest:'DST-01 · PORT-A',ct:'40HC',pl:3,st:'done',why:'Delivered Complete · On time',stg:[1,1,1,1]},
+  {t:'09:30',no:2,id:'PTM-261221-S-005',dest:'DST-03 · PORT-C',ct:'20GP',pl:8,st:'ready',why:'จัดเตรียมชิ้นงานแล้ว · รอรถ',stg:[1,1,1,0]},
+  {t:'10:00',no:3,id:'PTM-261221-S-002',dest:'DST-02 · PORT-B',ct:'40HC',pl:19,st:'warn',why:'Dimension ยังไม่ยืนยัน · Stack = Y สูง 266 cm (ต้องซ้อนในตู้)',stg:[0,1,0,0]},
+  {t:'13:00',no:4,id:'PTM-261220-S-003',dest:'DST-01 · PORT-A',ct:'40HC',pl:20,st:'slide',why:'Slide → 23/12 08:00 · รอ Booking รอบใหม่',stg:[1,0,0,0]},
+  {t:'15:30',no:5,id:'PTM-261221-A-001',dest:'DST-05 · AIR-1',ct:'-',pl:2,st:'wait',why:'Wait Log Confirm Schedule',stg:[1,0,0,0]}
+ ],
+ error:[
+  {t:'08:00',no:1,id:'PTM-261221-S-001',dest:'DST-01 · PORT-A',ct:'40HC',pl:3,st:'stop',why:'Delay 45 นาที · เลยกำหนด ยังไม่ปิดงาน',stg:[1,1,1,0]},
+  {t:'09:30',no:2,id:'PTM-261221-S-005',dest:'DST-03 · PORT-C',ct:'20GP',pl:8,st:'short',why:'ชิ้นงานไม่พอจัดส่ง · ขาด 2 Pallet',stg:[1,1,0,0]},
+  {t:'10:00',no:3,id:'PTM-261222-S-002',dest:'DST-02 · PORT-B',ct:'40HC',pl:29,st:'stop',why:'ตู้ล้น 27 / 20 ตำแหน่ง · วางแผนโหลดไม่ผ่าน (G2)',stg:[0,0,0,0]},
+  {t:'13:00',no:4,id:'PTM-261220-S-003',dest:'DST-01 · PORT-A',ct:'40HC',pl:20,st:'ready',why:'จัดเตรียมชิ้นงานแล้ว',stg:[1,1,1,0]},
+  {t:'—',no:'-',id:'PTM-261219-S-004',dest:'DST-04 · PORT-D',ct:'40HC',pl:12,st:'cancel',why:'Cancel · ลูกค้าเลื่อนรับสินค้า',stg:[0,0,0,0]}
+ ]
+};
+const ST={done:{t:'สำเร็จ',c:'ok',lamp:'done'},ready:{t:'จัดเตรียมแล้ว',c:'info',lamp:'ok'},none:{t:'ยังไม่จัดเตรียม',c:'idle',lamp:'ok'},warn:{t:'เฝ้าระวัง',c:'warn',lamp:'warn'},slide:{t:'Slide',c:'warn',lamp:'warn'},wait:{t:'รอยืนยัน Schedule',c:'wait',lamp:'warn'},stop:{t:'หยุด · ต้องจัดการ',c:'stop',lamp:'stop'},short:{t:'ของไม่พอ',c:'short',lamp:'stop'},cancel:{t:'Cancel',c:'cancel',lamp:'done'}};
+const VAR={ok:'var(--ok)',info:'var(--info)',warn:'var(--warn)',stop:'var(--stop)',short:'var(--short)',wait:'var(--wait)',idle:'var(--idle)',cancel:'var(--cancel)'};
+
+let cur='normal',page='p1',rules=Object.assign({},RULES0),role='log',p1tab='work',p4tab='rules';
+
+/* ---------- merged · Shipment status model (Claude Duet) + gates G1-G6 (Audit) ---------- */
+const STG=[
+ {n:1,t:'ร่าง',own:'log',ow:'Logistics',btn:''},
+ {n:2,t:'Order ยืนยัน',own:'log',ow:'Logistics',g:'G1',btn:'กรอกให้ครบ'},
+ {n:3,t:'วางแผนโหลดแล้ว',own:'wh',ow:'คลัง',g:'G2',btn:'วางแผนโหลด'},
+ {n:4,t:'Dimension อนุมัติ',own:'wh',ow:'WH FG',g:'G3',btn:'ยืนยัน Dimension'},
+ {n:5,t:'Schedule ยืนยัน',own:'log',ow:'Logistics',g:'G4',btn:'ยืนยัน Schedule'},
+ {n:6,t:'เตรียมของครบ',own:'wh',ow:'คลัง',g:'G5',btn:'เช็คของ'},
+ {n:7,t:'ส่งแล้ว · ล็อก',own:'wh',ow:'คลัง',g:'G6',btn:'📱 โหลดตู้'}
+];
+const GD={G1:'ช่องบังคับ 6 ช่องครบ + Part Master ผ่านทุก Model',G2:'พื้น · Gross ≤ payload · ความสูง · Net ≤ Gross',G3:'ปุ่ม OK / NG แยก · NG ต้องมีเหตุผล',G4:'ETD ≥ วันนี้ และ ≥ Request Date · Carrier · Booking No.',G5:'สแกน QR ครบทุก Pallet · ของไม่พอต้อง Slide / Cancel พร้อมรหัสเหตุผล',G6:'8 ช่อง · เลขตู้ ISO 6346 · รูป · Pallet ครบตามลำดับ'};
+const ROLE={log:{t:'Logistics',note:'ยืนยัน Order · ยืนยัน Schedule · Slide / Cancel / Re-open'},wh:{t:'คลัง / WH FG',note:'วางแผนโหลด · ยืนยัน Dimension · เตรียมของ · โหลดตู้'},mgr:{t:'ผู้บริหาร',note:'ดูภาพรวมและงานค้างตามเจ้าของ · ไม่มีงานต้องกด'}};
+const SHIP_COMMON=[
+ {id:'PTM-261222-S-001',dest:'DST-02 · PORT-B',pl:18,st:4,sev:'info',why:'Dimension OK · รอยืนยัน ETD + Booking No.',age:'รอ 5 ชม.',mins:300},
+ {id:'PTM-261223-S-001',dest:'DST-03 · PORT-C',pl:12,st:3,sev:'info',why:'วางแผนโหลดแล้ว · รอ WH FG ยืนยัน Dimension',age:'รอ 2 ชม.',mins:120},
+ {id:'ร่าง D-0012',dest:'ยังไม่เลือก',pl:0,st:1,sev:'warn',why:'ขาด SHIP BY · Type Shipment · Destination · Port · มี Model ที่ Part Master ไม่ผ่าน',age:'สร้าง 07:10 · รอ 3 ชม.',mins:206,act:'draft'}
+];
+const SHIPS={
+ normal:[
+  {id:'PTM-261221-S-001',dest:'DST-01 · PORT-A',pl:3,st:7,sev:'ok',why:'Delivered Complete · On time',age:'ปิดงาน 08:40'},
+  {id:'PTM-261221-S-005',dest:'DST-03 · PORT-C',pl:8,st:6,sev:'info',why:'เตรียมของครบ · รอรถ 09:30',age:'รอ 1 ชม.',mins:60,act:'load'},
+  {id:'PTM-261221-S-002',dest:'DST-02 · PORT-B',pl:19,st:6,sev:'info',why:'เตรียมของครบ · โหลด 10:00',age:'รอ 30 นาที',mins:30,act:'load'},
+  {id:'PTM-261220-S-003',dest:'DST-01 · PORT-A',pl:20,st:5,sev:'info',why:'ETD 13:00 · ยังไม่เตรียมของ · เหลือ 4 ชม.',age:'รอ 1 วัน',mins:1440},
+  {id:'PTM-261221-A-001',dest:'DST-05 · AIR-1',pl:2,st:5,sev:'info',why:'ETD 15:30 · ยังไม่เตรียมของ',age:'รอ 3 ชม.',mins:180},
+  {id:'PTM-261223-S-002',dest:'DST-01 · PORT-A',pl:3,st:2,sev:'info',why:'Order ยืนยันแล้ว · รอคลังวางแผนโหลด',age:'รอ 40 นาที',mins:40,act:'p2'}
+ ].concat(SHIP_COMMON.map(x=>Object.assign({},x))),
+ mix:[
+  {id:'PTM-261221-S-001',dest:'DST-01 · PORT-A',pl:3,st:7,sev:'ok',why:'Delivered Complete · On time',age:'ปิดงาน 08:40'},
+  {id:'PTM-261221-S-005',dest:'DST-03 · PORT-C',pl:8,st:6,sev:'info',why:'เตรียมของครบ · รอรถ 09:30',age:'รอ 1 ชม.',mins:60,act:'load'},
+  {id:'PTM-261221-S-002',dest:'DST-02 · PORT-B',pl:19,st:2,sev:'warn',why:'ETD วันนี้ 10:00 แต่ยังไม่บันทึกแผนโหลด · Stack = Y อัตโนมัติ 3 Model ต้องยืนยันว่าซ้อนได้',age:'รอ 2 ชม.',mins:120,act:'p2'},
+  {id:'PTM-261220-S-003',dest:'DST-01 · PORT-A',pl:20,st:5,sev:'warn',why:'Slide → 23/12 08:00 · ต้องส่ง Booking Request รอบใหม่',age:'รอ 3 ชม.',mins:180,wait:'log'},
+  {id:'PTM-261221-A-001',dest:'DST-05 · AIR-1',pl:2,st:4,sev:'warn',why:'ETD 15:30 วันนี้ยังไม่ยืนยัน (Wait Log Confirm Schedule)',age:'รอ 6 ชม.',mins:360}
+ ].concat(SHIP_COMMON.map(x=>Object.assign({},x))),
+ error:[
+  {id:'PTM-261221-S-001',dest:'DST-01 · PORT-A',pl:3,st:6,sev:'stop',why:'Delay 45 นาที · เลยกำหนด ยังไม่ปิดงาน',age:'เลยกำหนด 45 นาที',mins:45,act:'load'},
+  {id:'PTM-261221-S-005',dest:'DST-03 · PORT-C',pl:8,st:5,sev:'stop',why:'ของไม่พอ 2 Pallet · ต้องตัดสินใจ Slide / Cancel พร้อมรหัสเหตุผล',age:'เลยกำหนด 09:30',mins:66,wait:'log'},
+  {id:'PTM-261222-S-002',dest:'DST-02 · PORT-B',pl:29,st:2,sev:'stop',why:'วางแผนโหลดไม่ผ่าน G2: ตู้ล้น 27 / 20 ตำแหน่ง · ต้องแยกตู้หรือตัดยอด',age:'ค้างตั้งแต่ 09:40',mins:56,wait:'log',act:'over'},
+  {id:'PTM-261220-S-003',dest:'DST-01 · PORT-A',pl:20,st:6,sev:'info',why:'เตรียมของครบ · โหลด 13:00',age:'รอ 2 ชม.',mins:120,act:'load'},
+  {id:'PTM-261219-S-004',dest:'DST-04 · PORT-D',pl:12,st:'x',sev:'cancel',why:'Cancel 19/12 · มีคำขอ Re-open (ต้องมีรหัสเหตุผล + ผู้อนุมัติ)',age:'ขอเมื่อ 08:15',mins:141,wait:'log',act:'mApprove'}
+ ].concat(SHIP_COMMON.map(x=>Object.assign({},x)))
+};
+const EV={
+ normal:[['21/12 07:55','Logistics (Mock)','สร้างร่าง D-0010'],['21/12 08:20','Logistics (Mock)','ร่าง → Order ยืนยัน · G1 ผ่าน · ออก Plan ID PTM-261223-S-002']],
+ mix:[['20/12 15:02','Logistics (Mock)','สร้างร่าง D-0008'],['20/12 15:30','Logistics (Mock)','ร่าง → Order ยืนยัน · G1 ผ่าน · ออก Plan ID PTM-261221-S-002']],
+ error:[['21/12 09:10','Logistics (Mock)','สร้างร่าง D-0011'],['21/12 09:25','Logistics (Mock)','ร่าง → Order ยืนยัน · G1 ผ่าน · ออก Plan ID PTM-261222-S-002'],['21/12 09:40','ระบบ','วางแผนโหลดไม่ผ่าน G2 · ตู้ล้น 27 / 20 · แจ้ง Logistics Supervisor']]
+};
+const MASTER={'MDL-A100':{qc:10,qp:200,ch:28,ph:125},'MDL-B200':{qc:10,qp:240,ch:28,ph:125},'MDL-C300':{qc:20,qp:360,ch:28,ph:125},'MDL-D400':{qc:6,qp:144,ch:30,ph:133},'MDL-E500':{qc:4,qp:48,ch:35,ph:118},'MDL-F600':{qc:12,qp:288,ch:30,ph:155},'MDL-ZERO':{qc:0,qp:0,ch:0,ph:0}};
+function mchk(m){const p=MASTER[m];if(!p)return {c:'bad',t:'✕ ไม่มีใน Master',why:'ไม่พบ Model ใน Part Master'};
+  if(!(p.qc>0&&p.qp>0&&p.ch>0&&p.ph>0))return {c:'bad',t:'✕ ข้อมูลว่าง',why:'Qty / ขนาด / Pallet H เป็น 0 (BL-03 · ข้อมูลจริงมี 96 แถวแบบนี้)'};
+  if(p.ph<=13||p.ph>600)return {c:'bad',t:'✕ Pallet H ผิด',why:'Pallet H '+p.ph+' cm อยู่นอกช่วง 13-600 cm'};
+  const L=(p.ph-13)/p.ch;
+  if(Math.abs(L-Math.round(L))>0.1)return {c:'warn',t:'⚠ ชั้นไม่ลงตัว',why:'('+p.ph+' − 13) ÷ '+p.ch+' = '+fmt(L,2)+' ชั้น'+(p.ph===155?' · ค่า 155 cm พบซ้ำ 341 แถวในข้อมูลจริง':'')+' (DS-10)'};
+  if(p.qp%p.qc)return {c:'warn',t:'⚠ Qty ไม่ลงตัว',why:'Qty/Pallet ÷ Qty/Carton ไม่ลงตัว'};
+  return {c:'ok',t:'✓ ผ่าน',why:'('+p.ph+' − 13) ÷ '+p.ch+' = '+fmt(L,1)+' ชั้น · Qty ลงตัว'}}
+const wsShip=()=>SHIPS[cur].find(x=>x.id===SCN[cur].plan.planId);
+const wsSt=()=>{const s=wsShip();return s?s.st:2};
+const isSaved=()=>wsSt()>=3;
+const waitOf=s=>s.wait||(s.st==='x'?'log':s.st>=7?null:STG[s.st].own);
+const nowHM=()=>{const d=new Date();return '21/12 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function addEv(who,txt){EV[cur].push([nowHM(),who,txt])}
+function msg(id,cls,text){$(id).innerHTML=text?'<div class="banner '+cls+'">'+esc(text)+'</div>':''}
+
+/* ---------- scenario + navigation ---------- */
+function setScn(k){cur=k;msg('p1msg');msg('p3msg');document.querySelectorAll('[data-scn]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scn===k)));renderAll()}
+function setPage(p){page=p;document.querySelectorAll('section.page').forEach(s=>s.classList.toggle('on',s.id===p));document.querySelectorAll('nav [data-page]').forEach(b=>{if(b.dataset.page===p)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});renderHelp()}
+document.querySelectorAll('[data-scn]').forEach(b=>b.addEventListener('click',()=>setScn(b.dataset.scn)));
+document.querySelectorAll('nav [data-page]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
+$('tvBtn').addEventListener('click',()=>{const on=!document.body.classList.contains('tv');document.body.classList.toggle('tv',on);$('tvBtn').setAttribute('aria-pressed',String(on));if(on){setPage('p1');setP1Tab('andon')}});
+function setP1Tab(k){p1tab=k;document.querySelectorAll('[data-p1tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.p1tab===k)));$('p1work').hidden=k!=='work';$('p1andon').hidden=k!=='andon';renderHelp()}
+function setP4Tab(k){p4tab=k;document.querySelectorAll('[data-p4tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.p4tab===k)));$('p4rules').hidden=k!=='rules';$('p4health').hidden=k!=='health';renderHelp()}
+document.querySelectorAll('[data-p1tab]').forEach(b=>b.addEventListener('click',()=>setP1Tab(b.dataset.p1tab)));
+document.querySelectorAll('[data-p4tab]').forEach(b=>b.addEventListener('click',()=>setP4Tab(b.dataset.p4tab)));
+document.querySelectorAll('[data-role]').forEach(b=>b.addEventListener('click',()=>{role=b.dataset.role;document.querySelectorAll('[data-role]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));msg('p1msg');renderWork()}));
+$('toAndon').addEventListener('click',()=>setP1Tab('andon'));
+function tick(){const d=new Date();$('clock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+tick();setInterval(tick,15000);
+
+/* ---------- 1 · Andon board ---------- */
+function renderBoard(){
+  const ts=TRIPS[cur].slice().sort((a,b)=>{const o={stop:0,short:0,warn:1,slide:1,wait:1,none:2,ready:2,done:3,cancel:4};return (o[a.st]-o[b.st])||String(a.t).localeCompare(String(b.t))});
+  const cnt={ok:0,warn:0,stop:0,done:0};ts.forEach(x=>cnt[ST[x.st].lamp]++);
+  const lamps=[['stop','หยุด · ต้องจัดการ','Delay · ของไม่พอ · ตู้ล้น'],['warn','เฝ้าระวัง','Slide · รอยืนยัน · Dimension'],['ok','ปกติ','ตามแผน'],['done','ปิดงานแล้ว','สำเร็จ · Cancel']];
+  $('andon').innerHTML=lamps.map(([k,t,s])=>'<div class="lamp '+k+(k==='stop'&&cnt.stop?' blink':'')+'" role="status"><span>'+t+'</span><b class="num">'+cnt[k]+'</b><small>'+s+'</small></div>').join('');
+  $('miniAndon').innerHTML=lamps.map(([k,t])=>'<div class="lamp '+k+(k==='stop'&&cnt.stop?' blink':'')+'"><span>'+t+'</span><b class="num">'+cnt[k]+'</b></div>').join('');
+  $('trips').innerHTML=ts.map(x=>{const s=ST[x.st];const stg=['Dim','Booking','Prepare','Delivered'];
+    return '<button type="button" class="trip" style="text-align:left;padding:0;border:1px solid var(--line)" data-trip="'+esc(x.id)+'" aria-label="'+esc(x.id+' '+s.t)+'"><div class="bar" style="background:'+VAR[s.c]+'"></div><div class="in">'
+     +'<div class="t1"><span class="time num">'+esc(x.t)+'</span><span class="sub">คันที่ '+esc(x.no)+'</span><span class="chip c-'+s.c+'" style="margin-left:auto"><i></i>'+esc(s.t)+'</span></div>'
+     +'<div class="stat">'+esc(x.id)+'</div><div class="sub">'+esc(x.dest)+' · '+esc(x.ct)+' · <b class="num">'+x.pl+'</b> Pallet</div>'
+     +'<div class="why" style="color:'+(s.c==='stop'||s.c==='short'?'#A11A1A':s.c==='warn'?'#6B5100':'var(--ink-2)')+'">'+esc(x.why)+'</div>'
+     +'<div class="stages">'+stg.map((g,i)=>'<b class="'+(x.stg[i]?'on':(s.c==='stop'&&!x.stg[i]&&i===x.stg.indexOf(0)?'bad':''))+'">'+(x.stg[i]?'✓ ':'')+g+'</b>').join('')+'</div></div></button>'}).join('');
+  $('judgeN').textContent=ts.filter(x=>x.st==='stop').length;
+  $('legend').innerHTML=Object.values(ST).filter((v,i,a)=>a.findIndex(z=>z.t===v.t)===i).map(v=>'<span class="chip c-'+v.c+'"><i></i>'+esc(v.t)+'</span>').join('');
+  $('trips').querySelectorAll('[data-trip]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.trip;if(id===SCN[cur].plan.planId||/S-002/.test(id)){setPage('p2')}else if(/S-004/.test(id)){openModal('mApprove')}else openModal('mDeliver')}));
+}
+
+/* ---------- 2 · workspace ---------- */
+function gates(sc){
+  const cont=CONTS.find(c=>c.k==='40HC'),posN=sc.pos.length,maxH=Math.max(...sc.pos.map(ps=>ps.reduce((h,p)=>h+p.h,0)));
+  const tareCur=sc.sum.units*rules.PALLET_TARE_KG,tareReal=sc.sum.skidsReal*rules.PALLET_TARE_KG,gross=sc.sum.goods+tareReal;
+  const doorLim=cont.door-rules.STACK_CLEAR_CM,overDoor=sc.pos.filter(ps=>ps.reduce((h,p)=>h+p.h,0)>doorLim).length;
+  const g=[],req=[['Request Date',sc.plan.requestDate],['Order Type',sc.plan.orderType],['SHIP BY',sc.plan.shipBy],['Type Shipment',sc.plan.type],['Destination',sc.plan.dest],['Port',sc.plan.port]],miss=req.filter(r=>!r[1]).map(r=>r[0]);
+  g.push(miss.length?{s:'fail',t:'G1 ช่องบังคับไม่ครบ',d:miss.join(' · ')+' (WF-14)'}:{s:'pass',t:'G1 ช่องบังคับครบ 6 ช่อง',d:'Request Date · Order Type · SHIP BY · Type Shipment · Destination · Port (WF-14)'});
+  const mb=sc.lines.map(l=>[l.model,mchk(l.model)]).filter(x=>x[1].c!=='ok');
+  g.push(!sc.flags.masterOk||mb.some(x=>x[1].c==='bad')?{s:'fail',t:'Part Master ไม่ครบ',d:'BL-03'}:mb.length?{s:'warn',t:'Part Master ต้องตรวจ '+mb.length+' Model',d:mb.map(x=>x[0]+' '+x[1].why).join(' · ')}:{s:'pass',t:'Part Master ผ่านทุก Model',d:'Qty, ขนาด, Pallet H, น้ำหนัก > 0 · ชั้นกล่องลงตัว (DS-10)'});
+  g.push(posN<=sc.sum.cap?{s:'pass',t:'พื้นตู้ '+posN+' / '+sc.sum.cap+' ตำแหน่ง',d:'40HC Layer 1'}:{s:'fail',t:'พื้นตู้เกิน '+posN+' / '+sc.sum.cap+' (เกิน '+(posN-sc.sum.cap)+')',d:'ต้องแยกตู้: อย่างน้อย '+Math.ceil(posN/sc.sum.cap)+' ตู้ (คิดจากตำแหน่งจริง แก้ UX-09)'});
+  g.push(gross<=cont.payload?{s:'pass',t:'Gross '+fmt(gross,1)+' / '+fmt(cont.payload)+' kg',d:'payload 40HC (ใหม่ในโหมด Pallet · BL-01)'}:{s:'fail',t:'Gross เกิน payload',d:fmt(gross,1)+' > '+fmt(cont.payload)+' kg'});
+  g.push(maxH<=cont.H?{s:'pass',t:'สูงสุด '+maxH+' / '+cont.H+' cm',d:'ทุกตำแหน่งไม่เกินความสูงภายในตู้ (BL-07)'}:{s:'fail',t:'มีตำแหน่งสูงเกินตู้',d:maxH+' > '+cont.H+' cm'});
+  if(overDoor)g.push({s:rules.DOOR_CHECK?'fail':'warn',t:overDoor+' ตำแหน่งสูงกว่าประตู '+fmt(doorLim,1)+' cm',d:rules.DOOR_CHECK?'โหลดแบบซ้อนนอกตู้: เข้าประตูไม่ได้':'ต้องซ้อนในตู้ ห้ามซ้อนก่อนยกเข้า (BL-06)'});
+  g.push({s:'pass',t:'Net '+fmt(sc.sum.net,1)+' ≤ Gross สินค้า '+fmt(sc.sum.goods,1)+' kg',d:'กฎ Net ≤ Gross (BL-04)'});
+  if(sc.flags.stackUnknown)g.push({s:'warn',t:'ระบบตั้ง Stack = Y ให้ '+sc.auto.models.length+' Model',d:'ยืนยันว่าสินค้าซ้อนได้ (BL-05) ก่อนพิมพ์ Slip'});
+  return {list:g,gross,tareCur,tareReal,posN,maxH,fail:g.some(x=>x.s==='fail')};
+}
+function renderWs(){
+  const sc=SCN[cur],G=gates(sc);
+  $('p2sub').innerHTML='Plan ID <b>'+esc(sc.plan.planId)+'</b> · Request '+esc(sc.plan.requestDate)+' · '+esc(sc.plan.orderType)+' · '+esc(sc.plan.shipBy)+' · '+esc(sc.plan.type)+' · '+esc(sc.plan.dest)+' · '+esc(sc.plan.port);
+  $('lines').innerHTML='<thead><tr><th>Model</th><th>Master</th><th class="r">Plan Qty</th><th class="r">Actual</th><th class="r">Pack STD</th><th class="r">Pallet STD</th><th class="r">Bl diff</th></tr></thead><tbody>'
+   +sc.lines.map(l=>'<tr><td><span class="chip" style="background:'+COL[l.model]+'22;color:'+COL[l.model]+'"><i style="background:'+COL[l.model]+'"></i>'+esc(l.model)+'</span></td><td>'+(m=>'<span class="mchk '+m.c+'" title="'+esc(m.why)+'">'+esc(m.t)+'</span>')(mchk(l.model))+'</td><td class="r num">'+fmt(l.plan)+'</td><td class="r"><input type="number" min="0" placeholder="=Plan" aria-label="Revise Actual WH Qty '+esc(l.model)+'" data-act="'+esc(l.model)+'"></td><td class="r num">'+fmt(l.pack)+'</td><td class="r num">'+fmt(l.pallet)+'</td><td class="r num">'+fmt(l.bl)+'</td></tr>').join('')+'</tbody>';
+  $('lines').querySelectorAll('[data-act]').forEach(inp=>inp.addEventListener('change',()=>{const v=inp.value;const pl=sc.lines.find(x=>x.model===inp.dataset.act).plan;
+    if(v!==''&&!(Number(v)>=0)){inp.value='';showBanner('stop','🛑 Revise Actual WH Qty ต้องเป็น 0 หรือมากกว่า (แก้ BL-09)');return}
+    if(v!==''&&Math.abs(Number(v)-pl)>pl*0.1)showBanner('warn','⚠️ '+inp.dataset.act+': Actual ต่างจาก Plan เกิน 10% · ระบบจะขอเหตุผลตอน Save');else renderBanner()}));
+  $('gate').innerHTML=G.list.map(x=>'<div class="g '+x.s+'"><span class="ic" aria-hidden="true">'+(x.s==='pass'?'✓':x.s==='fail'?'✕':'!')+'</span><span><b>'+esc(x.t)+'</b><span class="sub">'+esc(x.d)+'</span></span></div>').join('');
+  const saved=isSaved(),sb=$('saveBtn');sb.disabled=G.fail||saved;sb.textContent=saved?'✓ บันทึกแล้ว':'Save Loading Plan';
+  sb.title=G.fail?'ด่านตรวจยังไม่ผ่าน':'';
+  $('floorTxt').textContent=' · ใช้ '+G.posN+' / '+sc.sum.cap+' ตำแหน่ง';
+  drawFloor(sc);drawSide(sc);renderMix(sc);
+  $('pairs').innerHTML=(sc.auto?'<div class="banner warn" style="margin-top:8px">⚙ ตู้ล้น → ระบบตั้ง Stack = Y: '+sc.auto.models.map(esc).join(', ')+' · พื้น '+sc.auto.before+' → '+sc.auto.after+'</div>':'')
+    +(sc.pairs.length?'<ul>'+sc.pairs.map(p=>'<li>ล่าง <b>'+esc(p[0])+'</b> ⟵ บน <b>'+esc(p[1])+'</b></li>').join('')+'</ul>':'<div class="sub" style="margin-top:8px">'+(sc.auto?'Stack = Y (Model เดียวกัน 2 ชั้น) นับ 1 ตำแหน่ง · ไม่ต้องจับคู่เพิ่ม':'ไม่ต้องซ้อน')+'</div>');
+  const k=[['Physical Skid (จริง)',fmt(sc.sum.skidsReal),'ระบบเดิมแสดง '+fmt(sc.sum.units)+' (BL-02)'],['ตำแหน่งพื้น',G.posN+' / '+sc.sum.cap,'40HC Layer 1'],['Gross (Skid จริง × '+rules.PALLET_TARE_KG+' kg)',fmt(G.gross,1)+' kg','ระบบเดิม '+fmt(sc.sum.goods+G.tareCur,1)+' kg'],['CBM',fmt(sc.sum.cbm,3)+' m³','Net '+fmt(sc.sum.net,1)+' kg']];
+  const pct=Math.min(100,G.gross/28600*100),fp=Math.min(100,G.posN/sc.sum.cap*100);
+  $('kpis').innerHTML=k.map((x,i)=>'<div class="kpi"><span>'+esc(x[0])+'</span><b class="num">'+esc(x[1])+'</b><small>'+esc(x[2])+'</small>'+(i===1?'<div class="meter"><i style="width:'+fp+'%;background:'+(G.posN>sc.sum.cap?'var(--stop)':fp>90?'var(--warn)':'var(--ok)')+'"></i></div>':i===2?'<div class="meter"><i style="width:'+pct+'%;background:'+(pct>100?'var(--stop)':pct>90?'var(--warn)':'var(--ok)')+'"></i></div>':'')+'</div>').join('');
+  renderBanner();renderWsStatus(G);
+}
+function renderWsStatus(G){
+  const st=wsSt(),blocked=st===2&&G.fail;
+  $('wsTl').innerHTML=STG.map(x=>'<div class="t '+(x.n<=st?'done':x.n===st+1?(blocked?'blocked':'cur'):'')+'">'+(x.n<=st?'✓ ':'')+x.n+' '+esc(x.t)+'<small>'+esc(x.ow)+(x.g?' · '+x.g:'')+'</small></div>').join('');
+  const nx=STG[Math.min(st,6)];
+  $('wsNext').textContent=blocked?'🛑 ขั้นถัดไป "'+nx.t+'" ไม่ผ่าน '+nx.g+' · ส่งให้ Logistics Supervisor ตัดสินใจ':st>=7?'ปิดงานแล้ว · ล็อก':'ขั้นถัดไป: '+nx.t+' · ผู้ทำ '+nx.ow+' · ด่าน '+nx.g+' ('+GD[nx.g]+')';
+  $('wsAct').innerHTML=st===3?'<select id="ngWhy" class="inl" aria-label="เหตุผล NG"><option value="">เหตุผล NG</option><option>N01 ความสูงจริงไม่ตรงแผน</option><option>N02 สินค้าซ้อนไม่ได้จริง</option><option>N03 จำนวนกล่องไม่ตรง</option></select><button type="button" class="btn danger" id="dimNg" disabled>✕ NG</button><button type="button" class="btn ok" id="dimOk">✓ Dimension OK</button>'
+    :st===4?'<button type="button" class="btn" id="toWork">ไปหน้า งานของฉัน</button>':'';
+  const ng=$('ngWhy');if(ng){ng.addEventListener('change',()=>{$('dimNg').disabled=!ng.value});
+    $('dimNg').addEventListener('click',()=>{const s=wsShip();s.st=2;s.sev='warn';s.why='Dimension NG ('+ng.value+') · คลังต้องแก้แผนแล้วบันทึกใหม่';s.wait=null;s.age='เพิ่ง NG';s.mins=0;addEv('WH FG (Mock)','Dimension NG · '+ng.value+' → กลับไปวางแผนโหลดใหม่');showBanner('warn','✕ Dimension NG · '+ng.value+' · แก้แผนแล้วกด Save อีกครั้ง');renderWs();renderWork()});
+    $('dimOk').addEventListener('click',()=>{const s=wsShip();s.st=4;s.sev='info';s.why='Dimension OK · รอยืนยัน ETD + Booking No.';s.wait=null;s.act=null;s.age='เพิ่งอนุมัติ';s.mins=0;addEv('WH FG (Mock)','วางแผนโหลดแล้ว → Dimension อนุมัติ · G3 OK');showBanner('ok','✓ Dimension OK · ส่งต่อ Logistics ยืนยัน Schedule (G4) · Slip พิมพ์ฉบับจริงได้แล้ว');renderWs();renderWork()})}
+  const tw=$('toWork');if(tw)tw.addEventListener('click',()=>{setPage('p1');setP1Tab('work')});
+  $('wsEv').innerHTML=EV[cur].map(e=>'<li><b class="num">'+esc(e[0])+'</b> · '+esc(e[1])+' · '+esc(e[2])+'</li>').join('');
+}
+let bannerOverride=null;
+function showBanner(cls,msg){bannerOverride={cls,msg};renderBanner()}
+function renderBanner(){
+  const sc=SCN[cur],G=gates(sc);let h='';
+  if(bannerOverride){h='<div class="banner '+bannerOverride.cls+'">'+esc(bannerOverride.msg)+'<span class="act"><button type="button" class="btn" id="bnX">รับทราบ</button></span></div>'}
+  else if(G.fail)h='<div class="banner stop">🛑 บันทึกไม่ได้: '+esc(G.list.filter(x=>x.s==='fail').map(x=>x.t).join(' · '))+'<span class="act"><button type="button" class="btn" id="bnOver">ดูทางแก้</button></span></div>';
+  else if(G.list.some(x=>x.s==='warn'))h='<div class="banner warn">⚠️ บันทึกได้ แต่มีเรื่องที่คนต้องยืนยัน '+G.list.filter(x=>x.s==='warn').length+' ข้อ (ดูด่านตรวจซ้ายมือ)</div>';
+  else h='<div class="banner ok">✓ ด่านตรวจผ่านทั้งหมด · บันทึกได้</div>';
+  $('p2banner').innerHTML=h;
+  const x=$('bnX');if(x)x.addEventListener('click',()=>{bannerOverride=null;renderBanner()});
+  const o=$('bnOver');if(o)o.addEventListener('click',openOver);
+}
+function drawFloor(sc){
+  const W=1000,H=290,cap=sc.sum.cap,rows=Math.ceil(cap/2),x0=40,y0=30,cw=(W-240)/rows,ch=110,svg=$('floor');
+  let s='<rect x="'+x0+'" y="'+y0+'" width="'+(cw*rows)+'" height="'+(ch*2+10)+'" rx="10" fill="#F8FAFC" stroke="#0F172A" stroke-width="3"/>';
+  s+='<text x="'+(x0-8)+'" y="'+(y0+ch+10)+'" font-size="14" text-anchor="end" fill="#475569" transform="rotate(-90 '+(x0-14)+' '+(y0+ch+10)+')">หัวตู้</text>';
+  s+='<rect x="'+(x0+cw*rows)+'" y="'+(y0+20)+'" width="10" height="'+(ch*2-30)+'" fill="#0F172A"/><text x="'+(x0+cw*rows+18)+'" y="'+(y0+ch+12)+'" font-size="14" fill="#475569">ประตู</text>';
+  const over=sc.pos.length>cap;
+  sc.pos.forEach((ps,i)=>{const inside=i<cap,r=Math.floor(i/2),c=i%2;
+    const x=inside?x0+r*cw+4:x0+cw*rows+72+((i-cap)%4)*30,y=inside?y0+6+c*(ch+0):y0+6+Math.floor((i-cap)/4)*28;
+    if(!inside){s+='<rect x="'+x+'" y="'+y+'" width="26" height="24" rx="4" fill="var(--stop)"/><text x="'+(x+13)+'" y="'+(y+16)+'" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">'+ps[0].seq+'</text>';return}
+    const p=ps[0],two=ps.length>1||p.kind==='y',mix=ps.some(q=>q.kind==='mix');
+    const fill=mix?'#FEF6D8':two?'#E8F0FD':'#FFFFFF',stroke=mix?'#F2B705':two?'#2F6FDB':'#94A3B8';
+    s+='<rect x="'+x+'" y="'+y+'" width="'+(cw-8)+'" height="'+(ch-8)+'" rx="8" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2.5"/>';
+    const m=mix?(p.mixModels||[]):[p.model];
+    m.forEach((mm,j)=>{s+='<rect x="'+(x+6)+'" y="'+(y+6+j*9)+'" width="'+(cw-20)+'" height="6" rx="3" fill="'+(COL[mm]||'#64748B')+'"/>'});
+    s+='<text x="'+(x+(cw-8)/2)+'" y="'+(y+52)+'" font-size="20" font-weight="900" text-anchor="middle" fill="#0F172A">#'+ps.map(q=>q.seq).join('+')+'</text>';
+    s+='<text x="'+(x+(cw-8)/2)+'" y="'+(y+72)+'" font-size="11" text-anchor="middle" fill="#475569">'+esc(mix?ps.map(q=>q.model).join(' / '):p.model.replace('MDL-',''))+'</text>';
+    s+='<text x="'+(x+(cw-8)/2)+'" y="'+(y+90)+'" font-size="11" text-anchor="middle" fill="#475569">'+ps.reduce((h,q)=>h+q.h,0)+' cm'+(two?' · 2 ชั้น':'')+'</text>';
+  });
+  if(over)s+='<text x="'+(x0+cw*rows+72)+'" y="'+(y0-8)+'" font-size="14" font-weight="800" fill="var(--stop)">นอกตู้ '+(sc.pos.length-cap)+' ตำแหน่ง</text>';
+  svg.innerHTML=s;
+}
+function drawSide(sc){
+  const maxV=300,el=$('side');const H=269,door=259.7-rules.STACK_CLEAR_CM;
+  let h='<div class="lim" style="bottom:'+(H/maxV*100)+'%"><span>269</span></div><div class="lim d" style="bottom:'+(door/maxV*100)+'%"><span>'+fmt(door,1)+'</span></div>';
+  sc.pos.forEach((ps,i)=>{const over=i>=sc.sum.cap;const parts=ps.flatMap(p=>p.u?p.u.map(u=>({h:u,m:p.model,k:p.kind})):[{h:p.h,m:p.model,k:p.kind}]);
+    h+='<div class="bx" title="ตำแหน่ง '+(i+1)+'">'+parts.map(q=>'<i style="height:'+(q.h/maxV*178)+'px;background:'+(over?'var(--stop)':q.k==='mix'?'#F2B705':(COL[q.m]||'#64748B'))+';opacity:'+(over?.85:1)+'"></i>').join('')+'</div>'});
+  el.innerHTML=h;
+}
+function renderMix(sc){
+  $('mix').innerHTML=sc.mix.map(g=>{const tot=g.h;
+    return '<div style="margin-top:10px"><div class="row" style="gap:8px"><b>'+esc(g.name)+'</b><span class="chip '+g.cls+'"><i></i>'+esc(g.status)+'</span></div>'
+     +'<div style="display:flex;flex-direction:column-reverse;gap:2px;margin-top:6px;border-bottom:6px solid #8B5E34">'
+     +g.layers.map((L,li)=>'<div style="display:flex;gap:2px;height:'+Math.max(18,L[0][2]*0.9)+'px">'+L.map(c=>'<span style="flex:'+c[1]+';background:'+(COL[c[0]]||'#64748B')+';color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border-radius:3px">'+c[1]+'</span>').join('')+'</div>').join('')
+     +'</div><div class="sub" style="margin-top:4px">สูง <b class="num">'+tot+'</b> cm = ฐาน 13 + '+g.layers.length+' ชั้น · '+g.rows.map(r=>esc(r[0])+' '+fmt(r[1])+' pcs ('+r[2]+' กล่อง)').join(' · ')+'</div></div>'}).join('');
+}
+$('saveBtn').addEventListener('click',()=>{const G=gates(SCN[cur]);if(G.fail){openOver();return}const s=wsShip();if(s){s.st=3;s.sev=G.list.some(x=>x.s==='warn')?'warn':'info';s.why='วางแผนโหลดแล้ว · รอ WH FG ยืนยัน Dimension'+(G.list.some(x=>x.s==='warn')?' · มีเรื่องที่ต้องยืนยัน '+G.list.filter(x=>x.s==='warn').length+' ข้อ':'');s.wait=null;s.act='p2';s.age='เพิ่งบันทึก';s.mins=0}
+  addEv('คลัง (Mock)','Order ยืนยัน → วางแผนโหลดแล้ว · G2 ผ่าน · calcVersion 3.75.0 · Rule v11');showBanner('ok','✓ บันทึกแล้ว · สถานะ "วางแผนโหลดแล้ว" · ส่งต่อ WH FG ยืนยัน Dimension · event: plan_saved '+SCN[cur].plan.planId);renderWs();renderWork()});
+$('printBtn').addEventListener('click',()=>{const G=gates(SCN[cur]);if(G.fail){showBanner('stop','🛑 พิมพ์ไม่ได้: แผนเกินความจุ (แก้ WF-12)');return}
+  const real=wsSt()>=4;showBanner(real?'ok':'warn',real?'▤ Slip ฉบับจริง (ต้นแบบ: ไม่เปิดหน้าพิมพ์จริง)':'▤ Slip จะพิมพ์พร้อมลายน้ำ "DRAFT · '+(isSaved()?'Dimension ยังไม่อนุมัติ':'ยังไม่บันทึก')+'"')});
+function openOver(){const sc=SCN[cur],G=gates(sc);
+  $('mOverBody').innerHTML='<div class="banner stop">ใช้พื้น '+G.posN+' / '+sc.sum.cap+' ตำแหน่ง (เกิน '+(G.posN-sc.sum.cap)+') หลังระบบลองครบ 4 ขั้นแล้ว: Stack = Y → ซ้อน 2 ชั้น → เติมเศษ → ยื่น 12 cm</div>'
+   +'<table><thead><tr><th>ทางเลือก</th><th>ผล</th><th>ผู้ตัดสินใจ</th></tr></thead><tbody>'
+   +'<tr><td>แยกส่วนเกินไปตู้ใหม่ (ร่าง)</td><td>ตู้ 1 = 20 ตำแหน่ง · ตู้ 2 = '+(G.posN-sc.sum.cap)+' ตำแหน่ง · ยอดรวมครบ</td><td>Logistics Supervisor</td></tr>'
+   +'<tr><td>ตัดยอด Model ที่มี Order มากและเป็นเศษ</td><td>ต้องคุยลูกค้า · ระบบเสนอ Model ให้</td><td>Logistics + ลูกค้า</td></tr>'
+   +'<tr><td>เปลี่ยนเป็นส่งแบบกล่อง (Carton)</td><td>คำนวณใหม่โหมด Carton</td><td>Warehouse Supervisor</td></tr></tbody></table>'
+   +'<div class="sub">ตู้ที่มีจริงในหน้างาน: 20\' และ 40\' เท่านั้น (ไม่มี 45HC)</div>';
+  openModal('mOver')}
+$('splitGo').addEventListener('click',()=>{closeModals();showBanner('ok','✓ สร้างร่างตู้ที่ 2 แล้ว (ต้นแบบ) · ตู้ 1 เหลือ 20 ตำแหน่ง · ต้องตรวจทั้งสองแผนก่อน Save')});
+
+/* ---------- 1b · งานของฉัน (merged) ---------- */
+function renderWork(){
+  const L=SHIPS[cur],mine=k=>role!=='mgr'&&k>=1&&k<=6&&STG[k].own===role;
+  $('roleNote').textContent=ROLE[role].note;
+  $('pipe').innerHTML=STG.map(x=>{const c=L.filter(s=>s.st===x.n).length;
+    return '<div class="ps'+(mine(x.n)?' mine':'')+'"><span class="no">ขั้น '+x.n+(x.g?' · เข้าด้วย '+x.g:'')+'</span><span class="nm">'+esc(x.t)+'</span><b class="c num">'+c+'</b><span class="ow">'+(x.n<7?'ถัดไป: '+esc(STG[x.n].ow):'ปิดงาน · ล็อก')+'</span></div>'}).join('')
+   +'<div class="ps cx"><span class="no">ยกเลิก</span><span class="nm">Cancel</span><b class="c num">'+L.filter(s=>s.st==='x').length+'</b><span class="ow">Re-open ต้องอนุมัติ</span></div>';
+  const ord={stop:0,warn:1,cancel:2,info:3,ok:4};
+  if(role==='mgr'){
+    const open=L.filter(s=>s.st!=='x'&&s.st<7),by=k=>open.filter(s=>waitOf(s)===k);
+    $('waitH').textContent='ภาพรวมงานค้าง ('+open.length+' Shipment ยังไม่ปิด)';
+    $('wcards').innerHTML='<div class="card"><table><thead><tr><th>รอใคร</th><th class="r">จำนวน</th><th class="r">สีแดง</th><th>เรื่องที่ค้างนานสุด</th></tr></thead><tbody>'
+     +['log','wh'].map(k=>{const a=by(k);return '<tr><td><b>'+esc(ROLE[k].t)+'</b></td><td class="r num">'+a.length+'</td><td class="r num">'+a.filter(s=>s.sev==='stop').length+'</td><td>'+(o=>esc(o?o.id+' · '+o.age:'—'))(a.slice().sort((x,y)=>(y.mins||0)-(x.mins||0))[0])+'</td></tr>'}).join('')
+     +'</tbody></table><div class="sub" style="margin-top:8px">KPI On plan % และอายุงานค้างคำนวณจาก <code>shipment_events</code> (ข้อเสนอ · docs/audit/03 หัวข้อ 4)</div></div>';
+    return}
+  const list=L.filter(s=>waitOf(s)===role&&s.st!==7).sort((a,b)=>(ord[a.sev]-ord[b.sev])||((b.mins||0)-(a.mins||0)));
+  $('waitH').textContent='รอคุณ ('+ROLE[role].t+') · '+list.length+' เรื่อง';
+  $('wcards').innerHTML=list.length?list.map((s,i)=>{const nx=s.st==='x'?null:STG[s.st],cls=s.sev==='ok'?'info':s.sev;
+    const chip={stop:'c-stop',warn:'c-warn',info:'c-info',cancel:'c-cancel'}[cls],ct={stop:'หยุด',warn:'เฝ้าระวัง',info:'ปกติ',cancel:'Cancel'}[cls];
+    const btn=s.act==='draft'?'กรอกให้ครบ':s.act==='over'?'ดูทางแก้':s.act==='mApprove'?'พิจารณา Re-open':s.act==='load'?'📱 โหลดตู้':s.act==='p2'?(s.st===3?'ยืนยัน Dimension':'วางแผนโหลด'):(nx?nx.btn:'เปิด');
+    return '<div class="wcard '+cls+'"><div><div class="row" style="gap:8px"><span class="chip '+chip+'"><i></i>'+ct+'</span><span class="id">'+esc(s.id)+'</span><span class="meta">'+esc(s.dest)+(s.pl?' · '+s.pl+' Pallet':'')+'</span></div>'
+     +'<div style="margin-top:4px"><b>'+(nx?'ขั้นถัดไป: '+esc(nx.t)+' ('+nx.g+')':'Re-open หรือปิดเรื่อง')+'</b> · '+esc(s.why)+'</div><div class="meta">'+esc(s.age)+'</div></div>'
+     +'<button type="button" class="btn'+(cls==='stop'?' pri':'')+'" data-w="'+i+'">'+esc(btn)+'</button></div>'}).join('')
+   :'<div class="empty">✓ ไม่มีงานรอ '+esc(ROLE[role].t)+' ตอนนี้</div>';
+  $('wcards').querySelectorAll('[data-w]').forEach(b=>b.addEventListener('click',()=>{const s=list[+b.dataset.w];
+    if(s.act==='draft')openDraft(s);else if(s.act==='p2'){setPage('p2')}else if(s.act==='over'){setPage('p2');openOver()}else if(s.act==='mApprove')openModal('mApprove');else if(s.act==='load')openLoad(s);
+    else{const nx=STG[s.st];msg('p1msg','warn','ขั้นถัดไปของ '+s.id+': '+nx.t+' · ผู้ทำ '+nx.ow+' · ด่าน '+nx.g+': '+GD[nx.g]+' · (ต้นแบบนี้จำลองหน้าจอเฉพาะขั้น 1, 3, 4 และ 7)')}}));
+}
+
+/* ---------- Wizard ขั้น 1 · Order (merged: Duet NewShipment + G1) ---------- */
+let drShip=null,drLines=[];
+function openDraft(s){drShip=s||SHIPS[cur].find(x=>x.act==='draft');if(!drShip||drShip.st!==1){msg('p1msg','ok','ร่างนี้ยืนยัน Order ไปแล้ว');return}
+  drLines=[{m:'MDL-B200',q:1200},{m:'MDL-F600',q:480},{m:'MDL-ZERO',q:100}];
+  $('drReq').value='24/12/2026';$('drOt').value='OEM';$('drSb').value='';$('drTs').value='';$('drDest').value='';$('drPort').value='';$('drAck').checked=false;
+  openModal('mDraft');drCheck()}
+function drDate(v){const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v||'').trim());if(!m)return {ok:false,why:'รูปแบบ วว/ดด/ปปปป'};
+  const d=+m[1],mo=+m[2],y=+m[3];if(y>2500)return {ok:false,why:'ดูเหมือนปี พ.ศ. → ใช้ ค.ศ. ('+(y-543)+')'};if(y<2024||y>2028)return {ok:false,why:'ปีต้องอยู่ในช่วง 2024-2028'};
+  const dt=new Date(Date.UTC(y,mo-1,d));if(dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return {ok:false,why:'วันที่ไม่มีจริง'};
+  return {ok:true,why:'✓ '+String(d).padStart(2,'0')+'/'+String(mo).padStart(2,'0')+'/'+y,ymd:String(y).slice(2)+String(mo).padStart(2,'0')+String(d).padStart(2,'0')}}
+function drCheck(){
+  const r=drDate($('drReq').value),f=$('fdrReq');f.classList.toggle('bad',!r.ok);f.classList.toggle('good',r.ok);$('drReqHint').textContent=r.why;
+  const sel={'Order Type':$('drOt').value,'SHIP BY':$('drSb').value,'Type Shipment':$('drTs').value,'Destination':$('drDest').value,'Port':$('drPort').value};
+  const miss=Object.keys(sel).filter(k=>!sel[k]);if(!r.ok)miss.unshift('Request Date');
+  const ck=drLines.map(l=>Object.assign({},l,{k:mchk(l.m)})),bad=ck.filter(x=>x.k.c==='bad'),warn=ck.filter(x=>x.k.c==='warn');
+  $('drModels').innerHTML='<thead><tr><th>Model</th><th class="r">Qty</th><th>Part Master</th><th>รายละเอียด</th><th></th></tr></thead><tbody>'+ck.map((x,i)=>'<tr><td class="nw"><b>'+esc(x.m)+'</b></td><td class="r num">'+fmt(x.q)+'</td><td><span class="mchk '+x.k.c+'">'+esc(x.k.t)+'</span></td><td class="sub">'+esc(x.k.why)+'</td><td>'+(x.k.c==='bad'?'<button type="button" class="btn nw" data-drop="'+i+'">เอาออก</button>':'')+'</td></tr>').join('')+'</tbody>';
+  $('drModels').querySelectorAll('[data-drop]').forEach(b=>b.addEventListener('click',()=>{drLines.splice(+b.dataset.drop,1);drCheck()}));
+  $('drAckWrap').hidden=!warn.length;
+  const sb=$('drSb').value,id=r.ok&&sb?'PTM-'+r.ymd+'-'+(sb==='Air'?'A':'S')+'-001':'';
+  $('drId').innerHTML=esc(drShip.id)+' · Plan ID จะออกตอนยืนยัน Order'+(id?': <b>'+esc(id)+'</b>':'')+' · ไม่มีรหัส X อีก (ระบบปัจจุบันออก Plan ID ตั้งแต่ Save ครั้งแรก: <code>savePlan()</code> index.html:1952)';
+  const why=[];if(miss.length)why.push('ช่องบังคับ: '+miss.join(', '));if(bad.length)why.push('Model ใช้ไม่ได้: '+bad.map(x=>x.m).join(', '));if(!drLines.length)why.push('ยังไม่มี Model');if(warn.length&&!$('drAck').checked)why.push('ยังไม่รับทราบ Model ที่มี ⚠');
+  $('drMsg').innerHTML=why.length?'<div class="banner stop">🛑 G1 ยังไม่ผ่าน · '+esc(why.join(' · '))+'</div>':'<div class="banner ok">✓ G1 ผ่าน · ยืนยัน Order ได้</div>';
+  $('drGo').disabled=why.length>0;$('drGo').dataset.id=id}
+['drReq','drOt','drSb','drTs','drDest','drPort','drAck'].forEach(id=>{$(id).addEventListener('input',drCheck);$(id).addEventListener('change',drCheck)});
+$('drGo').addEventListener('click',()=>{const id=$('drGo').dataset.id,old=drShip.id,ws=drLines.filter(x=>mchk(x.m).c==='warn').map(x=>x.m);
+  Object.assign(drShip,{id,st:2,sev:ws.length?'warn':'info',dest:$('drDest').value+' · '+$('drPort').value,why:'Order ยืนยันแล้ว · รอคลังวางแผนโหลด'+(ws.length?' · ตรวจ Part Master '+ws.join(', ')+' ก่อน':''),age:'เพิ่งยืนยัน',mins:0,act:null,wait:null});
+  closeModals();msg('p1msg','ok','✓ ยืนยัน Order แล้ว · '+old+' → '+id+' · ส่งต่อคลังวางแผนโหลด · event: draft → order_confirmed (G1 ผ่าน)');renderWork()});
+$('drOpen').addEventListener('click',()=>{const s=SHIPS[cur].find(x=>x.act==='draft');if(s)openDraft(s);else msg('p3msg','ok','ร่างตัวอย่างยืนยัน Order ไปแล้วในต้นแบบนี้')});
+
+/* ---------- หน้าโหลดตู้บนมือถือ (merged: Duet Loading + G5 / G6) ---------- */
+let ld={s:null,pos:[],done:0,ph:[0,0,0,0,0]};
+function openLoad(s){s=s||SHIPS[cur].find(x=>x.st===6);if(!s){msg('p3msg','warn','ไม่มี Shipment ที่ "เตรียมของครบ" ใน Scenario นี้');return}
+  const sc=Object.values(SCN).find(x=>x.plan.planId===s.id);
+  ld={s,pos:sc?sc.pos.map((ps,i)=>({n:i+1,t:'#'+ps.map(p=>p.seq).join('+')+' '+ps.map(p=>p.model).join(' / '),h:ps.reduce((h,p)=>h+p.h,0)+' cm'+(ps.length>1||ps[0].kind==='y'?' · 2 ชั้น':'')})):Array.from({length:s.pl},(_,i)=>({n:i+1,t:'ป้าย Pallet P-'+String(i+1).padStart(2,'0'),h:''})),done:0,ph:[0,0,0,0,0]};
+  msg('ldMsg');openModal('mLoad');ldRender()}
+function ldRender(){const N=ld.pos.length,okSt=ld.s.st===6;
+  $('ldId').textContent=ld.s.id;$('ldN').textContent=ld.done+' / '+N;$('ldBar').style.width=(N?ld.done/N*100:0)+'%';
+  $('ldGate').innerHTML=okSt?'<div class="banner ok">✓ สถานะ 6 เตรียมของครบ · โหลดได้</div>':'<div class="banner stop">🛑 ยังไม่ถึงสถานะ 6 เตรียมของครบ · โหลดไม่ได้</div>';
+  $('ldScan').disabled=!okSt||ld.done>=N;
+  $('ldSeq').innerHTML=ld.pos.map((p,i)=>'<button type="button" class="'+(i<ld.done?'done':i===ld.done?'next':'')+'" data-ld="'+i+'"'+(okSt?'':' disabled')+'><span class="q num">'+p.n+'</span><span><b>'+esc(p.t)+'</b>'+(p.h?'<span class="sub"> · '+esc(p.h)+'</span>':'')+'</span><span>'+(i<ld.done?'✓':i===ld.done?'ถัดไป':'')+'</span></button>').join('');
+  $('ldSeq').querySelectorAll('[data-ld]').forEach(b=>b.addEventListener('click',()=>ldTap(+b.dataset.ld)));
+  const r=iso6346($('ldCont').value),f=$('fLdCont');f.classList.toggle('bad',!r.ok);f.classList.toggle('good',r.ok);$('ldContHint').textContent=(r.ok?'✓ ':'✕ ')+r.why;
+  const names=['ก่อนโหลด','กลางตู้','โหลดเสร็จ','ปิดตู้','Seal'];$('ldPh').textContent=ld.ph.filter(Boolean).length;
+  $('ldSlots').innerHTML=names.map((t,i)=>'<button type="button" class="slot'+(ld.ph[i]?' has':'')+'" data-lp="'+i+'"><b>'+(i+1)+'</b>'+esc(t)+'</button>').join('');
+  $('ldSlots').querySelectorAll('[data-lp]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.lp;ld.ph[i]=ld.ph[i]?0:1;ldRender()}));
+  const miss=[];if(!okSt)miss.push('สถานะ');if(ld.done<N)miss.push('Pallet '+ld.done+' / '+N);if(!r.ok)miss.push('Container No.');if(!$('ldSeal').value.trim())miss.push('Seal No.');if(ld.ph.filter(Boolean).length<5)miss.push('รูป '+ld.ph.filter(Boolean).length+' / 5');
+  $('ldGo').disabled=miss.length>0;$('ldWhy').textContent=miss.length?'ยังปิดงานไม่ได้: '+miss.join(' · '):'✓ พร้อมปิดงาน (G6)'}
+function ldTap(i){if(i<ld.done)return;if(i===ld.done){ld.done++;msg('ldMsg','ok','✓ ตำแหน่ง '+(i+1)+' เข้าตู้แล้ว')}else msg('ldMsg','stop','🛑 ผิดลำดับ · ต้องโหลดตำแหน่ง '+(ld.done+1)+' ก่อน (Poka-Yoke)');ldRender()}
+$('ldScan').addEventListener('click',()=>ldTap(ld.done));
+['ldCont','ldSeal'].forEach(id=>$(id).addEventListener('input',ldRender));
+$('ldGo').addEventListener('click',()=>{const s=ld.s;s.st=7;s.sev='ok';s.why='Delivered Complete · บันทึกจากหน้ามือถือ';s.age='ปิดงาน '+nowHM().slice(6);s.act=null;
+  TRIPS[cur].forEach(x=>{if(x.id===s.id){x.st='done';x.why='Delivered Complete · บันทึกจากหน้ามือถือ';x.stg=[1,1,1,1]}});
+  closeModals();renderBoard();renderWork();msg('p3msg','ok','✓ '+s.id+' ส่งแล้ว · ล็อกแผน · event: ready → delivered (G6 ผ่าน: Pallet ครบตามลำดับ, เลขตู้ ISO 6346, รูป 5 / 5)');msg('p1msg','ok','✓ '+s.id+' ปิดงานจากหน้ามือถือแล้ว')});
+$('ldOpen').addEventListener('click',()=>openLoad());
+
+/* ---------- 4b · Master Health (merged: Duet PartHealth + AS400 diff) ---------- */
+const HEALTH={total:4492,empty:96,lowH:32,checkable:4364,layerOk:2798,layerBad:1566,okNoBase:860,
+ issues:[
+  ['stop','ว่างทั้งแถว (Qty, ขนาด, น้ำหนัก = 0)',96,'เพิ่ม Model แล้วได้ Pallet 0 cm หนัก 7 kg (BL-03)','Block ตอนเพิ่ม Model · คลังกรอก'],
+  ['stop','Pallet H มากกว่า 0 แต่ไม่เกินฐาน 13 cm',32,'ความสูงและชั้นกล่องผิด','ตรวจกับของจริง'],
+  ['stop','Pallet H มากกว่า 600 cm',5,'สูงกว่าตู้ 269 cm น่าจะพิมพ์ผิด','แก้ค่า'],
+  ['stop','Pallet W × D = 1 × 1 cm',23,'CBM และผังพื้นผิด','แก้ค่า'],
+  ['warn','(Pallet H − 13) ÷ Carton H ไม่ลงตัว ±0.1 ชั้น',1566,'ความสูง Mix / Stack คลาด (DS-10)','ตอบ Q15 แล้วตรวจเป็นกลุ่ม'],
+  ['warn','Pallet H = 155 cm',341,'ค่าซ้ำผิดปกติ น่าจะเป็นค่าตั้งต้น','ตรวจกับของจริง'],
+  ['warn','Net/PC × Qty/Pallet > Gross/Pallet เกิน 0.01 kg',57,'Net มากกว่า Gross (เทียบตรง ๆ 397 แถว ส่วนใหญ่เป็นเศษปัดทศนิยม)','แก้น้ำหนัก'],
+  ['warn','Net/PC × Qty/Carton > Gross/Carton เกิน 0.01 kg',14,'ระดับกล่อง (เทียบตรง ๆ 394 แถว)','แก้น้ำหนัก'],
+  ['warn','Qty/Pallet ไม่ลงตัวกับ Qty/Carton',28,'จำนวนกล่องต่อ Pallet คลาด','ตรวจ'],
+  ['warn','ค่า 99 ในช่องขนาด',35,'น่าจะใช้แทน "ไม่ทราบ"','ตรวจ'],
+  ['warn','Net Weight/Pallet ≠ Net Weight/PC',21,'ความหมายช่องไม่ชัด (BL-04)','ตอบ Q2']
+ ]};
+let HROWS=[
+ {m:'MDL-ZERO',p:'ว่างทั้งแถว',v:'Qty 0 · ขนาด 0 · น้ำหนัก 0',fx:'คลังกรอกจากของจริง',s:''},
+ {m:'MDL-F600',p:'Pallet H 155 cm · ชั้นไม่ลงตัว',v:'(155 − 13) ÷ 30 = 4.73 ชั้น',fx:'133 cm (4 ชั้น) หรือ 163 cm (5 ชั้น)',s:''},
+ {m:'MDL-G700',p:'Pallet H มากกว่า 600 cm',v:'1,150 cm',fx:'ตรวจว่าเป็น 115 cm หรือไม่',s:''},
+ {m:'MDL-H800',p:'Net > Gross/Pallet',v:'Net รวม 51.0 > Gross 48.5 kg',fx:'ชั่งน้ำหนักจริง',s:''}
+];
+const ASDIFF=[
+ {k:'new',m:'MDL-J900',f:'Model ใหม่',a:'—',b:'Qty/Pallet 240 · Carton H 28 · Pallet H 125',ck:'(125 − 13) ÷ 28 = 4.0 ✓',sel:true},
+ {k:'chg',m:'MDL-F600',f:'Pallet H',a:'155',b:'133',ck:'(133 − 13) ÷ 30 = 4.0 ✓ แก้ปัญหา 155 cm',sel:false},
+ {k:'chg',m:'MDL-C300',f:'Pallet H',a:'125',b:'127',ck:'(127 − 13) ÷ 28 = 4.07 ✓',sel:false},
+ {k:'chg',m:'MDL-B200',f:'Gross/Carton',a:'25.40',b:'25.80',ck:'ไม่กระทบชั้นกล่อง',sel:false},
+ {k:'gone',m:'MDL-K010',f:'ไม่มีใน AS400',a:'มีใน CLC',b:'—',ck:'ไม่ลบอัตโนมัติ · แจ้งคลังตรวจ',sel:false,lock:true}
+];
+function renderHealth(){const H=HEALTH,pc=v=>fmt(v/H.checkable*100,1)+'%';
+  const k=[['Part Master ทั้งหมด',fmt(H.total),'ว่างทั้งแถว '+H.empty+' · Pallet H ≤ 13 cm '+H.lowH,''],['ตรวจชั้นกล่องได้',fmt(H.checkable),'= '+fmt(H.total)+' − '+H.empty+' − '+H.lowH,''],['ชั้นกล่องลงตัว ±0.1',fmt(H.layerOk),pc(H.layerOk)+' ของที่ตรวจได้','ok'],['ชั้นกล่องไม่ลงตัว',fmt(H.layerBad),pc(H.layerBad)+' · ลงตัว '+H.okNoBase+' แถวถ้าไม่หักฐาน 13 cm (Q15)','stop']];
+  $('hk').innerHTML=k.map(x=>'<div class="kpi"><span>'+esc(x[0])+'</span><b class="num">'+esc(x[1])+'</b><small>'+esc(x[2])+'</small>'+(x[3]?'<div class="meter"><i style="width:'+(x[3]==='ok'?H.layerOk:H.layerBad)/H.checkable*100+'%;background:var(--'+x[3]+')"></i></div>':'')+'</div>').join('');
+  $('hIssues').innerHTML='<thead><tr><th>ระดับ</th><th>ปัญหา</th><th class="r">แถว</th><th>กระทบ</th><th>ทางแก้ที่เสนอ</th></tr></thead><tbody>'+H.issues.map(r=>'<tr><td><span class="chip c-'+r[0]+'"><i></i>'+(r[0]==='stop'?'Block':'ตรวจ')+'</span></td><td><b>'+esc(r[1])+'</b></td><td class="r num">'+fmt(r[2])+'</td><td class="sub">'+esc(r[3])+'</td><td class="sub">'+esc(r[4])+'</td></tr>').join('')+'</tbody>';
+  $('hRows').innerHTML='<thead><tr><th>Model</th><th>ปัญหา / ค่า</th><th>ตัดสินใจ</th></tr></thead><tbody>'+HROWS.map((r,i)=>'<tr><td class="nw"><b>'+esc(r.m)+'</b></td><td>'+esc(r.p)+'<div class="sub">'+esc(r.v)+' · เสนอ: '+esc(r.fx)+'</div></td><td>'+(r.s?'<span class="chip c-info"><i></i>'+esc(r.s)+'</span>':'<div class="row" style="gap:6px"><button type="button" class="btn nw" data-hr="'+i+'" data-hs="รอคลังตรวจ">ส่งคลังตรวจ</button><button type="button" class="btn nw" data-hr="'+i+'" data-hs="รออนุมัติแก้ (Warehouse Supervisor)">เสนอแก้</button></div>')+'</td></tr>').join('')+'</tbody>';
+  $('hRows').querySelectorAll('[data-hr]').forEach(b=>b.addEventListener('click',()=>{HROWS[+b.dataset.hr].s=b.dataset.hs;renderHealth()}));
+  const cnt=k2=>ASDIFF.filter(x=>x.k===k2).length,selN=ASDIFF.filter(x=>x.sel&&x.k!=='done').length;
+  $('asSum').innerHTML='<span class="chip c-ok"><i></i>ใหม่ '+cnt('new')+'</span><span class="chip c-warn"><i></i>เปลี่ยน '+cnt('chg')+'</span><span class="chip c-idle"><i></i>ไม่มีใน AS400 '+cnt('gone')+'</span><span class="chip c-info"><i></i>เลือกแล้ว '+selN+'</span>';
+  $('asDiff').innerHTML='<thead><tr><th></th><th>Model</th><th>ช่อง</th><th class="r">CLC</th><th class="r">AS400</th><th>ตรวจ</th></tr></thead><tbody>'+ASDIFF.map((x,i)=>'<tr><td><input type="checkbox" data-as="'+i+'" aria-label="เลือก '+esc(x.m)+'"'+(x.sel?' checked':'')+(x.lock||x.k==='done'?' disabled':'')+'></td><td class="nw"><b>'+esc(x.m)+'</b></td><td>'+esc(x.f)+'</td><td class="r">'+esc(x.a)+'</td><td class="r">'+esc(x.b)+'</td><td class="sub">'+esc(x.k==='done'?'✓ นำเข้าแล้ว':x.ck)+'</td></tr>').join('')+'</tbody>';
+  $('asDiff').querySelectorAll('[data-as]').forEach(cb=>cb.addEventListener('change',()=>{ASDIFF[+cb.dataset.as].sel=cb.checked;renderHealth()}));
+  $('asGo').disabled=!(selN&&$('asBy').value)}
+$('asBy').addEventListener('change',renderHealth);
+$('asGo').addEventListener('click',()=>{const sel=ASDIFF.filter(x=>x.sel&&x.k!=='done');sel.forEach(x=>{x.k='done';x.sel=false});$('asMsg').textContent='✓ นำเข้า '+sel.length+' รายการ (ต้นแบบ) · ผู้อนุมัติ '+$('asBy').value+' · บันทึก audit_log: master_import · ค่าที่เปลี่ยนเก็บค่าเดิมไว้';renderHealth()});
+
+/* ---------- 3 · exceptions + modals ---------- */
+const QUEUE={
+ normal:[{c:'info',t:'Order ยืนยันแล้ว · รอวางแผนโหลด',p:'PTM-261223-S-002',o:'คลัง',sla:'วันนี้',m:'p2'},{c:'info',t:'โหลดตู้ตามลำดับ (มือถือ)',p:'PTM-261221-S-005',o:'คลัง',sla:'09:30',m:'load'}],
+ mix:[{c:'warn',t:'Stack = Y อัตโนมัติ 3 Model · ยืนยันสินค้าซ้อนได้',p:'PTM-261221-S-002',o:'WH FG Supervisor',sla:'ก่อนพิมพ์ Slip',m:'p2'},{c:'warn',t:'Slide ต้องส่ง Booking Request รอบใหม่',p:'PTM-261220-S-003',o:'Logistics',sla:'วันนี้ 12:00',m:'info'},{c:'info',t:'โหลดตู้ตามลำดับ (มือถือ)',p:'PTM-261221-S-005',o:'คลัง',sla:'09:30',m:'load'}],
+ error:[{c:'stop',t:'ตู้ล้น 27 / 20 · บันทึกไม่ได้',p:'PTM-261222-S-002',o:'Logistics Supervisor',sla:'ทันที',m:'mOver'},{c:'stop',t:'Delay 45 นาที ยังไม่ปิดงาน',p:'PTM-261221-S-001',o:'Warehouse',sla:'ทันที',m:'mDeliver'},{c:'short',t:'ชิ้นงานไม่พอจัดส่ง 2 Pallet · Slide / Cancel',p:'PTM-261221-S-005',o:'Logistics',sla:'ก่อน 09:30',m:'info'},{c:'stop',t:'Part Master ไม่ครบ (MDL-ZERO)',p:'Order ใหม่',o:'Warehouse',sla:'ก่อนวางแผน',m:'mBlock'},{c:'cancel',t:'ขอ Re-open แผนที่ Cancel',p:'PTM-261219-S-004',o:'Logistics Supervisor',sla:'วันนี้',m:'mApprove'}]
+};
+function renderQueue(){
+  const q=QUEUE[cur];
+  $('queue').innerHTML='<thead><tr><th>สถานะ</th><th>เรื่อง</th><th>แผน</th><th>ผู้รับผิดชอบ</th><th>ภายใน</th><th></th></tr></thead><tbody>'+q.map((x,i)=>'<tr><td><span class="chip c-'+x.c+'"><i></i>'+esc({stop:'หยุด',warn:'เฝ้าระวัง',info:'ข้อมูล',short:'ของไม่พอ',cancel:'ยกเลิก'}[x.c])+'</span></td><td><b>'+esc(x.t)+'</b></td><td>'+esc(x.p)+'</td><td>'+esc(x.o)+'</td><td>'+esc(x.sla)+'</td><td><button type="button" class="btn" data-q="'+i+'">เปิด</button></td></tr>').join('')+'</tbody>';
+  $('queue').querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{const x=q[+b.dataset.q];if(x.m==='p2')setPage('p2');else if(x.m==='mOver'){setPage('p2');openOver()}else if(x.m==='load')openLoad(SHIPS[cur].find(z=>z.id===x.p));else if(x.m==='info')msg('p3msg','warn',x.t+' · '+x.p+' · ผู้รับผิดชอบ '+x.o+' · ต้องมีรหัสเหตุผล (ต้นแบบนี้ไม่มีหน้าจอ Booking / Slide)');else openModal(x.m)}));
+}
+let lastFocus=null;
+function openModal(id){lastFocus=document.activeElement;const m=$(id);m.classList.add('open');const f=m.querySelector('select,input,textarea,button:not([data-close])');if(f)setTimeout(()=>f.focus(),30);if(id==='mApprove')apCheck();if(id==='mDeliver')dvCheck()}
+function closeModals(){document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+document.querySelectorAll('[data-modal]').forEach(b=>b.addEventListener('click',()=>openModal(b.dataset.modal)));
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeModals));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeModals()}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModals();closeHelp()}});
+$('raiseMaster').addEventListener('click',()=>{closeModals();setPage('p3');QUEUE[cur].unshift({c:'stop',t:'แก้ Part Master MDL-ZERO (แจ้งจาก Validation Block)',p:'Order ใหม่',o:'Warehouse Supervisor',sla:'ก่อนวางแผน',m:'mBlock'});renderQueue()});
+/* approval */
+function apCheck(){const c=$('apCode').value,t=$('apText').value.trim(),by=$('apBy').value,ack=$('apAck').checked;
+  $('apCount').textContent=t.length+' / 10';
+  $('apAudit').textContent='{\n  "type": "reopen",\n  "plan": "PTM-261219-S-004",\n  "reason_code": '+JSON.stringify(c||null)+',\n  "reason": '+JSON.stringify(t||null)+',\n  "approved_by": '+JSON.stringify(by||null)+',\n  "previous_cancel": {"reason": "ลูกค้าเลื่อนรับสินค้า", "at": "2026-12-19"},\n  "at": "'+new Date().toISOString().slice(0,16)+'"\n}';
+  $('apGo').disabled=!(c&&t.length>=10&&by&&ack)}
+['apCode','apText','apBy','apAck'].forEach(id=>{$(id).addEventListener('input',apCheck);$(id).addEventListener('change',apCheck)});
+$('apGo').addEventListener('click',()=>{closeModals();QUEUE[cur]=QUEUE[cur].filter(x=>!/Re-open/.test(x.t));SHIPS[cur].forEach(x=>{if(x.id==='PTM-261219-S-004'){x.st=2;x.sev='warn';x.why='Re-open แล้ว ('+$('apCode').value+') · กลับไปวางแผนโหลด · ประวัติ Cancel ยังอยู่';x.act=null;x.wait=null}});renderQueue();renderWork();setPage('p3');msg('p3msg','ok','✓ Re-open PTM-261219-S-004 แล้ว · event: reopen (เก็บประวัติ Cancel เดิม)')});
+/* delivered */
+function iso6346(c){c=String(c||'').toUpperCase().replace(/\s+/g,'');if(!/^[A-Z]{4}\d{7}$/.test(c))return {ok:false,why:'รูปแบบต้องเป็นตัวอักษร 4 ตัว + ตัวเลข 7 ตัว'};
+  const v=ch=>{if(/\d/.test(ch))return +ch;const x=10+ch.charCodeAt(0)-65;return x+Math.floor((x-1)/10)};
+  let s=0;for(let i=0;i<10;i++)s+=v(c[i])*Math.pow(2,i);const cd=(s%11)%10;
+  return cd===+c[10]?{ok:true,why:'Check digit ถูกต้อง ('+cd+')'}:{ok:false,why:'Check digit ไม่ตรง: ควรเป็น '+cd+' แต่พิมพ์ '+c[10]}}
+const PH={normal:[1,1,1,1,1],mix:[1,1,1,0,0],error:[1,1,0,0,0]};let photos=[1,1,1,0,0];
+function dvCheck(){const r=iso6346($('dvCont').value);const f=$('fCont');f.classList.toggle('bad',!r.ok);f.classList.toggle('good',r.ok);$('dvContHint').textContent=(r.ok?'✓ ':'✕ ')+r.why;
+  const need=$('dvPhotoReq').checked,n=photos.filter(Boolean).length;
+  const names=['ก่อนโหลด','กลางตู้ 50%','โหลดเสร็จ','ปิดตู้','Seal / Lock'];
+  $('slots').innerHTML=names.map((t,i)=>'<button type="button" class="slot'+(photos[i]?' has':'')+'" data-slot="'+i+'"><b>'+(i+1)+'</b>'+esc(t)+'<span>'+(photos[i]?'✓ มีรูป':'แตะเพื่อถ่าย')+'</span></button>').join('');
+  $('slots').querySelectorAll('[data-slot]').forEach(b=>b.addEventListener('click',()=>{photos[+b.dataset.slot]=photos[+b.dataset.slot]?0:1;dvCheck()}));
+  const req=['dvSeal','dvInv','dvBy','dvDate','dvTime','dvDrv','dvSub'].every(id=>$(id).value.trim());
+  const miss=[];if(!r.ok)miss.push('Container No.');if(!req)miss.push('ช่องบังคับ');if(need&&n<5)miss.push('รูป '+n+' / 5');
+  $('dvMsg').innerHTML=miss.length?'<div class="banner stop">🛑 ยังปิดงานไม่ได้: '+esc(miss.join(' · '))+'</div>':'<div class="banner ok">✓ พร้อมปิดงาน</div>';
+  $('dvGo').disabled=miss.length>0}
+['dvCont','dvSeal','dvInv','dvBy','dvDate','dvTime','dvDrv','dvSub','dvPhotoReq'].forEach(id=>{$(id).addEventListener('input',dvCheck);$(id).addEventListener('change',dvCheck)});
+$('dvGo').addEventListener('click',()=>{closeModals();SHIPS[cur].forEach(x=>{if(x.id==='PTM-261221-S-001'){x.st=7;x.sev='ok';x.why='Delivered Complete · บันทึกจากต้นแบบ';x.act=null;x.wait=null}});TRIPS[cur].forEach(x=>{if(x.id==='PTM-261221-S-001'){x.st='done';x.why='Delivered Complete · บันทึกจากต้นแบบ';x.stg=[1,1,1,1]}});QUEUE[cur]=QUEUE[cur].filter(x=>x.m!=='mDeliver');renderAll()});
+
+/* ---------- 4 · admin rules ---------- */
+function renderRules(){
+  $('rules').innerHTML='<thead><tr><th>Parameter</th><th class="r">ค่า</th><th>หน่วย</th><th>ที่มา</th></tr></thead><tbody>'+RULE_META.map(([k,t,u,src])=>'<tr><td><b>'+esc(t)+'</b><div class="sub">'+esc(k)+'</div></td><td class="r"><input type="number" step="0.1" data-rule="'+k+'" value="'+rules[k]+'" class="'+(rules[k]!==RULES0[k]?'chg':'')+'" aria-label="'+esc(t)+'"></td><td>'+esc(u)+'</td><td class="sub">'+esc(src)+'</td></tr>').join('')+'</tbody>';
+  $('rules').querySelectorAll('[data-rule]').forEach(inp=>inp.addEventListener('change',()=>{const v=Number(inp.value);if(!isFinite(v)||v<0){inp.value=rules[inp.dataset.rule];return}rules[inp.dataset.rule]=v;inp.classList.toggle('chg',v!==RULES0[inp.dataset.rule]);pubCheck();renderWs()}));
+  $('conts').innerHTML='<thead><tr><th>ตู้</th><th class="r">L×W×H (cm)</th><th class="r">ประตู H</th><th class="r">ตำแหน่ง</th><th class="r">Payload</th><th>ใช้งาน</th></tr></thead><tbody>'+CONTS.map((c,i)=>'<tr><td><b>'+c.k+'</b></td><td class="r num">'+c.L+'×'+c.W+'×'+c.H+'</td><td class="r num">'+(c.door?fmt(c.door,1):'—')+'</td><td class="r num">'+c.cap+'</td><td class="r num">'+(c.payload?fmt(c.payload):'ไม่มีข้อมูล')+'</td><td><label class="switch"><input type="checkbox" data-cont="'+i+'"'+(c.on?' checked':'')+'>'+(c.on?'เปิด':'ปิด')+'</label></td></tr>').join('')+'</tbody>';
+  $('conts').querySelectorAll('[data-cont]').forEach(cb=>cb.addEventListener('change',()=>{CONTS[+cb.dataset.cont].on=cb.checked;renderRules()}));
+  pubCheck();
+}
+function steps(){const chg=Object.keys(rules).some(k=>rules[k]!==RULES0[k]),t1=$('tReal').checked,t2=$('tRand').checked;
+  const s=[['แก้ค่า (Draft v12)',chg],['จำลองผลกระทบ',simDone&&chg],['ทดสอบ Order จริง',t1],['สุ่ม ≥ 40 ชุด',t2],['Admin อนุมัติ → มีผล',false]];
+  let curSet=false;$('ruleSteps').innerHTML=s.map(([t,d])=>{let c=d?'done':'';if(!d&&!curSet){c='cur';curSet=true}return '<div class="st '+c+'">'+(d?'✓ ':'')+esc(t)+'</div>'}).join('')}
+let simDone=false;
+function pubCheck(){const chg=Object.keys(rules).some(k=>rules[k]!==RULES0[k]),ok=chg&&simDone&&$('tReal').checked&&$('tRand').checked;$('publish').disabled=!ok;$('pubWhy').textContent=ok?'พร้อมส่งให้ Admin อนุมัติ':(!chg?'ต้องแก้ค่าอย่างน้อย 1 ค่า':!simDone?'กด "จำลองผลกระทบ" ก่อน':'ติ๊กการทดสอบให้ครบ');steps()}
+['tReal','tRand'].forEach(id=>$(id).addEventListener('change',pubCheck));
+$('resetRules').addEventListener('click',()=>{rules=Object.assign({},RULES0);simDone=false;$('simOut').textContent='กด "จำลองผลกระทบ" หลังแก้ค่า';renderRules();renderWs()});
+function simOne(sc,R){
+  const mixH=sc.pos.flat().filter(p=>p.kind==='mix').map(p=>p.h);
+  let extra=0;mixH.forEach(h=>{if(h>R.MIX_MAX_H)extra+=Math.ceil((h-R.MIX_BASE_H)/(R.MIX_MAX_H-R.MIX_BASE_H))-1});
+  const pos=sc.pos.length+extra,gross=sc.sum.goods+(sc.sum.skidsReal+extra)*R.PALLET_TARE_KG;
+  const door=259.7-R.STACK_CLEAR_CM,overDoor=sc.pos.filter(ps=>ps.reduce((h,p)=>h+p.h,0)>door).length;
+  return {pos,gross,overDoor,fits:pos<=sc.sum.cap&&!(R.DOOR_CHECK&&overDoor)};
+}
+$('simBtn').addEventListener('click',()=>{
+  const rows=Object.entries(SCN).map(([k,sc])=>{const a=simOne(sc,RULES0),b=simOne(sc,rules);
+    const cell=(x,y,d)=>'<td class="r num '+(y>x?'up':y<x?'dn':'')+'">'+fmt(x,d)+' → '+fmt(y,d)+'</td>';
+    return '<tr><td><b>'+esc({normal:'เคสปกติ',mix:'Mix + Stack',error:'เกินความจุ'}[k])+'</b></td>'+cell(a.pos,b.pos,0)+cell(a.gross,b.gross,1)+cell(a.overDoor,b.overDoor,0)+'<td>'+(b.fits?'<span class="chip c-ok"><i></i>ลงตู้</span>':'<span class="chip c-stop"><i></i>ไม่ลง</span>')+'</td></tr>'}).join('');
+  $('simOut').innerHTML='<table class="diff"><thead><tr><th>Scenario</th><th class="r">ตำแหน่ง</th><th class="r">Gross kg (Skid จริง)</th><th class="r">สูงกว่าประตู</th><th>ผล</th></tr></thead><tbody>'+rows+'</tbody></table><div class="sub" style="margin-top:6px">แบบย่อ: แตก Mix ที่สูงเกิน MIX_MAX_H, Tare × Skid จริง, ความสูงเทียบประตู − ระยะเผื่อ · ของจริงต้องรันเครื่องคำนวณเต็ม</div>';
+  simDone=true;pubCheck()});
+$('publish').addEventListener('click',()=>{$('pubWhy').textContent='✓ ส่งคำขออนุมัติ Rule v12 แล้ว (ต้นแบบ) · บันทึก Audit event: rule_change';$('publish').disabled=true});
+
+/* ---------- 5 · help drawer ---------- */
+const HELP={
+ p1:{t:'งานของฉัน · Andon',steps:['แท็บ "งานของฉัน": เลือกบทบาท แล้วดูแถบสถานะ 7 ขั้น (กรอบน้ำเงิน = ขั้นที่บทบาทนี้ต้องทำต่อ)','การ์ด "รอคุณ" เรียงแดงก่อน · กดปุ่มบนการ์ดเพื่อทำขั้นถัดไป','แท็บ "Andon Board": ดูแถบไฟ 4 ช่องบนสุดก่อน: แดง = ต้องจัดการเดี๋ยวนี้','การ์ดสีแดงขึ้นก่อนเสมอ · แตะการ์ดเพื่อทำขั้นถัดไป','กด 📺 TV เพื่อแสดงบนจอคลัง (ตัวใหญ่ ซ่อนเมนู)','ปุ่ม "ยังไม่ Judge" = เที่ยวที่เลยเวลาแต่ยังไม่ปิดงาน / Slide / Cancel'],poka:['สีมีข้อความกำกับทุกครั้ง (ไม่พึ่งสีอย่างเดียว)','Delay คิดเทียบแผนเดิม (ETD PTM รอบแรก) ไม่มีเวลา = 23:59','ทุกการเปลี่ยนสถานะต้องผ่านด่าน G1-G6 และบันทึกลง shipment_events'],tr:[['ไม่เห็นเที่ยวที่เพิ่งสร้าง','ยังไม่มี ETD PTM','ดูรายการรอยืนยัน Schedule','Logistics'],['การ์ดไม่ขึ้นใน "รอคุณ"','งานรอบทบาทอื่น','ดูแถบสถานะว่าค้างขั้นไหน','Supervisor ถ้าค้างเกิน 1 วัน'],['ไฟแดงกะพริบ','มีเรื่องหยุด','แตะการ์ดสีแดง','Supervisor ถ้าแก้ไม่ได้ใน 15 นาที']]},
+ p2:{t:'Loading Workspace',steps:['ดูแถบ "สถานะ Shipment": ขั้นที่กำลังทำเป็นสีน้ำเงิน · สีแดง = ด่านไม่ผ่าน','ตรวจ Model / ผล Part Master / Plan Qty / Actual ซ้ายบน','ดูด่านตรวจ: ✓ เขียวทุกข้อ หรือ ! เหลืองที่ต้องยืนยัน','ดูผังพื้นและกราฟความสูง: ไม่มีกล่องแดงนอกตู้ ไม่มีแท่งเกินเส้นแดง','ดูการ์ด Mix: สถานะ 125±5 cm','กด Save Loading Plan (ปุ่มเปิดเมื่อด่านผ่าน)','พิมพ์ Slip หลังบันทึกและ Dimension OK เท่านั้น ไม่งั้นมีลายน้ำ DRAFT','หลัง Save: WH FG กด Dimension OK หรือ NG (NG ต้องเลือกเหตุผล แล้วคลังแก้แผนใหม่)'],poka:['🛑 Save ถูกปิดเมื่อ: พื้นเกิน · Gross เกิน payload · สูงเกินตู้ · Master ไม่ครบ','⚠️ Stack = Y อัตโนมัติต้องยืนยันว่าสินค้าซ้อนได้','⚠️ ตำแหน่งที่สูงกว่าประตู ต้องซ้อนในตู้'],tr:[['ปุ่ม Save จาง','ด่านตรวจมี ✕','ดูข้อที่เป็นสีแดง','Supervisor เมื่อเป็นตู้ล้น'],['ปุ่ม Dimension ไม่ขึ้น','ยังไม่ได้ Save แผน','กด Save Loading Plan ก่อน','—'],['Gross ต่างจากระบบเดิม','นับ Tare ตาม Skid จริง','ใช้ค่าใหม่','—']]},
+ p3:{t:'Exception & Approval',steps:['หน้ามือถือ: สแกน QR ป้าย Pallet ตามลำดับหัวตู้ → ประตู · ผิดลำดับระบบไม่รับ','เปิดเรื่องจากคิว เรียงสีแดงก่อน','เลือกรหัสเหตุผล + เขียนคำอธิบาย ≥ 10 ตัวอักษร','เลือกผู้อนุมัติ + ติ๊กยืนยัน','ระบบบันทึก Audit event ที่เห็นในกล่องดำ'],poka:['ปุ่มยืนยันเปิดเมื่อกรอกครบเท่านั้น','Re-open ไม่ลบบันทึก Cancel เดิม','เลขตู้ตรวจ check digit ISO 6346 สด ๆ','Delivered Complete บนมือถือเปิดเมื่อ Pallet ครบตามลำดับ + เลขตู้ถูก + รูป 5 / 5','สร้างแผนขั้น 1: ช่องบังคับ 6 ช่อง และ Model ที่ Part Master ✕ ต้องเอาออกก่อน'],tr:[['ปุ่มยืนยันกดไม่ได้','ข้อมูลยังไม่ครบ','ดูช่องที่ยังว่าง','—'],['Check digit ไม่ตรง','พิมพ์เลขตู้ผิด','ดูเลขที่ตัวตู้อีกครั้ง / สแกน','Supervisor ถ้าเลขบนตู้ไม่ชัด']]},
+ p4:{t:'Master Config & Health',steps:['แท็บ Master Health: ดูจำนวนปัญหาแยกประเภท → ส่งคลังตรวจ หรือเสนอแก้ (ต้องมีผู้อนุมัติ)','นำเข้า AS400: เลือกเฉพาะแถวที่ต้องการ → เลือกผู้อนุมัติ → นำเข้า','แก้ค่าในตาราง Rule (ช่องที่แก้เป็นสีเหลือง)','กด "จำลองผลกระทบ" ดูก่อน / หลัง 3 Scenario','ทดสอบ Order จริง + สุ่ม ≥ 40 ชุด แล้วติ๊ก','กด "ขออนุมัติใช้ Rule v12" → Admin อนุมัติ → มีผลตามวันที่'],poka:['ปิด 45HC ไว้ เพราะหน้างานไม่มีตู้ 45 ฟุต','ทุก Rule มีเวอร์ชันและบันทึกลงแผนที่ใช้'],tr:[['ปุ่มขออนุมัติกดไม่ได้','ยังไม่จำลอง / ยังไม่ทดสอบ','ทำขั้นที่เหลือ','—']]}
+};
+function renderHelp(){const h=HELP[page]||HELP.p1,q=($('dSearch').value||'').trim().toLowerCase();const hit=s=>!q||String(s).toLowerCase().includes(q);
+  $('dTitle').textContent='Quick Help · '+h.t;
+  $('dBody').innerHTML='<div class="sub">WI ของหน้าที่เปิดอยู่ · ข้อมูลจาก docs/audit/02_user_guide_wi.md</div>'
+   +'<h4>ขั้นตอน</h4><ol>'+h.steps.filter(hit).map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>'
+   +'<h4>Poka-Yoke / ข้อควรระวัง</h4><ul>'+h.poka.filter(hit).map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>'
+   +'<h4>Troubleshooting</h4><table class="tbl"><thead><tr><th>อาการ</th><th>สาเหตุ</th><th>แก้เอง</th><th>ส่งต่อ</th></tr></thead><tbody>'+h.tr.filter(r=>r.some(hit)).map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function openHelp(){renderHelp();$('drawer').classList.add('open');$('drawer').setAttribute('aria-hidden','false');$('helpBtn').setAttribute('aria-expanded','true');setTimeout(()=>$('dClose').focus(),30)}
+function closeHelp(){if(!$('drawer').classList.contains('open'))return;$('drawer').classList.remove('open');$('drawer').setAttribute('aria-hidden','true');$('helpBtn').setAttribute('aria-expanded','false');$('helpBtn').focus()}
+$('helpBtn').addEventListener('click',()=>$('drawer').classList.contains('open')?closeHelp():openHelp());
+$('navHelp').addEventListener('click',openHelp);
+$('dClose').addEventListener('click',closeHelp);
+$('dSearch').addEventListener('input',renderHelp);
+$('dPrint').addEventListener('click',()=>window.print());
+
+function renderAll(){bannerOverride=null;photos=PH[cur].slice();renderBoard();renderWs();renderQueue();renderRules();renderWork();renderHealth();renderHelp()}
+renderAll();
+})();
+</script>
+</body>
+</html>
