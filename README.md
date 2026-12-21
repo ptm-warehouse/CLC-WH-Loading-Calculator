@@ -194,6 +194,13 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.91 · Rule table: กฎความสูงและน้ำหนักจากฐานข้อมูล
+
+- **กฎ 8 ค่า** (ความสูง Mix สูงสุด 130 · เป้า 125 · ฐาน 13 · ยื่นปกติ 6 · ยื่นกว้าง 12 cm · Pallet เปล่า 7 kg · กล่องใกล้กัน 3 cm / 8%) อ่านจากตาราง `rule_params` หลังเข้าสู่ระบบ (Roadmap 2.7 · PQ-05 · BL-12) · อ่านไม่ได้ใช้ค่าในโปรแกรมเหมือนเดิม · ค่าที่ผิดช่วงไม่ถูกใช้และแสดงเตือน
+- **ค่าเริ่มต้นในตาราง = ค่าในโปรแกรมทุกตัว** ผลคำนวณไม่เปลี่ยน (`CLC_CALC_VERSION` คงเดิม) · ทุกแผนที่บันทึกเก็บ `ruleStamp` (ค่ากฎที่ใช้ตอนคำนวณ)
+- **หน้า Users มีตาราง "⚙ กฎการคำนวณ"** แสดงค่า หน่วย version และที่มา · แก้ค่าในแอปไม่ได้ (ตารางอ่านอย่างเดียวผ่าน API) · เปลี่ยนค่าได้ด้วย migration หลังวัดก่อน / หลังกับ Order จริง + สุ่ม 40 ชุด (`clc-layout-measure`) เท่านั้น
+- **migration `20261221_rule_params.sql`** (ใช้กับ production แล้ว 21/12/2026 หลังลอง rollback ผ่าน: 8 แถว ค่าตรงกับโปรแกรม · admin อ่านได้ · แก้ไม่ได้ · anon อ่านไม่ได้) · ย้อนกลับ: `20261221_rule_params_rollback.sql` · ผู้ใช้อนุญาตแก้ schema 21/12/2026 · `tests/rules391.test.js`
+
 ### v3.90 · ถังขยะ: ลบแผนแล้วกู้คืนได้ (Soft delete)
 
 - **ลบแผน = ย้ายไปถังขยะ** (Roadmap 2.8 · DS-09): แผนและรูปถ่ายตู้ยังอยู่ในฐานข้อมูล แต่ซ่อนจากทุกหน้า · ปุ่ม "เลิกทำ" ขึ้นทันทีหลังลบ

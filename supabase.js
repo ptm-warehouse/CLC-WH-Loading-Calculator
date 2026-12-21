@@ -110,6 +110,8 @@ window.refreshData=async function(){if(!signedUser)return;try{
 const prevPlans=state.plans;
 const results=await Promise.all([fetchAllRows('part_master','model'),fetchAllRows('shipment_options','category'),fetchAllRows('destination_ports','destination'),fetchAllRows('shipment_plans','created_at',false)]);
 ['part_master','shipment_options','destination_ports','shipment_plans'].forEach((t,i)=>{lastSig[t]=rowsSig(results[i])});state.parts=results[0].map(fromPart);state.options=results[1].map(x=>({category:x.category,value:x.value}));state.destinations=results[2].map(x=>({destination:x.destination,port:x.port}));state.plans=results[3].map(fromPlan);
+// v3.91 · rules from public.rule_params (roadmap 2.7); if the table cannot be read the values in the code stay
+try{const rp=await cloud.from('rule_params').select('key,value,unit,label,version');if(rp&&!rp.error&&typeof applyRuleParams==='function')applyRuleParams(rp.data||[])}catch(e){console.warn('rule_params',e)}
 
 if(!results[3].length&&Array.isArray(window.clcLegacyPlans)&&window.clcLegacyPlans.length){for(const p of window.clcLegacyPlans){const {error}=await cloud.from('shipment_plans').upsert(toPlan(p));if(error)throw error;}window.clcLegacyPlans=[];localStorage.removeItem('clcPlansV2');const again=await cloud.from('shipment_plans').select('*').order('created_at',{ascending:false});if(again.error)throw again.error;state.plans=again.data.map(fromPlan);}
 if(window.clcNotifyDiff)window.clcNotifyDiff(prevPlans,state.plans);
