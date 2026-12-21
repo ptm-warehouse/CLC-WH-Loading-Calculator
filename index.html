@@ -2654,10 +2654,9 @@ async function saveBooking(){
   const miss=REQ_BK.filter(k=>!b[k]);
   if(miss.length){$('bkWarn').innerHTML='<div class="note" style="margin-top:10px"><b>กรอกให้ครบเพื่อ Delivered Complete:</b> '+miss.map(k=>BK_NAMES[k]).join(', ')+'</div>';return}
   const warns=[];
-  if(!/^[A-Z]{4}\d{7}$/.test(b.containerNo))warns.push('Container No. ไม่ตรงรูปแบบมาตรฐาน (ตัวอักษร 4 ตัว + ตัวเลข 7 ตัว เช่น ABCD1234567)');
   const dup=plans.find(x=>x.planId!==id&&x.booking&&x.booking.containerNo===b.containerNo&&!x.cancel);
   if(dup)warns.push('Container No. นี้ถูกใช้แล้วกับแผน '+dup.planId);
-  const snap=bkSnap(p);if(!stepPass('deliver',p)){bkRestore(p,snap);return}b.updatedAt=new Date().toISOString();p.booking=b;p.cancel=null;
+  const snap=bkSnap(p);if(!stepPass('deliver',p)){bkRestore(p,snap);return}if(!gatePass('G6',p,gateG6(p,b))){bkRestore(p,snap);return}b.updatedAt=new Date().toISOString();p.booking=b;p.cancel=null;
   if(!await persistPlan(p)){bkRestore(p,snap);return}
   closeModal('bookModal');renderAll();if(warns.length)alert('บันทึก Delivered Complete แล้ว แต่มีข้อสังเกต:\n- '+warns.join('\n- '));
 }
@@ -2922,7 +2921,18 @@ function shipStatus(p){if(!p)return 'saved';if(p.cancel&&typeof p.cancel==='obje
 // override is kept in payload.gateLog (to see which rule meets resistance before it blocks). From that day the same rules BLOCK the save.
 const GATE_BLOCK_FROM='2027-01-04';
 const gateMode=()=>localDay()<GATE_BLOCK_FROM?'warn':'block';
-const GATE_NAME={G3:'G3 · Dimension',G4:'G4 · Confirm Schedule',G5:'G5 · เตรียมของครบ',S:'สิทธิ์ตามขั้น',R:'รหัสเหตุผล'};
+const GATE_NAME={G3:'G3 · Dimension',G4:'G4 · Confirm Schedule',G5:'G5 · เตรียมของครบ',G6:'G6 · Delivered Complete',S:'สิทธิ์ตามขั้น',R:'รหัสเหตุผล'};
+// v3.88 · G6 Delivered Complete (roadmap 2.6): a full container (20FT / 40HC …) needs an ISO 6346 Container No. whose last digit is the check digit,
+// and a trip whose customer wants photos needs the 5 photos. Air / DHL / LCL have no container of their own, so their Container No. is not checked.
+const ISO6346_V=(()=>{const m={};let v=10;for(let i=0;i<26;i++){if(v%11===0)v++;m[String.fromCharCode(65+i)]=v;v++}return m})();
+function iso6346Digit(c){const s=String(c||'').toUpperCase();if(!/^[A-Z]{4}\d{6}/.test(s))return null;let sum=0;for(let i=0;i<10;i++)sum+=(i<4?ISO6346_V[s[i]]:+s[i])*Math.pow(2,i);return (sum%11)%10}
+function isFullContainer(p){return /^(20|40|45)/.test(String((p&&p.shipmentType)||'').trim())}
+function gateG6(p,b){const m=[];
+  if(isFullContainer(p)){const c=String(b.containerNo||'');
+    if(!/^[A-Z]{3}[UJZR]\d{7}$/.test(c))m.push('Container No. '+(c||'-')+' ไม่ตรงรูปแบบ ISO 6346 (ตัวอักษร 3 ตัว + U / J / Z / R + ตัวเลข 7 ตัว เช่น CSQU3054383)');
+    else{const d=iso6346Digit(c);if(d!==+c[10])m.push('Container No. '+c+' เลขตรวจสอบหลักสุดท้ายควรเป็น '+d+' · ตรวจว่าพิมพ์ผิดหรือไม่')}}
+  if(p.photoReq&&PH.loaded&&phCount(p.planId)<5)m.push('Customer ต้องการรูปถ่ายตู้ แต่มีรูป '+phCount(p.planId)+' / 5');
+  return m}
 // G4: a round that carries an ETD PTM date must be a real, bookable schedule. Only a NEW or CHANGED date is checked against today.
 function gateG4(p,r,prevDate){const m=[];if(!r.confDate)return m;
   if(dimKey(p)==='none')m.push('WH FG ยังไม่ยืนยัน Dimension (ขั้น 2 ต้องมาก่อน Schedule)');
