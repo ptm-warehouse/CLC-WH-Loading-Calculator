@@ -1,0 +1,101 @@
+-- CLC Warehouse · data fix 21/12/2026 (ผู้ใช้สั่ง: "แก้ Master ให้ถูกต้องตามระบบ simulation ต้องบวก 13cm"; Pallet มาตรฐาน 110 x 110 x 13 cm).
+-- Rows whose Pallet H is the height of the cartons alone (the calculator's pmBaseMissing() = true, index.html) get + 13 cm, so every
+-- Pallet H in Part Master includes the pallet. The calculator already added the 13 cm for these rows: heights / floor / stacking stay the same
+-- (checked on the 19 real plans + 40 random orders before applying). Pallet CBM follows (W x D x new H) where it was W x D x old H.
+-- 83 rows. Not changed: 10 rows whose Pallet H equals the Carton H (99 / 670 placeholders) and rows that fit neither way.
+-- Each row is updated only if it still has the old values. Old values are kept in public.part_master_hbackup_20261221.
+-- Rollback: 20261221_pallet_h_add_base_rollback.sql
+begin;
+create table if not exists public.part_master_hbackup_20261221 (model text primary key, pallet_h numeric not null, pallet_cbm numeric not null, new_pallet_h numeric not null, new_pallet_cbm numeric not null, backed_up_at timestamptz not null default now());
+alter table public.part_master_hbackup_20261221 enable row level security;
+with v(model, old_h, old_cbm, new_h, new_cbm) as (values
+  ('CD-0139ZS/XNWL', 107, 1.67464, 120, 1.67464),
+  ('GM-6919ZH/XNWL', 77, 1.7424, 90, 1.7424),
+  ('DMH-G229BT/XNID', 144.9, 1.75329, 157.9, 1.91059),
+  ('AVH-G225BT/XNRC', 101.4, 1.22694, 114.4, 1.38424),
+  ('DMH-ZS9350BT/XNGS', 88.8, 1.07448, 101.8, 1.23178),
+  ('AD-9298ZH7A/XNWL', 142, 1.562, 155, 1.705),
+  ('AVH-A2350BT/XNRC', 101.4, 1.22694, 114.4, 1.38424),
+  ('AVH-A2350BT/XNRI', 108.6, 1.31406, 121.6, 1.47136),
+  ('AVH-G125DVD/XNRC', 101.4, 1.22694, 114.4, 1.38424),
+  ('AVH-G219BT/XNID', 101.4, 1.22694, 114.4, 1.38424),
+  ('AVH-G225BT/XNRI', 108.6, 1.31406, 121.6, 1.47136),
+  ('AVH-G229BT/XNID', 101.4, 1.22694, 114.4, 1.38424),
+  ('CD-1767ZH/XNCN', 126.4, 1.52944, 139.4, 1.68674),
+  ('AVH-0059ZS91/XNES', 134.8, 1.63108, 147.8, 1.78838),
+  ('AVH-0059ZS91/XNEU', 134.8, 1.63108, 147.8, 1.78838),
+  ('AVH-269BT/XNID', 136, 1.6456, 149, 1.8029),
+  ('AVH-6368ZH03/XNTA', 144.5, 1.74845, 157.5, 1.90575),
+  ('AVH-7768ZH/XNCN', 144.5, 1.74845, 157.5, 1.90575),
+  ('AVH-7768ZH81/XNCN', 148, 1.7908, 161, 1.9481),
+  ('AVIC-Z730DAB/XNAU', 136.8, 1.65528, 149.8, 1.81258),
+  ('CD-1157ZH/XNWL', 136, 1.6456, 149, 1.8029),
+  ('CD-1867ZH/XNCN', 126.4, 1.52944, 139.4, 1.68674),
+  ('CD-1867ZH/XNIN', 126.4, 1.52944, 139.4, 1.68674),
+  ('CD-1927ZH/XNCN', 144, 1.7424, 157, 1.8997),
+  ('CDX-FM675/XN/JP', 96, 1.1616, 109, 1.3189),
+  ('CDX-P680/XN/ES', 43, 0.5203, 56, 0.6776),
+  ('DEH-S1250UB/XNCS', 129.9, 1.57179, 142.9, 1.72909),
+  ('DEH-S1250UB/XNGS', 129.9, 1.57179, 142.9, 1.72909),
+  ('DEH-S1250UB/XNGS1', 129.9, 1.57179, 142.9, 1.72909),
+  ('DEH-S1252UB/XNES', 129.9, 1.57179, 142.9, 1.72909),
+  ('DEH-S1253UB/XNES', 129.9, 1.57179, 142.9, 1.72909),
+  ('DEH-S19UB/XNID', 134.4, 1.62624, 147.4, 1.78354),
+  ('DEH-S2250UI/XNGS', 129.9, 1.57179, 142.9, 1.72909),
+  ('DEH-S4250BT/XNCS', 129.9, 1.57179, 142.9, 1.72909),
+  ('DEH-S4250BT/XNGS', 129.9, 1.57179, 142.9, 1.72909),
+  ('DEH-S5250BT/XNGS', 129.9, 1.57179, 142.9, 1.72909),
+  ('DEH-S720DAB/XNEW5', 129.9, 1.57179, 142.9, 1.72909),
+  ('DEH-X500BT/XNCS', 129.9, 1.57179, 142.9, 1.72909),
+  ('DEH-X5000BT/XNCS', 129.9, 1.57179, 142.9, 1.72909),
+  ('DEH-X7600HD/XNUC', 129, 1.5609, 142, 1.7182),
+  ('DEH-X7600S/XNUC', 129, 1.5609, 142, 1.7182),
+  ('DEH-X7650SD/XNCS', 129, 1.5609, 142, 1.7182),
+  ('DEH-X7650SD/XNGS1', 129, 1.5609, 142, 1.7182),
+  ('DEH-X7690SD/XNID', 129, 1.5609, 142, 1.7182),
+  ('DEH-X8600BH/XNUC', 129, 1.5609, 142, 1.7182),
+  ('DEH-X8600BS/XNUC', 129, 1.5609, 142, 1.7182),
+  ('DEH-X8600BT/XNEW5', 129, 1.5609, 142, 1.7182),
+  ('DEH-X8650BT/XNCS', 129, 1.5609, 142, 1.7182),
+  ('DEH-X8650BT/XNGS', 129, 1.5609, 142, 1.7182),
+  ('DEH-X9600BHS/XNUC', 129, 1.5609, 142, 1.7182),
+  ('DEH-X9650SD/XNCS', 129, 1.5609, 142, 1.7182),
+  ('DEH-5600/XNJP', 130, 1.573, 143, 1.7303),
+  ('DEH-6600/XNJP', 130, 1.573, 143, 1.7303),
+  ('DEH-790/XNJP', 129, 1.5609, 142, 1.7182),
+  ('DMH-A1350BT/XNRC', 144.9, 1.75329, 157.9, 1.91059),
+  ('DMH-A245BT/XNGS', 132, 1.5972, 145, 1.7545),
+  ('DMH-A5450BT/XNGS', 142, 1.7182, 155, 1.8755),
+  ('DMH-G225BT/XNCS', 144.9, 1.75329, 157.9, 1.91059),
+  ('DMH-G225BT/XNRC', 96.6, 1.16886, 109.6, 1.32616),
+  ('DMH-G225BT/XNRI', 103.8, 1.25598, 116.8, 1.41328),
+  ('DMH-ZF9350BT/XNGS', 133.2, 1.61172, 146.2, 1.76902),
+  ('DMH-ZS9350BT/XNCS', 133.2, 1.61172, 146.2, 1.76902),
+  ('DMH-Z5290BT/XNID', 101.4, 1.22694, 114.4, 1.38424),
+  ('DMH-Z5350BT/XNRC', 144.9, 1.75329, 157.9, 1.91059),
+  ('DMH-Z5350BT/XNRI', 103.8, 1.25598, 116.8, 1.41328),
+  ('DMH-Z5350BT/XNUR', 103.8, 1.25598, 116.8, 1.41328),
+  ('DMH-Z5350TV/XNCS', 144.9, 1.75329, 157.9, 1.91059),
+  ('DMH-Z6350BT/XNCS', 95.4, 1.15434, 108.4, 1.31164),
+  ('DMH-Z6350BT/XNGS', 95.4, 1.15434, 108.4, 1.31164),
+  ('DXT-S1269UB/XNGS', 123.6, 1.49556, 136.6, 1.65286),
+  ('FH-S820DAB/XNEW5', 137, 1.6577, 150, 1.815),
+  ('MVH-A210BT/XNEW', 108.6, 1.31406, 121.6, 1.47136),
+  ('MVH-G219BT/XNID', 144.9, 1.75329, 157.9, 1.91059),
+  ('NVF-0059ZS91/XNJP', 134.8, 1.63108, 147.8, 1.78838),
+  ('NVF-0639ZS/XNWL', 145.2, 1.75692, 158.2, 1.91422),
+  ('NXF-9178ZT/XNCS', 175, 2.1175, 188, 2.2748),
+  ('RD-5068ZH71C/XNUC', 145.6, 1.76176, 158.6, 1.91906),
+  ('RD-5068ZH71E/XNUC', 145.6, 1.76176, 158.6, 1.91906),
+  ('RD-5068ZH71F/XNUC', 145.6, 1.76176, 158.6, 1.91906),
+  ('SPH-DA250DAB/XNEW5', 103.8, 1.25598, 116.8, 1.41328),
+  ('SPH-T20BT/XNES', 101.4, 1.22694, 114.4, 1.38424),
+  ('YPM-MG2557ZB/XNWL', 80, 0.968, 93, 1.1253),
+  ('YPM-2217ZF/XN/UC', 100, 1.21, 113, 1.3673)
+), b as (
+  insert into public.part_master_hbackup_20261221 (model, pallet_h, pallet_cbm, new_pallet_h, new_pallet_cbm)
+  select v.model, v.old_h, v.old_cbm, v.new_h, v.new_cbm from v join public.part_master p on p.model = v.model and p.pallet_h = v.old_h and p.pallet_cbm = v.old_cbm
+  on conflict (model) do nothing returning model)
+update public.part_master p set pallet_h = v.new_h, pallet_cbm = v.new_cbm
+  from v where p.model = v.model and p.pallet_h = v.old_h and p.pallet_cbm = v.old_cbm;
+commit;

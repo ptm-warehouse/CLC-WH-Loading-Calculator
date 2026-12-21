@@ -249,59 +249,64 @@ flowchart TB
 
 ---
 
-## 5. Target Shipment State Machine (ฉบับรวมกับ Claude Duet)
+## 5. Target Shipment State Machine (ยืนยันแล้ว 21/12/2026: 5 ขั้น + Cancel)
 
-> หมายเหตุ 21/12/2026: ผู้ใช้ถามว่าควรมีกี่ขั้น · ข้อเสนอล่าสุดคือ 5 ขั้น + Cancel (รวม "ร่าง / Order ยืนยัน / วางแผนโหลด" เป็น "บันทึกแผนแล้ว" ที่ต้องผ่าน G1 + G2) ดู `05_compare_duet_merge.md` หัวข้อ 4.4 · แผนภาพด้านล่างยังเป็นแบบ 7 ขั้นจนกว่าผู้ใช้ยืนยัน
-
-แกนสถานะ 7 ขั้นมาจาก Claude Duet · ด่านตรวจ G1-G6 มาจาก Audit นี้ · ทุกลูกศรเขียนลง `shipment_events` (ข้อเสนอ ยังไม่มีในโค้ด)
+ผู้ใช้ยืนยันโมเดล 5 ขั้น 21/12/2026 (Q16) · แกนสถานะเดียวมาจาก Claude Duet แล้วยุบ "ร่าง / Order ยืนยัน / วางแผนโหลด" รวมเป็นขั้น 1 เพราะคนเดียวกันกรอก Order และคำนวณในหน้าเดียว · ด่านตรวจ G1-G6 มาจาก Audit นี้ · ทุกลูกศรจะเขียนลง `shipment_events` (Phase 2 · ยังไม่มีในโค้ด) · แบบ 7 ขั้นเดิมดู `05_compare_duet_merge.md` หัวข้อ 4.1
 
 ```mermaid
 stateDiagram-v2
   direction TB
-  Draft: 1 ร่าง · Logistics
-  OrderOK: 2 Order ยืนยัน · Logistics
-  Planned: 3 วางแผนโหลดแล้ว · คลัง
-  DimOK: 4 Dimension อนุมัติ · WH FG
-  Firm: 5 Schedule ยืนยัน · Logistics
-  Ready: 6 เตรียมของครบ · คลัง
-  Delivered: 7 ส่งแล้ว · ล็อกแก้ไม่ได้
-  Cancelled: Cancel · ต้องมีรหัสเหตุผล
-  [*] --> Draft
-  Draft --> OrderOK: G1 ช่องบังคับครบ และ Part Master ผ่าน
-  OrderOK --> Planned: G2 พื้น น้ำหนัก ความสูง Net ไม่เกิน Gross
-  Planned --> DimOK: G3 OK
-  Planned --> Planned: G3 NG พร้อมเหตุผล แล้วคำนวณใหม่
-  DimOK --> Firm: G4 ETD ถูกต้อง และมี Booking No.
-  Firm --> Ready: G5 เช็คครบทุก Pallet
-  Ready --> Firm: Slide พร้อมรหัสเหตุผล
+  Saved: 1 บันทึกแผนแล้ว · Logistics
+  DimOK: 2 Dimension อนุมัติ · WH FG
+  Firm: 3 Schedule ยืนยัน · Logistics
+  Ready: 4 เตรียมของครบ · คลัง
+  Delivered: 5 ส่งแล้ว · ล็อกแก้ไม่ได้
+  Cancelled: Cancel · ต้องมีเหตุผล
+  [*] --> Saved: G1 ช่องบังคับครบ และ Part Master ผ่าน + G2 พื้น น้ำหนัก ความสูง
+  Saved --> DimOK: G3 OK
+  Saved --> Saved: NG + เหตุผล
+  DimOK --> Saved: แก้ Load Plan
+  DimOK --> Firm: G4 ETD และ Booking No.
+  Firm --> Ready: G5
+  Ready --> Firm: Slide
   Firm --> Firm: Slide · จองรอบใหม่
-  Ready --> Delivered: G6 8 ช่อง เลขตู้ ISO 6346 รูป ลำดับโหลด
+  Ready --> Delivered: G6 8 ช่อง เลขตู้ ISO 6346 รูป
   Delivered --> [*]
-  Draft --> Cancelled
-  OrderOK --> Cancelled
-  Planned --> Cancelled
+  Saved --> Cancelled
   DimOK --> Cancelled
   Firm --> Cancelled
   Ready --> Cancelled
   note right of Cancelled
-    Re-open ต้องมีเหตุผลและผู้อนุมัติ
+    Re-open ต้องมีเหตุผล
     กลับไปสถานะก่อน Cancel
-    ประวัติ Cancel ยังอยู่ใน shipment_events
+    ประวัติเก็บใน cancelLog (v3.76)
   end note
 ```
 
-**Decision Gates (ข้อเสนอ)**
+G3 NG ต้องมีเหตุผลแล้วแก้แผน · แก้ Load Plan หลังขั้น 2 ต้องยืนยัน Dimension ใหม่
 
-| Gate | เข้าสถานะ | ตรวจอะไร | ปิด Finding |
+**Decision Gates**
+
+| Gate | เข้าสถานะ | ตรวจอะไร | สถานะในโค้ด |
 |---|---|---|---|
-| G1 | 2 Order ยืนยัน | Request Date, Order Type, Ship By, Type Shipment, Destination, Port ครบ · ปีอยู่ในช่วง ±2 · ทุก Model ผ่าน `partIssues()` · Qty > 0 · Actual ≥ 0 | WF-14, BL-03, BL-08, BL-09 |
-| G2 | 3 วางแผนโหลดแล้ว | พื้น ≤ ความจุ · Gross ≤ payload · ทุกตำแหน่งสูง ≤ ตู้ (และประตูถ้าซ้อนนอกตู้) · Net ≤ Gross · ยืนยันสินค้าซ้อนได้ · บันทึก `calcVersion` | BL-01, BL-02, BL-04..07, BL-17 |
-| G3 | 4 Dimension อนุมัติ | ปุ่ม OK / NG แยก · NG ต้องมีเหตุผล · สิทธิ์ใหม่ `dim.approve` (ข้อเสนอ ไม่มีในโค้ด · `03` ข้อ 2.4) | WF-03, WF-07 |
-| G4 | 5 Schedule ยืนยัน | ETD ≥ วันนี้ และ ≥ Request Date · Carrier · Booking No. · เขียน `etd` | WF-09, DS-12, BL-16 |
-| G5 | 6 เตรียมของครบ | สแกน QR ทุก Pallet · ของไม่พอต้อง Slide / Cancel พร้อมรหัส | UX-04, WF-04 |
-| G6 | 7 ส่งแล้ว | 8 ช่องเดิม · check digit ISO 6346 · รูป 5 ช่องเมื่อ `photoReq` · Pallet เข้าตู้ครบตามลำดับ · ล็อกแผน | WF-05, WF-06, WF-13 |
+| G1 + G2 | 1 บันทึกแผนแล้ว | ช่องบังคับ 6 ช่อง · ปีอยู่ในช่วง · Part Master ใช้คำนวณได้ · Qty > 0 · พื้น ≤ ความจุ · Gross ≤ payload · ทุกตำแหน่งสูง ≤ ตู้ | ✅ ทำแล้วใน v3.76 (`planSaveBlock()`, `floorOver()`) |
+| G3 | 2 Dimension อนุมัติ | ปุ่ม OK / NG แยก · NG ต้องมีเหตุผล · สิทธิ์ใหม่ `dim.approve` (ข้อเสนอ) | ⏳ Phase 2 (v3.85) |
+| G4 | 3 Schedule ยืนยัน | ETD ≥ วันนี้ และ ≥ Request Date · Carrier · Booking No. · เขียน `etd` | ⏳ Phase 2 (v3.81, v3.84) |
+| G5 | 4 เตรียมของครบ | เช็คครบทุก Pallet · ของไม่พอต้อง Slide / Cancel พร้อมเหตุผล | ⏳ Phase 2 (v3.84) · Phase 3 (QR) |
+| G6 | 5 ส่งแล้ว | 8 ช่องเดิม · check digit ISO 6346 · รูปเมื่อ `photoReq` · ล็อกแผน | 🟡 ล็อกแผนทำแล้วใน v3.76 · ISO 6346 / รูป Phase 2 (v3.87) |
 
-**จุดเสี่ยงของการเปลี่ยนมาใช้โมเดลนี้**
-- ⚠️ ต้องแปลงแผนเดิม 19 แผนให้มีสถานะเริ่มต้น (คำนวณจาก `boardStatus()` เดิมครั้งเดียว) และแผนที่ขาดช่องจำเป็น 3 แผนจะตกอยู่ที่ "ร่าง"
-- ⚠️ การบังคับด่านตรวจทำให้งานช้าลงในช่วงแรก ควรเปิดแบบ "เตือนก่อน 2 สัปดาห์ แล้วจึง Block"
-- ⚠️ ด่าน G2 เรื่องสินค้าห้ามซ้อนต้องเพิ่มคอลัมน์ใน `part_master` ซึ่งต้องได้รับอนุญาตก่อน (Q3)
+**ข้อมูลเดิมแต่ละขั้น (ใช้ตั้งสถานะเริ่มต้นของ 19 แผนเดิมครั้งเดียว)**
+
+| ขั้น | อ่านจาก `payload` |
+|---|---|
+| 1 | มีแถวใน `shipment_plans` |
+| 2 | `dimApproval.result = 'ok'` |
+| 3 | `fwd` รอบล่าสุดมี ETD ยืนยัน |
+| 4 | `prep` = เตรียมครบ |
+| 5 | `booking` ครบ 8 ช่อง (`bkComplete()`) |
+| Cancel | `cancel` ไม่ว่าง |
+
+**จุดเสี่ยง**
+- ⚠️ แผนเดิม 3 แผนที่ขาดช่องบังคับ ยังอยู่ขั้น 1 ได้ แต่ Save ใหม่ไม่ได้จนกว่าจะกรอกครบ (v3.76)
+- ⚠️ เปิดด่าน G3-G5 แบบ "เตือน" 2 สัปดาห์ก่อน แล้วจึง "Block"
+- ⚠️ ต้องมีบัญชี Logistics ก่อนแยกสิทธิ์ตามขั้น (v3.85)
