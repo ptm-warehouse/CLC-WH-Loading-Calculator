@@ -2514,6 +2514,7 @@ async function fwdCommit(p,f){
   const r={carrier:g('carrier'),bookingNo:g('bookingNo').toUpperCase().replace(/\s+/g,''),invoiceNo:g('invoiceNo'),refNo:g('refNo'),confDate:g('confDate'),confTime:g('confTime'),remark:g('remark')};
   if(r.confTime&&!r.confDate){alert('ระบุ ETD PTM Date ด้วย (ETD PTM Time ต้องมีวันที่)');return false}
   const snap=bkSnap(p),rs=fwdRounds(p).slice(),isNew=!rs.length||needRebook(p),now=new Date().toISOString();
+  if(!gatePass('G4',p,gateG4(p,r,isNew?'':String((rs[rs.length-1]||{}).confDate||''))))return false;
   if(isNew)rs.push(Object.assign({round:rs.length+1,forwarder:'',reqDate:localDay(),at:now},r));else rs[rs.length-1]=Object.assign({},rs[rs.length-1],r,{updAt:now});
   p.fwd=rs;const moved=fwdSyncSlides(p,rs.length-1);
   if(!await persistPlan(p)){bkRestore(p,snap);return false}
@@ -2531,7 +2532,9 @@ async function saveFwd(){
 // WH FG: Dimension OK, or NG = Re-calculate then Approve (no second check). Used by the Booking dialog and by the page "WH FG · ยืนยัน Dimension".
 async function dimCommit(p,v){
   const prev=p.dimApproval&&p.dimApproval.result||'';if(prev===(v||''))return true;
-  const snap=bkSnap(p);p.dimApproval=v?{result:v,at:new Date().toISOString()}:null;
+  const snap=bkSnap(p);let why='';
+  if(v==='ng'){why=gateReason('G3',p,'เหตุผลที่ Dimension NG ของ '+p.planId+' (จำเป็น) เช่น Pallet สูงเกิน, น้ำหนักเกิน, ขนาดไม่ตรง Master');if(why===null){bkRestore(p,snap);return false}}
+  p.dimApproval=v?Object.assign({result:v,at:new Date().toISOString()},why?{reason:why}:{}):null;
   if(!await persistPlan(p)){bkRestore(p,snap);return false}
   return true;
 }
@@ -2540,11 +2543,14 @@ async function saveDim(v){
   if(!await dimCommit(p,v)){bkDimMsg(p);return}
   renderAll();bkDimMsg(p);
 }
-function bkSnap(p){return JSON.stringify({booking:p.booking,slides:p.slides,cancel:p.cancel,fwd:p.fwd,dimApproval:p.dimApproval})}
-function bkRestore(p,s){const o=JSON.parse(s);p.booking=o.booking;p.slides=o.slides;p.cancel=o.cancel;if(o.fwd===undefined)delete p.fwd;else p.fwd=o.fwd;if(o.dimApproval===undefined)delete p.dimApproval;else p.dimApproval=o.dimApproval}
+function bkSnap(p){return JSON.stringify({booking:p.booking,slides:p.slides,cancel:p.cancel,fwd:p.fwd,dimApproval:p.dimApproval,gateLog:p.gateLog})}
+function bkRestore(p,s){const o=JSON.parse(s);p.booking=o.booking;p.slides=o.slides;p.cancel=o.cancel;if(o.fwd===undefined)delete p.fwd;else p.fwd=o.fwd;if(o.dimApproval===undefined)delete p.dimApproval;else p.dimApproval=o.dimApproval;if(o.gateLog===undefined)delete p.gateLog;else p.gateLog=o.gateLog}
 async function savePrep(v){
   const id=$('bookModal').dataset.plan,p=plans.find(x=>x.planId===id);if(!p)return;const prev=p.prep||'';if(prev===v)return;
-  p.prep=v;if(!await persistPlan(p)){p.prep=prev;$('bk_prep').value=prev;return}
+  const snap=JSON.stringify({prepShort:p.prepShort,gateLog:p.gateLog}),back=()=>{const o=JSON.parse(snap);['prepShort','gateLog'].forEach(k=>{if(o[k]===undefined)delete p[k];else p[k]=o[k]});p.prep=prev;$('bk_prep').value=prev};
+  if(v==='ready'&&!gatePass('G5',p,gateG5(p)))return back();
+  if(v==='short'){const why=gateReason('G5',p,'ของไม่พอ '+p.planId+': เหตุผล / ขาดอะไร (จำเป็น) แล้ว Slide หรือ Cancel ตามจริง');if(why===null)return back();p.prepShort=Object.assign({at:new Date().toISOString()},why?{reason:why}:{})}
+  p.prep=v;if(!await persistPlan(p))return back();
   renderAll();$('bkPrepMsg').textContent='✓ บันทึกสถานะจัดเตรียมแล้ว';
 }
 async function saveBooking(){
@@ -2766,6 +2772,26 @@ function planDetailData(p){
 // v3.83 · ONE Shipment status (5 steps + Cancel, docs/audit/04_system_flows.md section 5). The database derives the same value (clc_plan_status, migration 20261221_shipment_status.sql)
 const SHIP_STEPS=[['saved','1 บันทึกแผนแล้ว','Logistics'],['dim_ok','2 Dimension อนุมัติ','WH FG'],['firm','3 Schedule ยืนยัน','Logistics'],['ready','4 เตรียมของครบ','คลัง'],['delivered','5 ส่งแล้ว','คลัง']];
 function shipStatus(p){if(!p)return 'saved';if(p.cancel&&typeof p.cancel==='object')return 'cancelled';if(bkComplete(p))return 'delivered';if(p.prep==='ready')return 'ready';if(planDayIsEtd(p))return 'firm';if(p.dimApproval&&p.dimApproval.result==='ok')return 'dim_ok';return 'saved'}
+// v3.84 · Decision Gates G3-G5 (docs/audit/04_system_flows.md section 5). Until GATE_BLOCK_FROM they only WARN: the user may go on, and every
+// override is kept in payload.gateLog (to see which rule meets resistance before it blocks). From that day the same rules BLOCK the save.
+const GATE_BLOCK_FROM='2027-01-04';
+const gateMode=()=>localDay()<GATE_BLOCK_FROM?'warn':'block';
+const GATE_NAME={G3:'G3 · Dimension',G4:'G4 · Confirm Schedule',G5:'G5 · เตรียมของครบ'};
+// G4: a round that carries an ETD PTM date must be a real, bookable schedule. Only a NEW or CHANGED date is checked against today.
+function gateG4(p,r,prevDate){const m=[];if(!r.confDate)return m;
+  if(dimKey(p)==='none')m.push('WH FG ยังไม่ยืนยัน Dimension (ขั้น 2 ต้องมาก่อน Schedule)');
+  if(r.confDate!==prevDate&&r.confDate<localDay())m.push('ETD PTM '+dmy(r.confDate)+' เป็นวันที่ผ่านมาแล้ว');
+  const rq=String(p.requestDate||'').slice(0,10);if(ymdOk(rq)&&r.confDate<rq)m.push('ETD PTM '+dmy(r.confDate)+' ก่อน Request Date '+dmy(rq));
+  if(!r.carrier)m.push('ไม่มี Carrier Name');if(!r.bookingNo)m.push('ไม่มี Booking No.');return m}
+// G5: "เตรียมของครบ" only after Dimension and a confirmed Schedule (ขั้น 2 และ 3)
+function gateG5(p){const m=[];if(dimKey(p)==='none')m.push('WH FG ยังไม่ยืนยัน Dimension');if(!planDayIsEtd(p))m.push('ยังไม่มี Schedule ที่ Logistics ยืนยัน (ETD PTM)');return m}
+// true = go on. warn: confirm, and the override is logged on the plan; block: alert, nothing saved.
+function gatePass(g,p,msgs){if(!msgs.length)return true;const head='ด่าน '+GATE_NAME[g]+' ('+p.planId+')\n- '+msgs.join('\n- ');
+  if(gateMode()==='block'){alert(head+'\n\nแก้ให้ครบก่อนบันทึก');return false}
+  if(!confirm(head+'\n\nช่วงทดลองถึง '+dmy(GATE_BLOCK_FROM)+' ยังบันทึกต่อได้ (ระบบจะเก็บประวัติไว้) · ตั้งแต่ '+dmy(GATE_BLOCK_FROM)+' จะบันทึกไม่ได้\nบันทึกต่อหรือไม่?'))return false;
+  p.gateLog=(Array.isArray(p.gateLog)?p.gateLog:[]).concat([{gate:g,msgs,at:new Date().toISOString()}]).slice(-50);return true}
+// a reason that must be typed: empty = warn (go on after confirm) / block
+function gateReason(g,p,q){const why=(prompt(q,'')||'').trim();if(why)return why;return gatePass(g,p,['ไม่ได้ระบุเหตุผล'])?'':null}
 const EV_TXT={created:'สร้างแผน',baseline:'สถานะตั้งต้น (ย้ายข้อมูล)',status:'เปลี่ยนสถานะ',cancel:'Cancel',reopen:'Re-open',slide:'Slide',dim_ng:'Dimension NG',plan_edit:'แก้ Load Plan',deleted:'ลบแผน'};
 const stepName=k=>k==='cancelled'?'Cancel':((SHIP_STEPS.find(x=>x[0]===k)||[,k||'-'])[1]);
 function shipTimelineHtml(p){const st=shipStatus(p),i=SHIP_STEPS.findIndex(x=>x[0]===st);
