@@ -1,4 +1,5 @@
 // v3.86 · "งานของฉัน" by step permission (landing page) + Andon board (roadmap 2.2 / 2.3 / 2.11)
+process.env.TZ="Asia/Bangkok";   // the app reads delivery times as Bangkok time (+07:00); CI runs in UTC
 const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
