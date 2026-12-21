@@ -194,6 +194,14 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.89 · Banner แทน alert
+
+- **ข้อความแจ้งเตือนทุกจุดของแอป (alert 55 จุดใน `index.html` + 19 จุดใน `supabase.js`) ขึ้นเป็น Banner ด้านบนจอ** แทนหน้าต่าง pop-up ที่หยุดหน้าเว็บ (Roadmap 2.10 · UX-01)
+- Banner อยู่จนกว่าจะปิด (✕ หรือ Esc) เพื่ออ่านข้อความยาวได้ · ขึ้นบรรทัดตามข้อความเดิม · แสดงพร้อมกันได้ 3 อัน อันใหม่อยู่บน · ใช้ `role="alert"` ให้โปรแกรมอ่านหน้าจอ
+- คำถามยืนยัน (confirm) เหมือนเดิม ยังต้องตอบก่อนไปต่อ · หน้าพิมพ์ใช้ alert ของตัวเองเหมือนเดิม
+- ปุ่ม "แยกส่วนเกินไปตู้ใหม่" (2.9) ยังไม่ทำในเวอร์ชันนี้ เพราะต้องตัดสินว่าจะย้าย Model ไหนและต้องวัดก่อน/หลังกับ Order จริงตามกฎงาน Logic จัดวาง
+- ไม่มี migration · ไม่เปลี่ยนการคำนวณ · `tests/banner389.test.js`
+
 ### v3.88 · ด่าน G6 Delivered Complete: เลขตู้ ISO 6346 + รูปถ่ายตู้ครบ
 
 - **ด่าน G6 ตอนกด Save · Delivered Complete** (Roadmap 2.6) ใช้สวิตช์เดียวกับ G3-G5: เตือนและเก็บประวัติใน `gateLog` ถึง 03/01/2027 · บันทึกไม่ได้ตั้งแต่ 04/01/2027
