@@ -194,6 +194,14 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.90 · ถังขยะ: ลบแผนแล้วกู้คืนได้ (Soft delete)
+
+- **ลบแผน = ย้ายไปถังขยะ** (Roadmap 2.8 · DS-09): แผนและรูปถ่ายตู้ยังอยู่ในฐานข้อมูล แต่ซ่อนจากทุกหน้า · ปุ่ม "เลิกทำ" ขึ้นทันทีหลังลบ
+- **Loading History → 🗑 ถังขยะ**: รายการแผนที่ลบ (ลบเมื่อ / โดยใคร / จำนวน Model / รูป) · "กู้คืน" ได้ทั้งคนที่มีสิทธิ์ `plans.delete` และเจ้าของแผนที่มี `plans.delete_own` · "ลบถาวร" เฉพาะ `plans.delete` (ลบรูปใน R2 แล้วลบแผนแบบเดิม กู้คืนไม่ได้)
+- ประวัติใน `shipment_events`: เพิ่มชนิด `trash` และ `restore`
+- **migration `20261221_plan_trash.sql`** (ใช้กับ production แล้ว 21/12/2026 หลังลอง rollback ผ่าน: ลบแล้วเหลือ 18 / 19 แผน · ถังขยะแสดง 1 · กู้คืนกลับเป็น 19 · สถานะแผนไม่เปลี่ยน · event `trash,restore`) · ย้อนกลับ: `20261221_plan_trash_rollback.sql` (กู้คืนหรือลบถาวรแผนในถังขยะให้หมดก่อน)
+- ผู้ใช้อนุญาตแก้ schema 21/12/2026 · ไม่เปลี่ยนการคำนวณ · `tests/trash390.test.js` · ปรับ `tests/auth.test.js` (ลบ = `plan_trash` แทน DELETE)
+
 ### v3.89 · Banner แทน alert
 
 - **ข้อความแจ้งเตือนทุกจุดของแอป (alert 55 จุดใน `index.html` + 19 จุดใน `supabase.js`) ขึ้นเป็น Banner ด้านบนจอ** แทนหน้าต่าง pop-up ที่หยุดหน้าเว็บ (Roadmap 2.10 · UX-01)
