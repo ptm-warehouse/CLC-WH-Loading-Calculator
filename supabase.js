@@ -119,7 +119,7 @@ fillSelects();$('modelList').innerHTML=modelListHtml();renderAll();$('connection
 // which accepts nothing but booking / slides / cancel / prep / photoReq (everything else of the plan stays untouched).
 const DELIVERY_KEYS=['booking','slides','cancel','prep','photoReq'];
 // Forwarder booking rounds + WH FG dimension approval (migration 20261201_forwarder_booking.sql): sent only when the plan has them, so Slide / Cancel / Booking never depend on the migration.
-const DELIVERY_KEYS_OPT=['fwd','dimApproval','cancelLog'];   // cancelLog (v3.76 Re-open history): migration 20261221_cancel_log.sql
+const DELIVERY_KEYS_OPT=['fwd','dimApproval','cancelLog','gateLog','prepShort'];   // cancelLog (v3.76 Re-open history): migration 20261221_cancel_log.sql · gateLog / prepShort (v3.84 gates): migration 20261221_step_perms_reasons.sql
 async function saveDeliveryFields(p){
   const patch={};DELIVERY_KEYS.forEach(k=>{patch[k]=p[k]===undefined?null:p[k]});DELIVERY_KEYS_OPT.forEach(k=>{if(p[k]!==undefined)patch[k]=p[k]});
   const {error}=await cloud.rpc('plan_delivery_update',{p_plan_id:p.planId,p_patch:patch});

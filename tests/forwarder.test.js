@@ -51,7 +51,7 @@ const full=(date,time)=>({containerNo:'ABCD1234567',sealNo:'S1',loadingBy:'A',lo
   ok(saved.fwd.length===1&&saved.fwd[0].bookingNo==='BK-777'&&saved.fwd[0].updAt,'saving again edits the SAME round (no new round without a Slide)');
 
   // ---- 3. WH FG dimension: OK, or NG = re-calculate then approve, never a loop ----
-  await w.saveDim('ng');
+  {const pr=w.saveDim('ng');await new Promise(r=>setTimeout(r,5));$('rsCode').value='Pallet สูงเกิน';w.reasonOk();await pr}   // v3.85: NG needs a reason code
   ok(saved.dimApproval&&saved.dimApproval.result==='ng'&&/ไม่ตรวจซ้ำ/.test($('bkDimMsg').textContent),'WH FG NG recorded: "Re-calculate → Approve, no second check"');
   await w.saveDim('ok');ok(saved.dimApproval.result==='ok'&&$('bkDimMsg').textContent==='OK · Approve','WH FG OK recorded');
   await w.saveDim('');ok(saved.dimApproval===null&&$('bk_dim').value==='','cleared -> null (removes the key through plan_delivery_update)');
@@ -120,7 +120,7 @@ const full=(date,time)=>({containerNo:'ABCD1234567',sealNo:'S1',loadingBy:'A',lo
   w.plans=[];w.renderMgmtPerf();ok(/ยังไม่มีข้อมูล Forwarder/.test($('mgmtFwd').textContent),'no data: friendly empty message');
 
   // ---- 9. the Forwarder is NOT a CLC user: no Forwarder role / login / API ----
-  ok([...d.querySelectorAll('select option')].every(o=>!/forwarder/i.test(o.value))&&!/role\s*=\s*any[^;]*forwarder/i.test(fs.readdirSync(path.join(root,'supabase','migrations')).map(f=>fs.readFileSync(path.join(root,'supabase','migrations',f),'utf8')).join('\n')),'no "forwarder" role in the Users page or in the database role list');
+  ok([...d.querySelectorAll('select:not(#bk_reasonCode):not(#rsCode) option')].every(o=>!/forwarder/i.test(o.value))&&!/role\s*=\s*any[^;]*forwarder/i.test(fs.readdirSync(path.join(root,'supabase','migrations')).map(f=>fs.readFileSync(path.join(root,'supabase','migrations',f),'utf8')).join('\n')),'no "forwarder" role in the Users page or in the database role list');
   ok(!/forwarder[a-z]*\s*(api|login|webhook)/i.test(sbjs.replace(/\/\/.*$/mg,''))&&!/fetch\([^)]*forwarder/i.test(html),'no Forwarder API / login code');
 
   // ---- 10. access: view-only users cannot touch the Forwarder block ----

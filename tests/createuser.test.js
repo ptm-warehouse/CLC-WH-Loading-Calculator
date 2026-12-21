@@ -37,7 +37,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(JSON.stringify(t.roles[0].perms)===JSON.stringify(['plans.view','parts.view']),'perms sent by the page are accepted when they are known keys (duplicates dropped)');
   t=mk('admin');r=await t.call({...good,role:'admin',perms:['plans.view']});
   ok(r.status===200&&JSON.stringify(t.roles[0].perms)===JSON.stringify(ALL_PERMS),'admin role always gets every permission');
-  ok(ALL_PERMS.length===15&&JSON.stringify(ROLES)===JSON.stringify(['admin','logistics','warehouse','viewer']),'15 permission keys and 4 roles (same as the SQL)');
+  ok(ALL_PERMS.length===19&&JSON.stringify(ROLES)===JSON.stringify(['admin','logistics','warehouse','viewer']),'19 permission keys and 4 roles (same as the SQL)');
 
   for(const who of ['logistics','warehouse','viewer','none']){t=mk(who);r=await t.call(good);ok(r.status===403&&t.log.length===0,who+': 403, nothing created');}
   t=mk(null);r=await t.call(good);ok(r.status===401&&t.log.length===0,'not signed in: 401, nothing created');
@@ -131,7 +131,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   // admin role asks for confirmation
   confirms=[];confirmAns=false;$('nu_email').value='x@co.test';$('nu_pass').value=PW;$('nu_role').value='admin';created.length=0;w.nuOpen();$('nu_email').value='x@co.test';$('nu_pass').value=PW;$('nu_role').value='admin';await w.nuSave();
   ok(confirms.length===1&&/admin/.test(confirms[0])&&created.length===0,'creating an admin asks for confirmation first (cancel = nothing created)');
-  confirmAns=true;await w.nuSave();await sleep(30);ok(created.length===1&&created[0].role==='admin'&&created[0].perms.length===15,'confirmed admin: created with all 15 permissions');
+  confirmAns=true;await w.nuSave();await sleep(30);ok(created.length===1&&created[0].role==='admin'&&created[0].perms.length===19,'confirmed admin: created with all 19 permissions');
   // server error stays in the dialog
   createErr='อีเมลนี้มีบัญชีอยู่แล้ว (server)';w.nuOpen();$('nu_email').value='dup@co.test';$('nu_pass').value=PW;await w.nuSave();
   ok($('newUserModal').classList.contains('open')&&/สร้าง ID ไม่สำเร็จ: อีเมลนี้มีบัญชีอยู่แล้ว \(server\)/.test($('nuErr').textContent)&&!$('nuSave').disabled&&$('nu_pass').value===PW,'server error: shown in the dialog, button usable again, typed values kept for a retry');
