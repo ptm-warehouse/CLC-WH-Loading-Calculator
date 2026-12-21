@@ -8,8 +8,8 @@ setTimeout(()=>{
   const css=[...d.querySelectorAll('style')].map(s=>s.textContent).join('\n');
   const grps=[...d.querySelectorAll('nav .ngrp')];
   ok(grps.length===3&&grps.map(g=>g.querySelector('.nglab').textContent).join('|')==='ปฏิบัติงาน|รายงาน|ข้อมูลหลัก','3 menu groups: ปฏิบัติงาน · รายงาน · ข้อมูลหลัก');
-  ok(grps.map(g=>[...g.querySelectorAll('.navbtn')].map(b=>b.dataset.page).join()).join(' / ')==='dashboard,calculate,dimension,schedule,booking / history,mgmt / parts,dest,users','pages sit in the right group');
-  ok(d.querySelectorAll('nav .navbtn').length===10&&d.querySelector('.topwrap nav'),'all 10 menu buttons kept, still inside .topwrap');
+  ok(grps.map(g=>[...g.querySelectorAll('.navbtn')].map(b=>b.dataset.page).join()).join(' / ')==='mywork,dashboard,andon,calculate,dimension,schedule,booking / history,mgmt / parts,dest,users','pages sit in the right group');
+  ok(d.querySelectorAll('nav .navbtn').length===12&&d.querySelector('.topwrap nav'),'all 12 menu buttons kept (v3.86 + งานของฉัน, Andon), still inside .topwrap');
   ok(/@media\(min-width:1000px\)\{[\s\S]*nav\{position:fixed;top:0;left:0;bottom:0;width:var\(--sbw\)/.test(css),'wide screens: the menu is a fixed left sidebar');
   ok(/body \.top\{margin-left:var\(--sbw\)\}body \.layout\{padding-left:var\(--sbw\)\}/.test(css),'wide screens: header and page content start right of the sidebar');
   ok(/\.ngrp\{display:contents\}\.nglab,\.nbrand\{display:none\}/.test(css),'narrow screens: group labels hidden, buttons stay one tab bar');

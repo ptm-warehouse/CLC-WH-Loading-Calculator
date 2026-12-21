@@ -189,7 +189,7 @@ function makeSW(opts={},src=swSrc){
   ok(D.d.getElementById('schedule').classList.contains('active')&&D.d.querySelector('.navbtn[data-page="schedule"]').classList.contains('active'),'?page=schedule opens the Logistics · Schedule page');
   ok(!/page=/.test(D.w.location.search),'the ?page= parameter is removed after use');
   const D2=open({url:'https://clc.test/?page=users'});await tick(60);ok(!D2.d.getElementById('users').classList.contains('active'),'?page=users without the admin role does not open the Users page');
-  const D3=open({url:'https://clc.test/?page=%22%3E%3Cscript%3E'});await tick(60);ok(D3.d.querySelector('.page.active')&&D3.d.querySelector('.page.active').id==='dashboard','a malformed ?page= is ignored');
+  const D3=open({url:'https://clc.test/?page=%22%3E%3Cscript%3E'});await tick(60);ok(D3.d.querySelector('.page.active')&&D3.d.querySelector('.page.active').id==='mywork','a malformed ?page= is ignored (stays on the landing page)');
   P.swl.message.forEach(f=>f({data:{type:'clc-open',page:'booking'}}));ok(P.d.getElementById('booking').classList.contains('active'),'message from the service worker (notification click) opens that page');
   P.swl.message.forEach(f=>f({data:{type:'clc-open',page:'nonsense'}}));ok(P.d.getElementById('booking').classList.contains('active'),'a message for an unknown page changes nothing');
   // Thai + English + Japanese: the new header buttons are translated

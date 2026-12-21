@@ -194,6 +194,13 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.86 · หน้า "งานของฉัน" ตามสิทธิ์ขั้นตอน + Andon จอคลัง (Roadmap 2.2 / 2.3 / 2.11)
+
+- **หน้าแรก = "งานของฉัน"**: แสดงงานที่รอผู้ใช้ตามสิทธิ์ขั้นตอนของ v3.85 · warehouse: รอยืนยัน Dimension · รอเตรียมของ (ส่งภายใน 3 วัน, "ของไม่พอ" ขึ้นก่อน) · รอ Delivered Complete · logistics: รอ Confirm Schedule ("ต้องยืนยันใหม่" ขึ้นก่อน) · admin เห็นทุกขั้น · viewer ดูอย่างเดียว · บนสุดมี Andon ย่อ + รายการ 🔴 ต้องจัดการด่วน · ปุ่ม "เปิด" ไปที่ Delivery Booking ของแผนนั้น
+- **หน้า Andon (จอคลัง)** เปิดเป็นหน้าเดียวได้ (`?page=andon`) + ปุ่มเต็มจอ · เที่ยวส่งวันนี้ + งานค้างจากวันก่อน · ไฟ 4 สี: 🔴 Delay / ของไม่พอ / ต้องยืนยัน Schedule ใหม่ / Dimension ยังไม่ยืนยันเมื่อเหลือ ≤ 24 ชม. · 🟡 เหลือ ≤ 2 ชม. ยังไม่เตรียมครบ / Slide รอวันใหม่ · 🟢 ตามแผน · ⚫ สำเร็จ / Cancel · สีแดงขึ้นก่อน · อัปเดตเองทุก 1 นาทีเฉพาะตอนเปิดหน้านี้
+- ข้อมูลจริง ณ 21/12/2026: Andon วันนี้ 0 เที่ยว (ยังไม่มีแผนที่ยืนยัน ETD วันนี้) · warehouse รอ Dimension 14 แผน · logistics รอ Confirm Schedule 18 แผน
+- ไม่มี migration · ผลคำนวณ Load Plan ไม่เปลี่ยน · `tests/mywork386.test.js`
+
 ### v3.85 · สิทธิ์ตามขั้น + รหัสเหตุผล Slide / Cancel / NG / ของไม่พอ + Pareto (Roadmap 2.4 + 2.5)
 
 - **ใครทำขั้นไหน** (ผู้ใช้ยืนยัน 21/12/2026): ขั้น 2 Dimension = warehouse (WH FG) · ขั้น 3 Confirm Schedule = logistics · ขั้น 4 เตรียมของ + ขั้น 5 Delivered = warehouse · Slide / Cancel = ทั้งสอง · admin ทุกขั้น · สิทธิ์ใหม่ `step.dim`, `step.sched`, `step.prep`, `step.deliver` ปรับรายคนได้ในหน้า Users (แถว "ขั้นตอน Shipment")

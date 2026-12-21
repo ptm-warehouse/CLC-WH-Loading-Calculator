@@ -27,7 +27,7 @@ setTimeout(async()=>{
   let perms=[];w.clcCan=p=>perms.includes(p);d.body.dataset.role='viewer';
   const pages=()=>['dashboard','mgmt','calculate','parts','dest','booking','history','users'].filter(nav).join(',');
   perms=T.viewer;w.clcApplyAccess();ok(pages()==='dashboard,mgmt,calculate,parts,dest,booking,history','viewer: all data pages, no Users page');
-  perms=['plans.view_own'];w.clcApplyAccess();ok(pages()==='dashboard,mgmt,booking,history'&&$('dashboard').classList.contains('active'),'own plans only: no Calculate (needs Part Master), no Part / Destination pages');
+  perms=['plans.view_own'];w.clcApplyAccess();ok(pages()==='dashboard,mgmt,booking,history'&&$('mywork').classList.contains('active'),'own plans only: no Calculate (needs Part Master), no Part / Destination pages');
   perms=['plans.view','parts.view'];w.clcApplyAccess();ok(pages()==='dashboard,mgmt,calculate,parts,booking,history','plans + parts: Calculate appears, Destination page hidden');
   perms=['masters.view'];w.clcApplyAccess();ok(pages()==='dest'&&$('dest').classList.contains('active')&&!$('dashboard').classList.contains('active'),'only Destination-Port visible: the app switches to that page');
   perms=[];w.clcApplyAccess();ok(pages()===''&&$('noAccess').style.display===''&&![...d.querySelectorAll('.page')].some(x=>x.classList.contains('active')),'no permission at all: nothing visible, "ไม่มีสิทธิ์" message');
