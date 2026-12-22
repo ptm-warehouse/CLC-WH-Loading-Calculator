@@ -20,7 +20,11 @@ for (const y of B) {
   if (y.errors.length > x.errors.length) why.push('error ' + y.errors[0]);
   if (y.floor > x.floor) why.push(`พื้น ${x.floor}→${y.floor}`);
   if (y.physical > x.physical) why.push(`Pallet จริง ${x.physical}→${y.physical}`);
-  if ((y.mixLayers || 0) > (x.mixLayers || 0)) why.push(`ชั้น Mix ${x.mixLayers}→${y.mixLayers}`);
+  if ((y.tooHigh || 0) > (x.tooHigh || 0)) why.push(`สูงเกินเพดานตู้ ${y.tooHigh} ตำแหน่ง`);
+  // more Mix layers for the SAME cartons = worse packing. When the order saves a position or a pallet, cartons from that pallet now sit in a Mix,
+  // so the Mix layer count may rise: that is not a regression.
+  const saved = y.floor < x.floor || y.physical < x.physical || y.pallets < x.pallets;
+  if ((y.mixLayers || 0) > (x.mixLayers || 0) && !saved) why.push(`ชั้น Mix ${x.mixLayers}→${y.mixLayers}`);
   if (y.over && !x.over) why.push('เกินตู้ ' + y.overMsg);
   if (why.length) regress.push({ id: y.id, why });
   else if (diff.length) better++; else same++;
