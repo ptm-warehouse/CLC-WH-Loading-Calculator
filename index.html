@@ -644,10 +644,10 @@ function stackPullAdjacent(){
   if(ltype()==='carton'||allocations.length<2)return;const CB=isCombine();
   // twins (same Model, Qty, height) are interchangeable: after a move the planner may take the other twin, so the pass is repeated (at most 4 times)
   for(let pass=0;pass<4;pass++){let st;try{st=planStacking()}catch(e){return}
-    const pp=st.pairs.filter(p=>!CB||invOf(p.bottom.rows[0])===invOf(p.top.rows[0]));if(!pp.length||pp.every(p=>Math.abs(p.bottom.seq-p.top.seq)===1))return;
-    const partner=new Map();pp.forEach(p=>{partner.set(p.bottom.key,p.top.key);partner.set(p.top.key,p.bottom.key)});
+    const cs=st.positions.filter(c=>c.length>1&&(!CB||c.every(x=>invOf(x.rows[0])===invOf(c[0].rows[0]))));if(!cs.length||cs.every(chainAdjacent))return;
+    const mates=stackMates(cs);   // v3.93: every pallet of a stack (2 or more tiers) is pulled up after the first one
     const PI=palletInfoOf(allocations),byKey=new Map(PI.groups.map(g=>[g.key,g])),used=new Set(),next=[];
-    PI.groups.forEach(g=>{if(used.has(g.key))return;used.add(g.key);g.idx.forEach(i=>next.push(allocations[i]));const mk=partner.get(g.key),mg=mk&&byKey.get(mk);if(mg&&!used.has(mk)){used.add(mk);mg.idx.forEach(i=>next.push(allocations[i]))}});
+    PI.groups.forEach(g=>{if(used.has(g.key))return;used.add(g.key);g.idx.forEach(i=>next.push(allocations[i]));(mates.get(g.key)||[]).forEach(mk=>{const mg=byKey.get(mk);if(mg&&!used.has(mk)){used.add(mk);mg.idx.forEach(i=>next.push(allocations[i]))}})});
     if(next.length!==allocations.length||next.every((a,i)=>a===allocations[i]))return;allocations=next}}
 // documents (Slip, ใบส่งงาน, Sketch, Plan Detail) list the pallets in the same order the calculator uses (Invoice order v3.68, stacked pairs together v3.73),
 // so a plan saved before prints the same way; only the ORDER is taken, every value stays as saved
@@ -1340,7 +1340,7 @@ function soloPalletGroups(pal){
 function renderMixCalcPanel(){
   const el=$('mixCalcPanel');if(!el)return;PAL3.cards=[];
   const layouts=calculateMixPalletLayouts(),roles=new Map();
-  let stk=null;if(layouts.length||allocations.length){stk=planStacking();stk.pairs.forEach(x=>{roles.set(x.top.key,'L2');roles.set(x.bottom.key,'L1')})}
+  let stk=null;if(layouts.length||allocations.length){stk=planStacking();stk.positions.forEach(ps=>{if(ps.length>1)ps.forEach((x,i)=>roles.set(x.key,'L'+(i+1)))})}
   // v3.28: a card (table + 3D) for EVERY physical pallet in Pallet Seq order: Mix pallets, Pallet เศษ and one-Model pallets (a Stack = Y position = 2 cards, bottom then top)
   const entries=[],usedG=new Set();
   if(stk)stk.pls.forEach(pal=>{
@@ -1353,8 +1353,8 @@ function renderMixCalcPanel(){
   const isFullCard=e=>!!(e.pal&&!e.pal.mix&&e.pal.kind==='full'),foldedN=FULL_CARDS_SHOWN?0:entries.filter(isFullCard).length,shown=DIMS_HIDDEN?[]:(FULL_CARDS_SHOWN?entries:entries.filter(e=>!isFullCard(e)));
   const cards=shown.map(({g,pal,unit,units})=>{
     const modelNames=[...new Set(g.heightGroups.flatMap(hg=>hg.types.map(t=>t.model)))];const colorOf=m=>MIX_COLORS[modelNames.indexOf(m)%MIX_COLORS.length];
-    const role=pal?roles.get(pal.key):roles.get('mix:'+g.group.toLowerCase()),isL2=role==='L2'||g.topFree,sp=pal&&stackPartner(stk,pal),
-      stackNote=sp?(sp.role==='L2'?'▲ ซ้อนบน Pallet #'+sp.other.seq+' ('+esc(palTitle(sp.other))+' · ล่าง สูง '+fmtI(sp.other.h)+' cm)':'▼ รับ Pallet #'+sp.other.seq+' ('+esc(palTitle(sp.other))+' · บน สูง '+fmtI(sp.other.h)+' cm) ซ้อนด้านบน')+' · สูงรวมคู่ = '+fmtI(sp.pair.bottom.h)+' + '+fmtI(sp.pair.top.h)+' = '+fmtI(sp.pair.bottom.h+sp.pair.top.h)+' cm (ตู้ '+stk.H+' cm)':'',statusClass=!g.valid?'mix-bad':(g.inRange||isL2)?'mix-ok':'mix-warn';
+    const role=pal?roles.get(pal.key):roles.get('mix:'+g.group.toLowerCase()),isL2=(!!role&&role!=='L1')||g.topFree,sp=pal&&stackPartner(stk,pal),
+      stackNote=sp?(sp.chain.length>2?'ซ้อน '+sp.chain.length+' ชั้น · Pallet นี้อยู่ชั้น '+sp.role.slice(1)+' · '+sp.chain.map((x,i)=>'ชั้น '+(i+1)+' #'+x.seq+' ('+fmtI(x.h)+' cm)').join(' · ')+' · สูงรวม '+fmtI(sp.chain.reduce((t,x)=>t+x.h,0))+' cm (ตู้ '+stk.H+' cm)':(sp.role==='L2'?'▲ ซ้อนบน Pallet #'+sp.other.seq+' ('+esc(palTitle(sp.other))+' · ล่าง สูง '+fmtI(sp.other.h)+' cm)':'▼ รับ Pallet #'+sp.other.seq+' ('+esc(palTitle(sp.other))+' · บน สูง '+fmtI(sp.other.h)+' cm) ซ้อนด้านบน')+' · สูงรวมคู่ = '+fmtI(sp.pair.bottom.h)+' + '+fmtI(sp.pair.top.h)+' = '+fmtI(sp.pair.bottom.h+sp.pair.top.h)+' cm (ตู้ '+stk.H+' cm)'):'',statusClass=!g.valid?'mix-bad':(g.inRange||isL2)?'mix-ok':'mix-warn';
     const rows=g.stack.map(x=>{const layer=x.layer;
       const detail=layer.byModel.map(m=>esc(m.model)+' × '+fmt(m.count)).join('<br>');
       const orient=layer.byOrientation.map(o=>esc(o.model)+' · '+fmtI(o.width)+' × '+fmtI(o.depth)+' cm · กว้าง '+fmt(o.across)+' × ยาว '+fmt(o.along)+' (Grid '+fmt(o.gridCapacity)+') · จัดจริง '+fmt(o.count)+(o.rotated?' (หมุน 90°)':'')).join('<br>');
@@ -1609,9 +1609,9 @@ function noteItems(p){
 function slipStackData(p){
   try{return withPlanCtx(p,()=>{
     const st=planStacking(),by=new Map(),plain=pl=>pl&&{seq:pl.seq,name:pl.kind==='mix'?pl.label:pl.rows[0].shipmentModel,rem:pl.kind==='rem',h:pl.h,gross:pl.gross,units:pl.units};
-    st.pairs.forEach(pr=>{const a=Math.min(pr.bottom.seq,pr.top.seq),b=Math.max(pr.bottom.seq,pr.top.seq),tot={gross:pr.bottom.gross+pr.top.gross,h:pr.bottom.h+pr.top.h};by.set(pr.bottom.seq,Object.assign({tag:'Stack '+a+'-'+b,role:'▼'},tot));by.set(pr.top.seq,Object.assign({tag:'Stack '+a+'-'+b,role:'▲'},tot))});   // v3.55: + the stacked Gross kg and height of the pair
+    st.positions.forEach(c=>{if(c.length<2)return;const tot={gross:c.reduce((t,x)=>t+x.gross,0),h:c.reduce((t,x)=>t+x.h,0)},tag=chainTag(c);c.forEach((x,i)=>by.set(x.seq,Object.assign({tag,role:i===0?'▼':c.length>2?'▲'+(i+1):'▲'},tot)))});   // v3.93: a stack of 3+ tiers = one tag, ▼ bottom, ▲2 / ▲3 above   // v3.55: + the stacked Gross kg and height of the pair
     st.pls.forEach(pl=>{if(pl.units)by.set(pl.seq,{tag:'Stack ×2',role:''})});
-    const pos=[];st.positions.forEach((ps,k)=>{if(ps[1]||ps[0].units)pos.push({row:Math.floor(k/2)+1,right:k%2===1,out:k>=st.cap,b:plain(ps[0]),t:plain(ps[1])})});
+    const pos=[];st.positions.forEach((ps,k)=>{if(ps[1]||ps[0].units)pos.push({row:Math.floor(k/2)+1,right:k%2===1,out:k>=st.cap,b:plain(ps[0]),t:plain(ps[1]),up:ps.slice(1).map(plain)})});
     return {by,pos,manual:st.layoutManual,odd:st.positions.length%2===1,floor:st.positions.length,cap:st.cap};
   })}catch(e){return null}
 }
@@ -1639,9 +1639,10 @@ function allocDetailHtml(p,tot,opt){
       :'<td class="stkc" rowspan="'+rs+'"><span class="rk st">'+esc(pair.tag)+'</span>'+(pair.role?'<b>'+fmtI(pair.gross)+' kg</b><span>'+(FX?'H ':'110 × 110 × ')+fmtI(pair.h)+'</span>':'')+'</td>'):'<td class="stkc nil" rowspan="'+rs+'">–</td>';
   let h='',k=0;
   const ivOf=u=>invOf(al[u.rows[0]]),sep='<tr class="ivsep"><td colspan="'+(11+(IV?1:0)+(CK?3:0))+'"></td></tr>';
-  for(let x=0;x<items.length;x++){const it=items[x],nx=items[x+1],joined=!!(it.pair&&nx&&nx.pair&&nx.pair.tag===it.pair.tag&&(!IV||ivOf(it)===ivOf(nx)));k++;
+  for(let x=0;x<items.length;x++){const it=items[x],run=[it];while(it.pair){const q=items[x+run.length];if(q&&q.pair&&q.pair.tag===it.pair.tag&&(!IV||ivOf(it)===ivOf(q)))run.push(q);else break}   // v3.93: every pallet of one stack (2 or more tiers) shares one Stack cell
+    const joined=run.length>1;k++;
     if(IV&&x>0&&ivOf(it)!==ivOf(items[x-1]))h+=sep;
-    const span=it.rows.length+(joined?nx.rows.length:0),units=joined?[it,nx]:[it];
+    const span=run.reduce((t,u)=>t+u.rows.length,0),units=run;
     units.forEach((u,ui)=>{const n0=u.rows.length;u.rows.forEach((i,ri)=>{const a=al[i],first=ri===0;no++;
       const tr='<tr class="g'+(k%2)+(first&&(u.mix||(u.pair&&ui===0))?' grpt':'')+'"><td class="ctr">'+no+'</td>'+(IV?'<td class="ctr ivc">'+esc(invLabel(invOf(a)))+'</td>':'')+'<td class="mdl'+(String(a.shipmentModel||'').length>19?' l':String(a.shipmentModel||'').length>15?' m':'')+'"><b>'+esc(a.shipmentModel||'-')+'</b>'+'</td>'
         +(first?'<td class="ctr rng" rowspan="'+n0+'">'+u.seqStart+'</td><td class="ctr rng" rowspan="'+n0+'">'+u.seqEnd+'</td>':'')
@@ -1651,7 +1652,7 @@ function allocDetailHtml(p,tot,opt){
         +(first?'<td class="rkc" rowspan="'+n0+'">'+remarkOf(i,u,true,n0)+'</td>':'')
         +(CK&&first?('<td class="ck" rowspan="'+n0+'"></td>').repeat(3):'')+'</tr>';
       h+=tr})});
-    if(joined)x++}
+    x+=run.length-1}
   if(PAD){const blank='<td></td>'.repeat(11+(IV?1:0))+(CK?'<td class="ck"></td>'.repeat(3):'');for(let q=0;q<PAD;q++){k++;h+='<tr class="g'+(k%2)+' pd">'+blank+'</tr>'}}
   const colg=FX?'<colgroup>'+(IV?[3,3.5,16,3,3,4.5,9,5,5,12,7.5,9]:[3,18.5,3,3,5,9,5,5,12,7.5,9.5]).concat(CK?[6.5,6.5,6.5]:[]).map(v=>'<col style="width:'+v+'%">').join('')+'</colgroup>':'';
   return '<table class="pat'+(FX?' fxt':'')+'">'+colg+'<thead><tr><th class="ctr" rowspan="2" style="width:8mm">No.</th>'+(IV?'<th class="ctr" rowspan="2" style="width:9mm">Inv.</th>':'')+'<th rowspan="2">Type Model</th><th class="ctr" colspan="2">Skid No.</th><th class="r" rowspan="2" style="width:13mm">Qty/ Pallet</th><th class="r" rowspan="2" style="width:15mm">Total Qty</th><th class="r" rowspan="2" style="width:13mm">Net kg /Pallet</th><th class="r" rowspan="2" style="width:15mm">Gross kg /Pallet</th><th class="ctr" rowspan="2" style="width:29mm">D × W × H (cm)</th><th class="ctr" rowspan="2" style="width:27mm">Stack รวม<br><small>Gross · D×W×H</small></th><th rowspan="2" style="width:24mm">Remark</th>'+(CK?'<th class="ctr ckh ckg" colspan="3">Confirm Check</th>':'')+'</tr><tr><th class="ctr" style="width:10mm">1st</th><th class="ctr" style="width:10mm">End</th>'+(CK?'<th class="ctr ckh" style="width:19mm">Carton</th><th class="ctr ckh" style="width:19mm">Pack STD</th><th class="ctr ckh" style="width:19mm">Pallet</th>':'')+'</tr></thead><tbody>'+h+'</tbody><tfoot><tr><td colspan="'+(IV?6:5)+'">TOTAL</td><td class="r">'+fmt(tot.qty)+'</td><td class="r">'+fmtI(tot.net)+'</td><td class="r">'+fmtI(tot.gross)+'</td><td class="ctr" colspan="2">'+fmt(tot.pallets)+' plt · '+fmt(tot.cbm)+' m³</td><td></td>'+(CK?'<td colspan="3"></td>':'')+'</tr></tfoot></table>';
@@ -1846,7 +1847,8 @@ function sketchPlanSvg(sc){
     const x=Math.floor(k/2)*PW,y=y0+(k%2)*PW,b=ps[0],pair=ps.length>1,c=b.kind==='mix'?'#fff1b8':b.kind==='rem'?'#ffe3cf':simColor(b.rows[0].shipmentModel),cx=x+PW/2;
     s+='<rect x="'+(x+3)+'" y="'+(y+3)+'" width="'+(PW-6)+'" height="'+(PW-6)+'" rx="6" fill="'+c+'" fill-opacity="'+(b.kind==='mix'||b.kind==='rem'?1:.3)+'" stroke="'+(pair?'#1f6fb5':b.kind==='solo'||b.kind==='full'?c:col[b.kind]||col.solo)+'" stroke-width="'+(pair?5:3)+'"/>';
     const one=pl=>pl.kind==='mix'?(pl.mixNo?'Mix '+pl.mixNo:'Mix'):code(pl.byModel[0].model);
-    if(pair)s+=stack(cx,y,[['▲ '+ps[1].seq,25],[one(ps[1]),19,600],['▼ '+ps[0].seq,25],[one(ps[0]),19,600]]);
+    if(ps.length>2)s+=stack(cx,y,ps.slice().reverse().map((q,i)=>[(i===ps.length-1?'▼ ':'▲'+(ps.length-i)+' ')+q.seq+' '+one(q),ps.length>3?12:15,700]));   // v3.93: 3+ tiers, top first
+    else if(pair)s+=stack(cx,y,[['▲ '+ps[1].seq,25],[one(ps[1]),19,600],['▼ '+ps[0].seq,25],[one(ps[0]),19,600]]);
     else if(b.kind==='mix')s+=stack(cx,y,[[String(b.seq),42],[one(b),22,700],[b.byModel.length+' Model',19,600]]);
     else s+=stack(cx,y,[[String(b.seq),String(b.seq).length>2?40:46,700,b.kind==='rem'?'เศษ':b.units?'×2':''],[code(b.byModel[0].model),23,600]]);
   });
@@ -1868,7 +1870,8 @@ function sketchData(p){
       g.svg=pal3dSvg({pl,g:lay,colorOf:simColor},{yaw:-34,pitch:28},330,290,false);
       g.levels=palletLevels(pl,layouts);g.ctn=pl.rows.reduce((s,a)=>s+Math.floor(n(a.ctnNo)),0)});
     const models_=[...new Set(models.map(m=>m.model))].map(m=>({model:m,color:simColor(m),qty:pls.reduce((s,pl)=>s+(pl.byModel.find(x=>x.model===m)?.qty||0),0),seqs:pls.filter(pl=>pl.byModel.some(x=>x.model===m)).map(pl=>pl.seq)})).filter(m=>m.seqs.length);
-    const pairs=st.pairs.map(x=>({a:Math.min(x.bottom.seq,x.top.seq),b:Math.max(x.bottom.seq,x.top.seq),bottom:x.bottom.seq,top:x.top.seq,h:x.bottom.h+x.top.h}));
+    const pairs=st.tiers>2?st.positions.filter(c=>c.length>1).map(c=>({tag:chainTag(c),bottom:c[0].seq,ups:c.slice(1).map(x=>x.seq),h:c.reduce((t,x)=>t+x.h,0)}))
+      :st.pairs.map(x=>({a:Math.min(x.bottom.seq,x.top.seq),b:Math.max(x.bottom.seq,x.top.seq),bottom:x.bottom.seq,top:x.top.seq,h:x.bottom.h+x.top.h}));
     return {st,sc,container,plan:sketchPlanSvg(sc),ls:SK_LS,groups,models:models_,pairs,gross:pls.reduce((s,pl)=>s+pl.gross,0),type:$('containerType').value,H:st.H};
   });
 }
@@ -1898,9 +1901,9 @@ function sketchParts(p){
   const info=(l,v,c)=>'<div'+(c?' class="'+c+'"':'')+'><span>'+l+'</span><b>'+esc(v===undefined||v===null||v===''?'-':v)+'</b></div>';
   const side='<div class="side"><div class="info">'+info('Request Date',dmy(p.requestDate),'hl')+info('ETD PTM',planDay(p)?dmy(planDay(p)):WAIT_CONF)+info('Delivery',planDay(p)?(planTime(p)||'-')+' น.':'-')+info('Destination · Port',(p.destination||'-')+' · '+(p.port||'-'))+info('Order / Ship',[p.orderType,p.shipBy].filter(Boolean).join(' · '))+info('Container',D.type+' · '+C.L+'×'+C.W+'×'+C.H+' cm')
     +info('Physical Pallet',D.st.physical+' ใบ','hl')+info('พื้นตู้ใช้',D.st.floorUsed+' / '+D.st.cap+' ตำแหน่ง'+(C.over.length?' · '+C.over.length+' เกินตู้':''),C.over.length?'bad':'')+info('Gross',fmtI(D.gross)+' kg')+'</div>'
-    +'<h4>แผนผังพื้นตู้ (มองจากด้านบน) · เลข = Pallet No. · ▲/▼ = ซ้อน 2 ชั้น</h4><div class="plan">'+D.plan+'</div>'
+    +'<h4>แผนผังพื้นตู้ (มองจากด้านบน) · เลข = Pallet No. · ▲/▼ = ซ้อน'+(D.st.tiers>2?' (▲2 ▲3 = ชั้นที่ 2, 3)':' 2 ชั้น')+'</h4><div class="plan">'+D.plan+'</div>'
     +'<div class="lg">'+D.models.map(m=>'<span><i style="background:'+m.color+'"></i><b>'+esc(m.model)+'</b> · '+fmt(m.qty)+' pcs · No. '+esc(rangeList(m.seqs))+'</span>').join('')+'</div>'
-    +(D.pairs.length?'<div class="pairs"><h4>Stack (ซ้อน 2 ชั้น)</h4>'+D.pairs.map(x=>'<span>Stack '+x.a+'-'+x.b+' <small>▼'+x.bottom+' ▲'+x.top+' · '+fmtI(x.h)+' cm</small></span>').join('')+'</div>':'')+'</div>';
+    +(D.pairs.length?'<div class="pairs"><h4>Stack ('+(D.st.tiers>2?'ซ้อนสูงสุด '+D.st.tiers+' ชั้น':'ซ้อน 2 ชั้น')+')</h4>'+D.pairs.map(x=>x.tag?'<span>'+esc(x.tag)+' <small>▼'+x.bottom+' '+x.ups.map((u,i)=>'▲'+(i+2)+' '+u).join(' ')+' · '+fmtI(x.h)+' cm</small></span>':'<span>Stack '+x.a+'-'+x.b+' <small>▼'+x.bottom+' ▲'+x.top+' · '+fmtI(x.h)+' cm</small></span>').join('')+'</div>':'')+'</div>';
   // paginate the pallet cards: row height = tallest card of the row
   const hOf=x=>Math.max(P.picH+.8,sketchCardLines(x)*P.lh+2.4),rows=[];
   for(let i=0;i<D.groups.length;i+=P.cols){const r=D.groups.slice(i,i+P.cols);rows.push({r,h:Math.max(...r.map(hOf))})}
@@ -2006,7 +2009,7 @@ function manualConfirm(){
 }
 // v3.81 · the calculator version is stored in every saved plan (calcVersion); a plan saved by an older version shows a note until it is recalculated
 // CLC_CALC_VERSION changes ONLY when the calculation (layout / heights / weights) changes, not with every app version
-const CLC_CALC_VERSION='3.81.0';
+const CLC_CALC_VERSION='3.93.0';
 function calcVerNote(p){const e=$('calcVerNote');if(!e)return;const v=p&&p.planId?String(p.calcVersion||''):CLC_CALC_VERSION;if(v===CLC_CALC_VERSION){e.style.display='none';e.innerHTML='';return}
   e.innerHTML='<b>ℹ แผนนี้คำนวณด้วย'+(v?'เวอร์ชัน '+esc(v):'เวอร์ชันก่อน 3.81')+'</b> · ปัจจุบัน '+CLC_CALC_VERSION+' · กด ↻ Recalculate from Master แล้ว Save เพื่อใช้สูตรล่าสุด';e.style.display=''}
 function recalculateAll(){generateAllocations();renderCalc();calcVerNote(null)}   // v3.21 hand-set (Manual) pallets keep their quantity
@@ -2896,7 +2899,7 @@ function planDetailData(p){
       order:models.map(m=>({model:m.model,desc:(partFor(m.model)||{}).description||'',plan:m.planQty,actual:m.actualQty,ship:effectiveQty(m)})),
       alloc:allocations.map((a,i)=>{const g=PI.byRow.get(i)||{seq:'-',kind:'full',label:'',rows:[a]};return {a,g,first:g.rows[0]===a,multi:g.rows.length>1,skid:skidLabel(a)}}),
       sum:{models:models.length,ctn:allocations.reduce((s,a)=>s+n(a.ctnNo),0),pallets,qty:totalQty,net,gross:grossGoods+tare,cbm:calculateTotalCBM(),tare},
-      cont:{type,L:csp.L,W:csp.W,H,cap:st.cap,used:st.floorUsed,pairs:st.pairs.length,physical:st.physical,stackOn:st.on,over:Math.max(0,st.floorUsed-st.cap)},
+      cont:{type,L:csp.L,W:csp.W,H,cap:st.cap,used:st.floorUsed,pairs:st.pairs.length,tiers:st.tiers,physical:st.physical,stackOn:st.on,over:Math.max(0,st.floorUsed-st.cap)},
       legend:[...new Set(models.map(m=>m.model))].map(m=>'<i style="background:'+simColor(m)+'"></i>'+esc(m)).join(''),
       sc:allocations.length?buildScene(st):null};
   });
@@ -3508,11 +3511,61 @@ function planStacking(){
       const x=pls.filter(q=>q.canTop&&!used.has(q)&&q.kind!=='full'&&q.gross>p.top.gross+1e-9&&q.gross<=p.bottom.gross+1e-9&&p.bottom.h+q.h<=H).sort((a,b)=>b.gross-a.gross||cmpId(a,b))[0];
       if(x){used.delete(p.top);used.add(x);p.top=x}})
   }
-  const topOf=new Map(pairs.map(p=>[p.bottom,p.top])),isTop=new Set(pairs.map(p=>p.top));let positions=[];
-  pls.forEach(pl=>{if(isTop.has(pl))return;positions.push(topOf.has(pl)?[pl,topOf.get(pl)]:[pl])});
+  // v3.93 · Stefan 22/12/2026: more than 2 tiers are allowed (mostly 2). The only limits: the container ceiling, and the heavier pallet below (no top-load
+  // weight limit yet). Only when the pairs above still leave the floor over capacity, one floor position at a time is emptied: every pallet of the lightest
+  // single pallet or pair (a Pallet เศษ / Mix first) is moved onto another position whose top pallet can carry it (flat top, <= MIX_MAX_H, not lighter),
+  // lowest stack first, until the floor fits or nothing more fits. Hand-made pairs are never taken apart.
+  const chainsOf=()=>{const tp=new Map(pairs.map(p=>[p.bottom,p.top])),it=new Set(pairs.map(p=>p.top));
+    return pls.filter(pl=>!it.has(pl)).map(b=>{const c=[b];while(tp.has(c[c.length-1]))c.push(tp.get(c[c.length-1]));return c})};
+  if(on){
+    let ch=chainsOf();
+    const cmpT=(a,b)=>{const x=a.rows.map(r=>String(r.shipmentModel||'')).join('+'),y=b.rows.map(r=>String(r.shipmentModel||'')).join('+');return x<y?-1:x>y?1:a.seq-b.seq};
+    const hOf=c=>c.reduce((t,q)=>t+q.h,0),top=c=>c[c.length-1],hand=new Set();pairs.forEach(p=>{if(p.manual){hand.add(p.bottom);hand.add(p.top)}});
+    if(ch.length>cap){
+      const wOf=c=>c.reduce((t,q)=>t+q.gross,0),remOnly=c=>c.every(q=>q.kind!=='full')?0:1;
+      for(let guard=pls.length;guard>0&&ch.length>cap;guard--){
+        const donors=ch.filter(c=>c.length<=2&&c.every(q=>q.canTop&&!q.units&&!hand.has(q))).sort((a,b)=>a.length-b.length||remOnly(a)-remOnly(b)||wOf(a)-wOf(b)||cmpT(a[0],b[0]));
+        let moved=false;
+        for(const dn of donors){
+          const rec=ch.filter(c=>c!==dn).map(c=>c.slice());let fits=true;
+          for(const x of dn.slice().sort((a,b)=>b.gross-a.gross||cmpT(a,b))){
+            const r=rec.filter(c=>top(c).canBottom&&top(c).gross+1e-9>=x.gross&&hOf(c)+x.h<=H).sort((a,b)=>a.length-b.length||top(a).gross-top(b).gross||hOf(a)-hOf(b)||cmpT(a[0],b[0]))[0];
+            if(!r){fits=false;break}r.push(x);
+          }
+          if(fits){ch=rec;moved=true;break}
+        }
+        if(!moved)break;
+      }
+    }
+    // v3.93 · Stefan 22/12/2026: pallets always stand left and right in pairs (no row with one position), to reduce accidents. When the number of floor
+    // positions is odd: the top pallet of the highest stack goes back to the floor if the floor has room (fewer tiers); otherwise one single pallet
+    // (a Pallet เศษ / the lightest first) goes on the lowest stack or single pallet that can carry it (flat top, <= MIX_MAX_H, not lighter, under the ceiling).
+    // When neither is possible, the lone position stays and the warning about it is shown as before. Hand-made pairs are never taken apart.
+    if(ch.length%2===1){
+      const fitsOn=(c,x)=>!(c.length===1&&c[0].units)&&top(c).canBottom&&top(c).gross+1e-9>=x.gross&&hOf(c)+x.h<=H;
+      let done=false;
+      if(ch.length+1<=cap){const c=ch.filter(c=>c.length>1&&!hand.has(top(c))).sort((a,b)=>b.length-a.length||top(a).gross-top(b).gross||cmpT(top(a),top(b)))[0];if(c){ch.push([c.pop()]);done=true}}
+      if(!done){
+        const singles=ch.filter(c=>c.length===1&&c[0].canTop&&!c[0].units&&!hand.has(c[0])).sort((a,b)=>(a[0].kind==='full'?1:0)-(b[0].kind==='full'?1:0)||a[0].gross-b[0].gross||cmpT(a[0],b[0]));
+        for(const sx of singles){const x=sx[0],r=ch.filter(c=>c!==sx&&fitsOn(c,x)).sort((a,b)=>a.length-b.length||hOf(a)-hOf(b)||top(a).gross-top(b).gross||cmpT(a[0],b[0]))[0];
+          if(r){r.push(x);ch=ch.filter(c=>c!==sx);break}}
+      }
+    }
+    // v3.93 · identical pallets (same Model / Qty / height / Gross / Invoice) are interchangeable: with a 3rd tier they are given the stack places in
+    // Pallet No. order (stack by stack, bottom first), so one stack gets consecutive numbers after renumbering (Stack 1-2-3, not 3-4-1)
+    if(ch.some(c=>c.length>2)){
+      const key=q=>q.rows.map(r=>String(r.shipmentModel||'')+'*'+n(r.qtyPallet)+'@'+invOf(r)).sort().join('+')+'|'+Math.round(n(q.h)*10)+'|'+Math.round(q.gross*100)+'|'+q.flat+q.kind+(q.mix?q.key:'');
+      ch.sort((a,b)=>Math.min(...a.map(x=>x.seq))-Math.min(...b.map(x=>x.seq)));
+      const cls=new Map();ch.forEach((c,ci)=>c.forEach((x,k)=>{if(hand.has(x)||x.units)return;const kk=key(x);if(!cls.has(kk))cls.set(kk,[]);cls.get(kk).push([ci,k,x])}));
+      cls.forEach(sl=>{const xs=sl.map(z=>z[2]).sort((a,b)=>a.seq-b.seq);sl.forEach((z,i)=>{ch[z[0]][z[1]]=xs[i]})});
+    }
+    const old=new Map(pairs.map(p=>[p.bottom,p]));pairs.length=0;
+    ch.forEach(c=>c.forEach((x,k)=>{if(!k)return;const e=old.get(c[k-1]);pairs.push(e&&e.top===x?e:{bottom:c[k-1],top:x,tier:k+1})}));
+  }
+  let positions=chainsOf();
   // Stacked positions (a pair, or a Stack = Y pallet = 2 of the same Model) sit against the container HEAD (row 1 first), the TALLEST stack innermost (row 1),
   // then the lower ones; the rest follow in Pallet No. order (stable sort)
-  const posH=ps=>ps[0].h+(ps[1]?ps[1].h:0);
+  const posH=ps=>ps.reduce((t,q)=>t+q.h,0);
   // v3.37 · when the floor is NOT enough, the pallets left outside the container (the last positions) must be the Pallet เศษ / Mix ones: full pallets take the floor first
   const tight=positions.length>cap;
   positions=positions.map((ps,i)=>({ps,i,st:ps.length>1||ps[0].units?0:1,h:posH(ps),rk:tight&&ps.length===1&&ps[0].kind!=='full'?1:0})).sort((a,b)=>a.st-b.st||(a.st===0?b.h-a.h:0)||a.rk-b.rk||a.i-b.i).map(x=>x.ps);
@@ -3524,7 +3577,8 @@ function planStacking(){
     positions.forEach(ps=>{if(!seen.has(palRef(ps[0])))placed.push(ps)});
     positions=placed;layoutManual=true;
   }
-  return {pls,pairs,positions,floorUsed:positions.length,physical:pls.length,cap,H,on,needed,short:Math.max(0,positions.length-cap),manual:pairs.filter(x=>x.manual).length,stale,layoutManual,layoutStale};
+  const tiers=positions.reduce((m,ps)=>Math.max(m,ps.length),1);
+  return {pls,pairs,positions,tiers,floorUsed:positions.length,physical:pls.length,cap,H,on,needed,short:Math.max(0,positions.length-cap),manual:pairs.filter(x=>x.manual).length,stale,layoutManual,layoutStale};
 }
 function floorOver(){
   if(ltype()==='carton')return cartonOver(cartonCalc());
@@ -3535,7 +3589,7 @@ function floorOver(){
   if(st.floorUsed<=st.cap&&(pay||tall.length))return {used:st.floorUsed,physical:st.physical,pairs:st.pairs.length,cap:st.cap,type,over:true,pay,tall:tall.length,gross,
     msg:'ไม่สามารถบันทึกได้: '+(pay?'Gross '+fmtI(gross)+' kg เกิน payload ตู้ '+fmtI(cm.payload)+' kg ('+type+')':'')+(pay&&tall.length?' · ':'')+(tall.length?tall.length+' ตำแหน่งสูง '+fmtI(Math.max(...tall))+' cm เกินความสูงตู้ '+st.H+' cm':'')+'\nลด Qty / เลิกซ้อน / แยกตู้ก่อนบันทึก'};
   return {used:st.floorUsed,physical:st.physical,pairs:st.pairs.length,cap:st.cap,type,over:st.floorUsed>st.cap,
-    msg:'ไม่สามารถบันทึกได้: Physical Pallet '+st.physical+(st.pairs.length?' (ซ้อน 2 ชั้น '+st.pairs.length+' คู่)':'')+' ใช้พื้นตู้ '+st.floorUsed+' ตำแหน่ง เกินความจุ '+st.cap+' ('+type+') เกิน '+(st.floorUsed-st.cap)+' ตำแหน่ง\nปรับ Qty / จัด Mix Pallet ใหม่ หรือแยกตู้ก่อนบันทึก'};
+    msg:'ไม่สามารถบันทึกได้: Physical Pallet '+st.physical+(st.pairs.length?' ('+stackCountText(st).replace('ซ้อน Pallet ','ซ้อน ')+')':'')+' ใช้พื้นตู้ '+st.floorUsed+' ตำแหน่ง เกินความจุ '+st.cap+' ('+type+') เกิน '+(st.floorUsed-st.cap)+' ตำแหน่ง\nปรับ Qty / จัด Mix Pallet ใหม่ หรือแยกตู้ก่อนบันทึก'};
 }
 // Do the cartons that overhang their pallet (up to 6 cm) still fit the container? Two pallets side by side need their widths to fit the container width;
 // rows one behind the other need 110 cm each plus the overhang of every row (worst case: each overhang takes room from its neighbour).
@@ -3558,7 +3612,7 @@ function partWarnNote(){const seen=new Set(),w=[];models.forEach(m=>{const p=par
 function renderFloorStatus(){
   if(ltype()==='carton'){renderCartonStatus();return}
   const st=planStacking(),fo=floorOver(),sb=$('savePlanBtn');paintStackLabels(st);if(sb){sb.disabled=fo.over||!planEditable();sb.title=fo.over?fo.msg:(planEditable()?'':planClosed()?'แผนปิดงานแล้ว ('+planClosed()+') · Re-open ก่อน':'สิทธิ์ของคุณแก้ไขแผนที่บันทึกแล้วไม่ได้ (Slide / Cancel ได้ที่ Delivery Board)')}
-  const type=$('containerType').value,over=Math.max(0,st.floorUsed-st.cap),pk=st.pairs.length?' · ซ้อน Pallet 2 ชั้น '+st.pairs.length+' คู่ (คู่ที่ซ้อน = 1 ตำแหน่งพื้น)':'';
+  const type=$('containerType').value,over=Math.max(0,st.floorUsed-st.cap),pk=st.pairs.length?' · '+stackCountText(st)+(st.tiers>2?' (กองที่ซ้อน = 1 ตำแหน่งพื้น)':' (คู่ที่ซ้อน = 1 ตำแหน่งพื้น)'):'';
   const ai=autoStackInfo&&(autoStackInfo.on||autoStackInfo.models.length||(autoStackInfo.fill||[]).length||(autoStackInfo.wide||[]).length)?'<div class="success" style="margin-top:10px">⚙ ล้นพื้นตู้ → ระบบตั้งให้อัตโนมัติ: '+(autoStackInfo.on?'เปิดซ้อน Pallet 2 ชั้น · ':'')+(autoStackInfo.models.length?'ตั้ง Stack = Y ให้ Model: '+autoStackInfo.models.map(esc).join(', ')+' · ':'')+((autoStackInfo.fill||[]).length?'ย้ายกล่องเศษไปเติม Pallet เศษ: '+autoStackInfo.fill.map(x=>esc(x.model)+' '+fmt(x.qty)+' pcs').join(', ')+' · ':'')+((autoStackInfo.wide||[]).length?'ยอมให้ 1 ชั้นยื่นเกิน Pallet ≤ '+MIX_OVER_WIDE+' cm (ปกติ ≤ '+MIX_OVER_STD+' cm): '+autoStackInfo.wide.map(x=>esc(x.group)+' ยื่น '+fmt(x.over)+' cm').join(', ')+' · ตรวจหน้างาน · ':'')+'ใช้พื้น '+autoStackInfo.before+' → '+autoStackInfo.after+' / '+st.cap+' ตำแหน่ง'+(autoStackInfo.fits?'':' · ยังไม่พอ ต้องแยกตู้')+'</div>':'';
   const fit=layoutFitIssues(st),fitNote=(fit.wide.length||fit.len)?'<div class="note" style="margin-top:10px"><b>กล่องที่ล้นขอบ Pallet อาจไม่พอดีตู้:</b> '+fit.wide.map(x=>'แถว '+x.row+' กว้างรวม '+fmtI(x.w)+' cm > ความกว้างตู้ '+fmtI(x.W)+' cm').join(' · ')+(fit.wide.length&&fit.len?' · ':'')+(fit.len?'ความยาวแถวรวมล้นขอบ '+fmtI(fit.len.need)+' cm > ความยาวตู้ '+fmtI(fit.len.L)+' cm':'')+' · เลือกชั้นที่ไม่ล้นขอบ หรือเว้นระยะ/แยก Pallet ออกจากกัน</div>':'';
   $('floorStatus').innerHTML=splitBarHtml(fo.over||over>0)+ai+fitNote+partWarnNote()+(fo.over&&!over?'<div class="note" style="margin-top:10px"><b>ปุ่ม Save ถูก Block:</b> '+esc(fo.msg.split('\n')[0].replace('ไม่สามารถบันทึกได้: ',''))+'</div>':'')+(over?'<div class="note" style="margin-top:10px"><b>เกินความจุพื้นตู้ Layer 1 · ปุ่ม Save ถูก Block:</b> Physical Pallet '+st.physical+pk+' → ใช้พื้น '+st.floorUsed+' / '+st.cap+' ตำแหน่ง ('+esc(type)+') เกิน '+over+' ตำแหน่ง · ต้องแยกตู้ (อย่างน้อย '+Math.ceil(st.physical/(st.cap*(st.on?2:1)))+' ตู้)'+(st.on&&st.pairs.length<st.needed?' · ซ้อนได้ไม่พอ: ตัวล่าง (Layer 1) ต้องผิวหน้าเรียบ/หนักกว่าและสูง ≤ '+MIX_MAX_H+' cm · ตัวบนไม่ต้องปรับเรียบ แต่สูงรวมต้อง ≤ '+st.H+' cm':'')+'</div>':'<div class="success" style="margin-top:10px">Floor Layer 1: ใช้พื้น '+st.floorUsed+' / '+st.cap+' ตำแหน่ง ('+esc(type)+') · เหลือ '+(st.cap-st.floorUsed)+' ตำแหน่ง · Physical Pallet '+st.physical+pk+'</div>');
@@ -3607,6 +3661,8 @@ function palSub(pl){return pl.byModel.map(m=>esc(m.model)+' ×'+fmt(m.qty)).join
 // Text for "which pallet is stacked with which": a pair of different pallets = "Stack 18-19" (lower Pallet No. first, tooltip says which one is on the bottom);
 // one Seq holding 2 pallets of the same Model (Stack = Y, e.g. 64 x 2 = 128) = "Stack ×2"; otherwise ''
 function stackTag(st,pl){
+  const c=stackChainOf(st,pl);
+  if(c&&c.length>2)return {txt:chainTag(c),title:'ซ้อน '+c.length+' ชั้น: '+c.map((x,i)=>'ชั้น '+(i+1)+' Pallet '+x.seq).join(' · '),pair:true};
   const pr=st.pairs.find(x=>x.bottom===pl||x.top===pl);
   if(pr){const a=Math.min(pr.bottom.seq,pr.top.seq),b=Math.max(pr.bottom.seq,pr.top.seq);return {txt:'Stack '+a+'-'+b,title:'ซ้อนกัน: ล่าง Pallet '+pr.bottom.seq+' · บน Pallet '+pr.top.seq+(pr.manual?' · จับคู่เอง':''),pair:true}}
   if(pl.units)return {txt:'Stack ×2',title:'Pallet Model เดียวกัน 2 ใบซ้อนกัน (นับเป็น 1 ตำแหน่ง)',pair:false};
@@ -3652,16 +3708,17 @@ function manualStackClear(){manualStack=[];renderCalc()}
 // Moving rows can change which of two EQUAL pallets (same Gross, same height) the planner picks, so the order is repeated until the pairs stop moving. The result is kept only when it is
 // equivalent to the original: same Physical Pallet, same floor positions, same number of pairs and every pair has the same Gross / height as before; otherwise nothing is moved.
 function stackPairSig(st){return st.pairs.map(p=>[p.bottom.gross,p.bottom.h,p.top.gross,p.top.h].map(v=>Math.round(v*100)/100).join('/')).sort().join(';')}
-function stackPairsAdjacent(st){return st.pairs.every(p=>Math.abs(p.bottom.seq-p.top.seq)===1)}
+function chainAdjacent(c){const q=c.map(x=>x.seq).sort((a,b)=>a-b);return q.every((v,i)=>!i||v-q[i-1]===1)}
+function stackMates(cs){const m=new Map();cs.forEach(c=>{const ks=c.slice().sort((a,b)=>a.seq-b.seq).map(x=>x.key);ks.forEach(k=>m.set(k,ks))});return m}
+function stackPairsAdjacent(st){return st.positions.every(c=>c.length<2||chainAdjacent(c))}
 function groupStackPairs(){
   if(ltype()==='carton'||allocations.length<2)return false;
   const st0=planStacking();if(!st0.pairs.length||stackPairsAdjacent(st0))return false;
   const before=allocations,sig=stackPairSig(st0);
   for(let pass=0;pass<5;pass++){
     const st=planStacking();if(stackPairsAdjacent(st))break;
-    const PI=palletInfoOf(allocations),byKey=new Map(PI.groups.map(g=>[g.key,g])),partner=new Map(),used=new Set(),order=[];
-    st.pairs.forEach(p=>{partner.set(p.bottom.key,p.top.key);partner.set(p.top.key,p.bottom.key)});
-    PI.groups.forEach(g=>{if(used.has(g.key))return;used.add(g.key);order.push(g);const mk=partner.get(g.key),mg=mk&&byKey.get(mk);if(mg&&!used.has(mk)){used.add(mk);order.push(mg)}});
+    const PI=palletInfoOf(allocations),byKey=new Map(PI.groups.map(g=>[g.key,g])),mates=stackMates(st.positions.filter(c=>c.length>1)),used=new Set(),order=[];
+    PI.groups.forEach(g=>{if(used.has(g.key))return;used.add(g.key);order.push(g);(mates.get(g.key)||[]).forEach(mk=>{const mg=byKey.get(mk);if(mg&&!used.has(mk)){used.add(mk);order.push(mg)}})});
     const next=[];order.forEach(g=>g.idx.forEach(i=>next.push(allocations[i])));
     if(next.length!==allocations.length||next.every((a,i)=>a===allocations[i]))break;
     allocations=next;
@@ -3771,7 +3828,7 @@ function wideOverhangOnOverflow(){
 function qpOf(a){const p=partFor(a.packingModel)||partFor(a.shipmentModel)||{};return n(p.qtyPallet)}
 // ---- Manual layout: which pallet stands in which slot (slot k = row k/2 counted from the head, left / right). A row of two pallets side by side does not slide;
 // when the number of positions is odd, one pallet is alone - the person picks which one. Kept in the plan (manualLayout = bottom pallet refs in slot order).
-function layoutUnitName(ps){const b=ps[0],t=ps[1];return '#'+b.seq+' '+(b.kind==='mix'?b.label:b.rows[0].shipmentModel)+(t?' + ▲#'+t.seq:(b.units?' ×2':''))+' · '+fmtI(b.h+(t?t.h:0))+' cm'}
+function layoutUnitName(ps){const b=ps[0],t=ps[1];return '#'+b.seq+' '+(b.kind==='mix'?b.label:b.rows[0].shipmentModel)+(t?ps.slice(1).map(x=>' + ▲#'+x.seq).join(''):(b.units?' ×2':''))+' · '+fmtI(ps.reduce((s,x)=>s+x.h,0))+' cm'}
 function manualLayoutPanel(st){
   const ps=st.positions,n0=ps.length;if(n0<2&&!(manualLayout||[]).length)return '';
   const opts=cur=>ps.map(x=>'<option value="'+esc(palRef(x[0]))+'"'+(palRef(x[0])===cur?' selected':'')+'>'+esc(layoutUnitName(x))+'</option>').join('');
@@ -3796,22 +3853,30 @@ function manualLayoutClear(){manualLayout=[];renderCalc()}
 
 function recalcContainer(){autoStackOnOverflow();groupStackPairs();renderCalc()}
 function onAutoStackToggle(){if($('autoStackY').checked)autoStackOnOverflow();groupStackPairs();renderCalc()}
-function stackPartner(st,pl){const pr=st.pairs.find(x=>x.bottom===pl||x.top===pl);return pr?{pair:pr,role:pr.top===pl?'L2':'L1',other:pr.top===pl?pr.bottom:pr.top}:null}
+// v3.93 · a stack can have more than 2 tiers: the floor position (bottom first) that holds this pallet with others on it, or null
+function stackChainOf(st,pl){return st.positions.find(ps=>ps.length>1&&ps.includes(pl))||null}
+function stackPartner(st,pl){const c=stackChainOf(st,pl);if(!c)return null;const i=c.indexOf(pl),pr=st.pairs.find(x=>i>0?x.top===pl:x.bottom===pl);
+  return pr?{pair:pr,role:'L'+(i+1),other:i>0?c[i-1]:c[1],chain:c}:null}
+// "ซ้อน Pallet 2 ชั้น 5 คู่" while every stack is a pair (as before); with a 3rd tier: how many stacks and the highest tier
+function stackCountText(st){const s=st.positions.filter(ps=>ps.length>1),t=st.tiers||2;return t>2?'ซ้อน Pallet '+s.length+' กอง (สูงสุด '+t+' ชั้น)':'ซ้อน Pallet 2 ชั้น '+st.pairs.length+' คู่'}
+function chainTag(c){const q=c.map(x=>x.seq).sort((a,b)=>a-b);return 'Stack '+q.join('-')}
 function stackPlanHtml(st){
   const H=st.H;
   const rows=st.positions.map((ps,k)=>{
     const b=ps[0],t=ps[1],row=Math.floor(k/2)+1,side=k%2?'ขวา':'ซ้าย',out=k>=st.cap,dim=(n(b.rows[0].palletD)||110)+' × '+(n(b.rows[0].palletW)||110);
-    const tot=b.h+(t?t.h:0),w=b.gross+(t?t.gross:0);
+    const tot=ps.reduce((s,x)=>s+x.h,0),w=ps.reduce((s,x)=>s+x.gross,0),multi=ps.length>2;
     const hand=t&&st.pairs.some(x=>x.manual&&x.bottom===b&&x.top===t)?' <span class="chip cus">จับคู่เอง</span>':'';
-    const chk=t?((tot<=H&&t.gross<=b.gross+1e-9&&b.flat)?'<span class="chip ok">✓ ซ้อนได้</span> สูงรวม '+fmtI(tot)+' ≤ '+H+' cm · บน '+fmtI(t.gross)+' ≤ ล่าง '+fmtI(b.gross)+' kg'+hand:'<span class="chip bad">✗ เกินเกณฑ์</span> สูงรวม '+fmtI(tot)+' / '+H+' cm'+(b.flat?'':' · ตัวล่างผิวหน้าไม่เรียบ')+(t.gross>b.gross+1e-9?' · ตัวบนหนักกว่าตัวล่าง':'')+hand):(b.h>H?'<span class="chip bad">สูงเกินตู้</span>':'');
-    return '<tr class="'+(t?'pair':'')+(out?' outpos':'')+'"><td>'+(out?'<span class="chip bad">นอกตู้</span> ':'')+'แถว '+row+' · '+side+'</td><td>'+palName(b)+'<div class="sub">'+palSub(b)+'</div></td><td>'+(t?'<div><span class="chip new">▲ ซ้อนบน</span></div>'+palName(t)+'<div class="sub">'+palSub(t)+'</div>':'<span class="sub">— ไม่ซ้อน</span>')+'</td><td class="r">'+dim+' × <b>'+(t?'('+fmtI(b.h)+' + '+fmtI(t.h)+') = '+fmtI(tot):fmtI(b.h))+'</b> cm</td><td class="r">'+fmtI(w)+'</td><td>'+chk+'</td></tr>'});
+    const bad3=multi?ps.slice(1).map((x,i)=>!ps[i].flat?'ชั้น '+(i+1)+' ผิวหน้าไม่เรียบ':x.gross>ps[i].gross+1e-9?'ชั้น '+(i+2)+' หนักกว่าชั้น '+(i+1):'').filter(Boolean):[];
+    const chk=multi?((tot<=H&&!bad3.length)?'<span class="chip ok">✓ ซ้อนได้</span> '+ps.length+' ชั้น สูงรวม '+fmtI(tot)+' ≤ '+H+' cm · หนักอยู่ล่าง ('+ps.map(x=>fmtI(x.gross)).join(' ≥ ')+' kg)':'<span class="chip bad">✗ เกินเกณฑ์</span> สูงรวม '+fmtI(tot)+' / '+H+' cm'+(bad3.length?' · '+bad3.join(' · '):'')):t?((tot<=H&&t.gross<=b.gross+1e-9&&b.flat)?'<span class="chip ok">✓ ซ้อนได้</span> สูงรวม '+fmtI(tot)+' ≤ '+H+' cm · บน '+fmtI(t.gross)+' ≤ ล่าง '+fmtI(b.gross)+' kg'+hand:'<span class="chip bad">✗ เกินเกณฑ์</span> สูงรวม '+fmtI(tot)+' / '+H+' cm'+(b.flat?'':' · ตัวล่างผิวหน้าไม่เรียบ')+(t.gross>b.gross+1e-9?' · ตัวบนหนักกว่าตัวล่าง':'')+hand):(b.h>H?'<span class="chip bad">สูงเกินตู้</span>':'');
+    return '<tr class="'+(t?'pair':'')+(out?' outpos':'')+'"><td>'+(out?'<span class="chip bad">นอกตู้</span> ':'')+'แถว '+row+' · '+side+'</td><td>'+palName(b)+'<div class="sub">'+palSub(b)+'</div></td><td>'+(multi?ps.slice(1).map((x,i)=>'<div><span class="chip new">▲ ชั้น '+(i+2)+'</span></div>'+palName(x)+'<div class="sub">'+palSub(x)+'</div>').join(''):t?'<div><span class="chip new">▲ ซ้อนบน</span></div>'+palName(t)+'<div class="sub">'+palSub(t)+'</div>':'<span class="sub">— ไม่ซ้อน</span>')+'</td><td class="r">'+dim+' × <b>'+(t?'('+ps.map(x=>fmtI(x.h)).join(' + ')+') = '+fmtI(tot):fmtI(b.h))+'</b> cm</td><td class="r">'+fmtI(w)+'</td><td>'+chk+'</td></tr>'});
   const how='<div class="stkhow"><b>วิธีคำนวณ Dimension เมื่อซ้อน Pallet</b><ul>'+
     '<li><b>D × W</b> = ขนาดฐานของ Pallet ล่าง (Layer 1) — Pallet บนวางทับ ไม่กินพื้นเพิ่ม (คู่ซ้อน = 1 ตำแหน่งพื้น)</li>'+
     '<li><b>H รวม</b> = H ของ Pallet ล่าง + H ของ Pallet บน (แต่ละใบนับรวม Skid '+MIX_BASE_H+' cm ของตัวเอง) ต้อง ≤ ความสูงภายในตู้ <b>'+H+' cm</b></li>'+
     '<li><b>น้ำหนักรวม</b> = Gross ล่าง + Gross บน (รวม Tare 7 kg ต่อใบ) · ตัวบนต้องเบากว่าหรือเท่าตัวล่าง</li>'+
     '<li><b>Layer 1 (ล่าง)</b> ผิวหน้าเรียบ (ทุกชั้นเต็ม) และสูง ≤ '+MIX_MAX_H+' cm · <b>Layer 2 (บน)</b> ไม่ต้องปรับเรียบ ไม่ต้องอยู่ในช่วง 125 ± 5 cm ขอแค่สูงรวมไม่เกินตู้</li>'+
+    '<li><b>ซ้อนเกิน 2 ชั้น</b> ใช้เมื่อซ้อน 2 ชั้นแล้วพื้นตู้ยังไม่พอ · ทุกใบที่มีของวางทับต้องผิวหน้าเรียบ สูง ≤ '+MIX_MAX_H+' cm และหนักกว่าหรือเท่าใบที่อยู่บน · สูงรวมทั้งกองต้องไม่เกินเพดานตู้ · ยังไม่จำกัดน้ำหนักที่วางทับ</li>'+
     '<li>Mix Pallet ที่ซ้อนอยู่บน: H = '+MIX_BASE_H+' + ผลรวมความสูงแต่ละ Layer (ตามตาราง Mix Pallet Dimension Calculation)</li></ul></div>';
-  const head=st.pairs.length?'<div class="success" style="margin-bottom:8px"><b>ซ้อน Pallet 2 ชั้น '+st.pairs.length+' คู่</b> · '+st.pairs.map(pr=>'<span class="stkpair">#'+pr.top.seq+' <i>(บน)</i> วางบน #'+pr.bottom.seq+' <i>(ล่าง)</i> = '+fmtI(pr.bottom.h+pr.top.h)+' cm</span>').join(' ')+'</div>':'<div class="sub" style="margin-bottom:6px">ไม่มีการซ้อน Pallet — Pallet '+st.physical+' ใบวางพื้นตู้ได้พอ ('+st.floorUsed+' / '+st.cap+' ตำแหน่ง)</div>';
+  const head=st.tiers>2?'<div class="success" style="margin-bottom:8px"><b>'+stackCountText(st)+'</b> · '+st.positions.filter(c=>c.length>1).map(c=>'<span class="stkpair">'+c.slice().reverse().map((x,i)=>'#'+x.seq+' <i>(ชั้น '+(c.length-i)+')</i>').join(' / ')+' = '+fmtI(c.reduce((s,x)=>s+x.h,0))+' cm</span>').join(' ')+'</div>':st.pairs.length?'<div class="success" style="margin-bottom:8px"><b>ซ้อน Pallet 2 ชั้น '+st.pairs.length+' คู่</b> · '+st.pairs.map(pr=>'<span class="stkpair">#'+pr.top.seq+' <i>(บน)</i> วางบน #'+pr.bottom.seq+' <i>(ล่าง)</i> = '+fmtI(pr.bottom.h+pr.top.h)+' cm</span>').join(' ')+'</div>':'<div class="sub" style="margin-bottom:6px">ไม่มีการซ้อน Pallet — Pallet '+st.physical+' ใบวางพื้นตู้ได้พอ ('+st.floorUsed+' / '+st.cap+' ตำแหน่ง)</div>';
   return '<div class="section" style="font-size:13px;margin-top:6px">แผนซ้อน Pallet · อันไหนอยู่บน / อยู่ล่าง / ซ้อนกับอันไหน</div>'+head+manualStackPanel(st)+manualLayoutPanel(st)+
     '<details class="stkdet"'+(st.pairs.length?' open':'')+'><summary>ตารางตำแหน่ง Pallet ในตู้ ('+st.positions.length+' ตำแหน่ง)</summary><div class="tablewrap" style="max-height:none;margin-top:6px"><table class="stk"><thead><tr><th>ตำแหน่ง (นับจากหัวตู้ · ซ้าย/ขวา มองจากประตู)</th><th>Layer 1 · ล่าง (วางพื้น)</th><th>Layer 2 · ซ้อนบน</th><th>Dimension D × W × H</th><th>Gross kg (รวม Tare)</th><th>ตรวจ</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div></details>'+how;
 }
@@ -3938,12 +4003,14 @@ function s3items(sc,v){
     // what is written on a label: the Pallet No. first, then WHICH Model is on it (so a container with many Models never reads as one item)
     const sub=pl=>pl.kind==='mix'?[{t:mixTag(pl),sz:10},{t:pl.byModel.length+' Model',sz:9.5}]:[{t:(pl.kind==='rem'?'เศษ ':'')+mdlOf(pl.byModel[0].model)+(pl.units?' ×2':''),sz:9.5}];
     const pl1=(ic,pl)=>({t:ic+' '+pl.seq+' · '+(pl.kind==='mix'?mixTag(pl):mdlOf(pl.byModel[0].model)),sz:11.5,b:1});
-    const lines=ps.length>1?[pl1('▲',ps[1]),pl1('▼',ps[0])]:[{t:String(ps[0].seq),sz:13.5,b:1}].concat(sub(ps[0]));
-    const nm=pl=>'#'+pl.seq+' '+palTitle(pl)+(pl.units?' (Stack: '+fmtI(pl.units[0])+' + '+fmtI(pl.units[1])+' cm)':'')+' · '+fmtI(pl.h)+' cm · '+fmtI(pl.gross)+' kg',title=ps.length>1?'ซ้อนบน '+nm(ps[1])+'\nล่าง '+nm(ps[0])+'\nสูงรวม '+fmtI(ps[0].h+ps[1].h)+' cm':nm(ps[0]);
+    const lines=ps.length>2?ps.slice().reverse().map((q,i)=>pl1(i===ps.length-1?'▼':'▲'+(ps.length-i),q)):ps.length>1?[pl1('▲',ps[1]),pl1('▼',ps[0])]:[{t:String(ps[0].seq),sz:13.5,b:1}].concat(sub(ps[0]));
+    const nm=pl=>'#'+pl.seq+' '+palTitle(pl)+(pl.units?' (Stack: '+fmtI(pl.units[0])+' + '+fmtI(pl.units[1])+' cm)':'')+' · '+fmtI(pl.h)+' cm · '+fmtI(pl.gross)+' kg',title=ps.length>2?ps.slice().reverse().map((q,i)=>'ชั้น '+(ps.length-i)+' '+nm(q)).join('\n')+'\nสูงรวม '+fmtI(ps.reduce((t,q)=>t+q.h,0))+' cm':ps.length>1?'ซ้อนบน '+nm(ps[1])+'\nล่าง '+nm(ps[0])+'\nสูงรวม '+fmtI(ps[0].h+ps[1].h)+' cm':nm(ps[0]);
     sc.labels.push({pids,box:[x0,yy,0,x0+PW,yy+PW,z],lines,title,kind:ps.length>1?'pair':ps[0].kind==='mix'?'mix':ps[0].kind==='rem'?'rem':'solo',bad});
     return z;
   };
-  sc.placed.forEach((ps,k)=>{addPos(ps,Math.floor(k/2)*PW,y0+(k%2)*PW,false)});
+  const i0=it.length,l0=sc.labels.length;sc.placed.forEach((ps,k)=>{addPos(ps,Math.floor(k/2)*PW,y0+(k%2)*PW,false)});
+  // v3.93 · cartons that overhang their pallet in row 1 (a Mix stacked at the head) would cross the head wall: the load is moved back from the wall by that overhang
+  {const mx=Math.min(0,...it.slice(i0).filter(i=>i.k==='skid'||i.k==='cargo'||i.k==='carton').map(i=>i.b[0]));if(mx<0){const dx=-mx+.5;it.slice(i0).forEach(i=>{i.b[0]+=dx;i.b[3]+=dx});sc.labels.slice(l0).forEach(l=>{l.box[0]+=dx;l.box[3]+=dx})}}
   sc.overLabel=null;const ov=over.slice(0,8);
   ov.forEach((ps,i)=>{const x0=i*(PW+14),yy=W+t+34,z=addPos(ps,x0,yy,true);if(!sc.overLabel||z>sc.overLabel.z)sc.overLabel={x:ov.length*(PW+14)/2-7,y:yy+PW/2,z:z+20}});
   return it;
@@ -4459,7 +4526,7 @@ function renderSimLayout(){
   const pre=[['มุมเฉียง',S3_CAM.yaw,S3_CAM.pitch],['มองจากด้านบน',0,86],['ด้านข้าง',0,6],['จากประตูตู้',-90,18]];
   const v3='<div class="section s3head" style="font-size:13px;margin-top:6px">3D View · ภาพจำลองการจัดวางในตู้ <span class="tag">3D</span><span style="flex:1"></span>'+pre.map(q=>'<button class="btn secondary small" onclick="s3view('+q[1]+','+q[2]+')">'+q[0]+'</button>').join('')+'<button class="btn secondary small" onclick="s3reset()">↺ รีเซ็ตมุม</button></div><div class="simwrap s3wrap"><svg id="sim3d" class="sim3d" viewBox="0 0 1000 520" role="img" aria-label="3D View" onpointerdown="s3down(event)" onpointermove="s3move(event)" onpointerup="s3up()" onpointercancel="s3up()" onwheel="s3wheel(event)"></svg></div>';
   el.innerHTML='<div class="sub" style="margin-bottom:8px">'+esc(type)+' · ขนาดภายใน '+L+' × '+W+' × '+H+' cm · Pallet 110 × 110 cm วางพื้น Layer 1 ได้ '+cap+' ตำแหน่ง ('+COLS+' แถวขวาง × '+rowsN+' แถวยาว) · พื้นที่ว่างโดยประมาณ '+fmt(freeM2)+' m²</div>'+
-    '<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 10px"><div class="kpi"><b>'+used+' / '+cap+'</b><span>ตำแหน่งพื้นที่ใช้ (คู่ซ้อน = 1)</span></div><div class="kpi'+(emptyPos?' gd':'')+'"><b>'+emptyPos+'</b><span>ตำแหน่งว่าง</span></div><div class="kpi"><b>'+pls.length+' / '+st.pairs.length+'</b><span>Physical Pallet / คู่ที่ซ้อน 2 ชั้น</span></div><div class="kpi'+(over.length?' wn':'')+'"><b>'+utl+'%</b><span>การใช้พื้นที่ตู้</span></div></div>'+
+    '<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 10px"><div class="kpi"><b>'+used+' / '+cap+'</b><span>ตำแหน่งพื้นที่ใช้ (คู่ซ้อน = 1)</span></div><div class="kpi'+(emptyPos?' gd':'')+'"><b>'+emptyPos+'</b><span>ตำแหน่งว่าง</span></div><div class="kpi"><b>'+pls.length+' / '+st.pairs.length+'</b><span>Physical Pallet / '+(st.tiers>2?'Pallet ที่ซ้อนทับ (สูงสุด '+st.tiers+' ชั้น)':'คู่ที่ซ้อน 2 ชั้น')+'</span></div><div class="kpi'+(over.length?' wn':'')+'"><b>'+utl+'%</b><span>การใช้พื้นที่ตู้</span></div></div>'+
     (over.length?'<div class="note" style="margin-bottom:8px"><b>เกินความจุพื้นตู้:</b> Pallet No. '+over.map(label).join(', ')+' ('+over.length+' ตำแหน่ง) ไม่มีที่ในตู้นี้ · ต้องแยกตู้'+(st.on&&st.pairs.length<st.needed?' (ซ้อนเพิ่มไม่ได้: ตัวล่าง Layer 1 ต้องผิวหน้าเรียบ/หนักกว่า สูง ≤ '+MIX_MAX_H+' cm · ตัวบนไม่ต้องเรียบแต่สูงรวม ≤ '+H+' cm)':'')+'</div>':'')+
     '<div class="s3look"><span class="sub">สีกล่อง:</span><button data-look="model" class="'+(SIM3.look==='model'?'on':'')+'" onclick="s3look(\'model\')">ตาม Model</button><button data-look="kraft" class="'+(SIM3.look==='kraft'?'on':'')+'" onclick="s3look(\'kraft\')">Kraft (กล่องน้ำตาล · ป้ายสีตาม Model)</button></div>'+
     v3+legend+
