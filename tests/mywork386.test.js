@@ -38,14 +38,15 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
   // My Work by permission
   const RP=w.CLC_ROLE_PERMS,as=perms=>{w.clcCan=x=>perms.includes(x)};
   as(RP.warehouse);w.renderMyWork();let t=$('myWork').textContent;
-  ok(/รอยืนยัน Dimension/.test(t)&&/รอเตรียมของ/.test(t)&&/รอ Delivered Complete/.test(t)&&!/รอ Confirm Schedule/.test(t),'warehouse sees Dimension, เตรียมของ, Delivered');
-  const dimCard=[...d.querySelectorAll('#myWork .mw-card')].find(c=>/รอยืนยัน Dimension/.test(c.textContent));
-  ok(dimCard&&dimCard.querySelector('.n').textContent==='3'&&!/A6/.test(dimCard.textContent),'Dimension list = open plans without Dimension (A2, A8, A9), closed plans left out');
-  ok(/ต้องจัดการด่วน/.test(t)&&d.querySelectorAll('#myWork .lamp').length===4,'urgent (red) list + mini Andon on top');
+  const chips=()=>[...d.querySelectorAll('#myWork .mw-chips button[data-k]')].map(b=>b.dataset.k).join();
+  ok(chips()==='dim,prep,deliver','warehouse sees Dimension, เตรียมของ, Delivered (v3.97: one chip per step)');
+  const dimTasks=[...d.querySelectorAll('#myWork .mw-task[data-k="dim"]')];
+  ok(dimTasks.length===3&&!dimTasks.some(x=>/A6/.test(x.textContent))&&/>3</.test(d.querySelector('#myWork .mw-chips button[data-k="dim"]').innerHTML),'Dimension jobs = open plans without Dimension (A2, A8, A9), closed plans left out');
+  ok(/ต้องทำก่อน/.test(t)&&d.querySelectorAll('#myWork .mw-task.red').length>0&&d.querySelectorAll('#myWork .lamp').length===4,'urgent (red) jobs first under ต้องทำก่อน + mini Andon on top');
   as(RP.logistics);w.renderMyWork();t=$('myWork').textContent;
-  ok(/รอ Confirm Schedule/.test(t)&&!/รอยืนยัน Dimension/.test(t),'logistics sees Confirm Schedule only');
+  ok(chips()==='sched','logistics sees Confirm Schedule only');
   as(RP.viewer);w.renderMyWork();ok(/ดูอย่างเดียว/.test($('myWork').textContent),'viewer: explains there is no step to do');
-  as(RP.admin);w.renderMyWork();ok(d.querySelectorAll('#myWork .mw-grid .mw-card').length===4,'admin sees all four steps');
+  as(RP.admin);w.renderMyWork();ok(chips()==='dim,sched,prep,deliver','admin sees all four steps');
   // access: the pages follow plan visibility
   ok(w.eval("PAGE_NEED.mywork===uCanPlans&&PAGE_NEED.andon===uCanPlans"),'งานของฉัน / Andon need plan visibility, like the board');
   console.log(fail?fail+' FAILED':'ALL PASSED');process.exit(fail?1:0);
