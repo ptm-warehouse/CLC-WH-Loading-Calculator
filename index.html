@@ -609,7 +609,18 @@ function renderDashboard(){
   renderShipType(dated);renderMgmtPerf();
 }
 function newPlan(){combineUI=false;calcVerNote(null);if($('invGroup'))$('invGroup').value='';models=[];allocations=[];manualStack=[];manualLayout=[];autoStackInfo=null;if($('autoStackY'))$('autoStackY').checked=true;$('reqDate').value=localDay();['orderType','shipBy','shipType','destination','port','shipRemark','planId'].forEach(id=>{const e=$(id);if(e)e.value=''});$('modelSearch').value='';$('planQty').value='';$('actualQty').value='';$('containerType').value='40HC';$('floorCap').value=20;$('floorCap').disabled=true;$('contH').value=269;$('contH').disabled=true;$('stackPallet').checked=true;$('loadingType').value='pallet';$('cartonLayers').value='';CLIM={};renderCalc();showPage('calculate');}
-function partFor(model){return parts.find(p=>p.model.toLowerCase()===String(model).toLowerCase())}
+// v3.107 · Part Master lookup through an index: the packing search calls partFor tens of thousands of times per plan and a scan of ~4,500 rows each time
+// was a quarter of the calculation time. Same answer as parts.find (the FIRST row with that Model, case ignored). The index is rebuilt when the list is
+// replaced, grows or shrinks, or a hit no longer sits where it was (a row replaced in place, the list sorted); a miss still scans the list.
+let PART_IX=null;
+function partFor(model){
+  const k=String(model).toLowerCase();
+  if(!PART_IX||PART_IX.arr!==parts||PART_IX.len!==parts.length){const map=new Map();parts.forEach((p,i)=>{const m=String(p&&p.model).toLowerCase();if(!map.has(m))map.set(m,i)});PART_IX={arr:parts,len:parts.length,map}}
+  const i=PART_IX.map.get(k),p=i===undefined?undefined:parts[i];
+  if(p&&String(p.model).toLowerCase()===k)return p;
+  if(i!==undefined)PART_IX=null;   // stale: rebuild on the next call
+  return parts.find(x=>String(x.model).toLowerCase()===k);
+}
 function addModel(){let code=$('modelSearch').value.trim(),p=partFor(code),qty=n($('planQty').value),actual=$('actualQty').value===''?null:n($('actualQty').value);if(!p)return alert('Model Code not found in Part Master');{const bad=partIssues(p);if(bad.length)return alert(partIssueText(p.model,bad))}if(qty<=0)return alert('Enter Plan Shipment Qty');if(actual!==null&&!(actual>=0))return alert('Revise Actual WH Qty ต้องเป็น 0 หรือมากกว่า');const inv=combineShown()?invNorm($('invGroup')&&$('invGroup').value):'';if(models.some(m=>m.model===code&&invOf(m)===inv))return alert('This Model already exists'+(inv?' in Invoice '+inv:''));const row={model:code,planQty:qty,actualQty:actual,packingModel:code};if(inv)row.inv=inv;models.push(row);$('modelSearch').value='';$('planQty').value='';$('actualQty').value='';generateAllocations();renderCalc();}
 function effectiveQty(m){return m.actualQty===null||m.actualQty===undefined?m.planQty:n(m.actualQty)}
 // v3.65 · COMBINE หลาย Invoice ใน 1 ตู้: an order line (Model row) may carry an Invoice group (inv: "A", "B" … typed at Shipment Model Input; the real Invoice No. is linked at Delivery Booking).
@@ -670,15 +681,16 @@ function mixSizeGroups(rows){
   });
   // v3.33 · fill the pallets: two groups of the same carton size that together need FEWER pallets than apart are merged
   // (e.g. 7 + 8 + 12 cartons of 27.6 cm = 3 half-empty pallets -> 2 pallets); the Model rows are cut across pallets by the height split
-  const palH=g=>{const pk=mixPackRows(g);return !pk||pk.unplaced.length?null:mixSplitPallets(pk.stack.map(x=>({h:x.h}))).map(p=>p.h)},sq=h=>h.reduce((t,x)=>t+x*x,0),t0=Date.now();
+  // v3.107 · the search stops after a fixed amount of WORK (pallet plans looked at), not after 1.2 s: the same order now always gives the same result, on any PC and however busy it is
+  let work=0;const palH=g=>{work++;const pk=mixPackRows(g);return !pk||pk.unplaced.length?null:mixSplitPallets(pk.stack.map(x=>({h:x.h}))).map(p=>p.h)},sq=h=>h.reduce((t,x)=>t+x*x,0);
   if(out.length>2&&out.length<=14){   // v3.35 · all the not-full groups of one carton height together, when that needs FEWER pallets than the groups apart
     const byH=new Map();out.forEach(g=>{const h=Math.round(Math.max(...g.map(a=>mixDims(a).h))*2)/2;if(!byH.has(h))byH.set(h,[]);byH.get(h).push(g)});
     byH.forEach(gs=>{const set=gs.filter(g=>{const pk=mixPackRows(g);return pk&&!pk.unplaced.length&&(mixRowsHeight(g)<MIX_TARGET_H-6||pk.stack.some(x=>x.partial))});
-      if(set.length<2||Date.now()-t0>1200)return;const all=[].concat(...set),sum=set.reduce((t,g)=>t+mixPalletCount(g),0),pc=mixPalletCount(all);
+      if(set.length<2||work>MIX_GROUP_WORK)return;work+=set.length+1;const all=[].concat(...set),sum=set.reduce((t,g)=>t+mixPalletCount(g),0),pc=mixPalletCount(all);
       if(pc<sum){set.forEach(g=>out.splice(out.indexOf(g),1));out.push(all)}});
   }
   if(out.length>1&&out.length<=14){
-    for(let guard=0;guard<20&&Date.now()-t0<1200;guard++){
+    for(let guard=0;guard<20&&work<=MIX_GROUP_WORK;guard++){
       const hs=out.map(palH);let best=null;
       for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length;j++){
         if(!hs[i]||!hs[j])continue;const main=g=>g.reduce((b,x)=>mixCtnOf(x)>mixCtnOf(b)?x:b);if(!mixSimilar(main(out[i]),main(out[j])))continue;const m=palH(out[i].concat(out[j]));if(!m||m.length>=hs[i].length+hs[j].length||m.some(h=>h>MIX_MAX_H))continue;   // only a real saving: the same number of pallets would just cut the Models across pallets
@@ -853,6 +865,9 @@ function getPalletSequenceMap(){const map=new Map(),seen=new Map();let seq=0;all
 // a new pallet is opened when the next layer would exceed 130 cm). Extra pallets get temporary names "Mix Pallet 1 (2)"... and are then renumbered in one running sequence (Mix Pallet 1, 2, 3 ...).
 // Pallet (skid) data: 13 cm high, 7 kg. The Part Master Pallet H already includes the skid (4,389 parts: 2,184 fit "13 + n x Carton H", only 148 fit 7 + n x Carton H).
 let MIX_MAX_H=130,MIX_TARGET_H=125,MIX_BASE_H=13,PALLET_TARE_KG=7,MIX_OVER_STD=6,MIX_OVER_WIDE=12;   // v3.91: values from rule_params when it can be read (applyRuleParams), else these
+// v3.107 · search budgets as counts, not clock time, so a plan always comes out the same: MIX_GROUP_WORK = pallet plans mixSizeGroups may look at
+// (the 62 measured orders need at most 18), REM_FILL_WORK / rows = combinations fillRemainderOnOverflow tries (every one of the 31 for a plan up to 38 rows), never fewer than REM_FILL_MIN.
+const MIX_GROUP_WORK=400,REM_FILL_WORK=1200,REM_FILL_MIN=5;
 const MIX_PAL=110,MIX_NOISE=30,MIX_RANDOM_RUNS=8,MIX_H_GAP=8;
 // v3.74 · the overhang the layer packer allows: 6 cm normally; 12 cm for ONE layer of a Pallet เศษ / Mix Pallet, only when the container overflows (wideOverhangOnOverflow)
 let MIX_OVER=MIX_OVER_STD,MIX_ENV=MIX_PAL+MIX_OVER;
@@ -2307,7 +2322,7 @@ function manualConfirm(){
 }
 // v3.81 · the calculator version is stored in every saved plan (calcVersion); a plan saved by an older version shows a note until it is recalculated
 // CLC_CALC_VERSION changes ONLY when the calculation (layout / heights / weights) changes, not with every app version
-const CLC_CALC_VERSION='3.106.0';   // v3.106: Mix layer choice (MIX_AREA_TOL) changed
+const CLC_CALC_VERSION='3.107.0';   // v3.107: search budgets are counts (the plan no longer depends on PC speed); v3.106: Mix layer choice (MIX_AREA_TOL) changed
 function calcVerNote(p){const e=$('calcVerNote');if(!e)return;const v=p&&p.planId?String(p.calcVersion||''):CLC_CALC_VERSION;if(v===CLC_CALC_VERSION){e.style.display='none';e.innerHTML='';return}
   e.innerHTML='<b>ℹ แผนนี้คำนวณด้วย'+(v?'เวอร์ชัน '+esc(v):'เวอร์ชันก่อน 3.81')+'</b> · ปัจจุบัน '+CLC_CALC_VERSION+' · กด ↻ Recalculate from Master แล้ว Save เพื่อใช้สูตรล่าสุด';e.style.display=''}
 function recalculateAll(){generateAllocations();renderCalc();calcVerNote(null)}   // v3.21 hand-set (Manual) pallets keep their quantity
@@ -4203,14 +4218,16 @@ function autoStackOnOverflow(){
 // v3.32 · the rows are tried in COMBINATIONS: one cut alone often changes nothing (ZS09's 60 pcs + 4 pcs of AVH-0259ZS02 fill one pallet, but the 36 pcs of NVF-0029 that were sharing the
 // Mix Pallet with those 4 pcs now stand alone) and only together with the next cut (AVH-0529ZS03's 12 pcs + the 36 pcs of NVF-0029 = one full pallet) the floor use goes down
 // (the 9 Dec Excel order: 21 -> 20 positions = the warehouse's own plan). Smallest set of cuts first; the best result is kept only when it is BETTER than before
-// (positions over capacity, positions used, pallets), otherwise everything is undone. Only runs while the floor is still over capacity. A time budget stops a very big plan early.
+// (positions over capacity, positions used, pallets), otherwise everything is undone. Only runs while the floor is still over capacity. A budget stops a very big plan early.
+// v3.107 · the budget is a NUMBER of combinations (fewer for a plan with many rows), no longer 1.5 s of clock time: a busy or slow PC tried fewer combinations
+// and could end with one floor position more (Order RND-21: 23 or 24 positions from the same input). Small plans now try every combination (up to 31).
 function fillRemainderOnOverflow(){
   const moved=[];if(ltype()==='carton')return moved;
   const sp=$('stackPallet');if(!sp||!sp.checked)return moved;   // the measure is the floor use WITH the 2-high pairing
   const score=()=>{const st=planStacking();return [Math.max(0,st.floorUsed-st.cap),st.floorUsed,st.pls.reduce((t,pl)=>t+(pl.units?2:1),0)]};
   const better=(a,b)=>a[0]!==b[0]?a[0]<b[0]:a[1]!==b[1]?a[1]<b[1]:a[2]<b[2];
   const base=score();if(!(base[0]>0))return moved;
-  const snap0=JSON.stringify(allocations),t0=Date.now(),BUDGET=1500;
+  const snap0=JSON.stringify(allocations),tries=Math.max(REM_FILL_MIN,Math.floor(REM_FILL_WORK/Math.max(1,allocations.length)));
   const isCand=a=>a.isRemainder&&!isManualRow(a)&&!a.mixLock&&isDoubled(a)&&qpOf(a)>0&&n(a.qtyPallet)>qpOf(a)+1e-9;
   const keyOf=a=>aKey(a)+'\u0001'+a.packingModel;
   const keys=allocations.filter(isCand).sort((x,y)=>(n(x.qtyPallet)-qpOf(x))-(n(y.qtyPallet)-qpOf(y))).map(keyOf).filter((k,i,l)=>l.indexOf(k)===i);
@@ -4227,8 +4244,7 @@ function fillRemainderOnOverflow(){
   if(N<=5){for(let m=1;m<(1<<N);m++)masks.push(m);const pc=m=>{let c=0;while(m){c+=m&1;m>>=1}return c};masks.sort((x,y)=>pc(x)-pc(y)||x-y)}
   else for(let k=1;k<=N;k++)masks.push((1<<k)-1);   // many rows: the smallest remainders first, one more each time
   let best=null;
-  for(const m of masks){
-    if(Date.now()-t0>BUDGET)break;
+  for(const m of masks.slice(0,tries)){
     allocations=JSON.parse(snap0);
     const done=[];keys.forEach((k,i)=>{if(m&(1<<i)){const c=cut(k);if(c)done.push(c)}});
     if(!done.length)continue;

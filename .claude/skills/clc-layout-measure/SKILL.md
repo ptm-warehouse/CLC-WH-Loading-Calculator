@@ -45,20 +45,38 @@ description: >-
 4. **Compare**: `node $S/compare.js /tmp/before.json /tmp/after.json --md /tmp/compare.md`
    (exit 0 = no regression). Read `/tmp/compare.md` for every changed order.
 5. **Sanity check of the harness**: comparing a file with itself must give "ไม่เปลี่ยน = all".
+   Since v3.107 the app has no clock budgets, so a SECOND run of the new index.html (ideally while
+   another measurement runs, i.e. a busy CPU) must also compare as "ไม่เปลี่ยน = all". If it does not,
+   something in the calculation depends on time or chance again: find it before trusting any numbers.
+   For quick checks while working: `--only RND-13,RND-21` measures just those orders (same seed).
 6. **Report** in the format below. If the result is worse or the idea did not work, say so and say what
    was taken out.
 
 ## What the harness checks per order
 
 floor positions used · physical pallets · pallets · gross kg · tallest stack · tallest Mix row ·
-Mix rows over 130 cm (with Model and height) · container over limit · quantity per Model against
-`actualQty ?? planQty` (the app ships actualQty when set) · script errors.
+Mix rows over 130 cm (with Model and height) · positions over the container ceiling (`tooHigh`) ·
+container over limit · quantity per Model against `actualQty ?? planQty` (the app ships actualQty when
+set) · Mix layer quality (layers, mixed layers, overhang, fill order) · script errors.
 
-## Known on main v3.83 (21/12/2026, 19 real + 40 random)
+The 130 cm rule (`MIX_MAX_H`) is for pallets standing on the floor (Layer 1). A Mix put back together
+ON TOP of a stacked pair (`topFree`, `relaxTopMixGroups`) may be taller: it only has to fit under the
+ceiling with the pallet below it (README, Layer 2 is not levelled). Those rows are listed apart in
+`topOver130` and are not a regression; the ceiling is checked by `tooHigh`.
 
-All quantities complete. 2 random orders (RND-13, RND-36) put one Model alone on a "Mix Rem" pallet
-of 151 cm and 173 cm (DEH-8428ZTS1/XNES, DEH-9318ZT/XNES): over `MIX_MAX_H`. Pre-existing; a
-layout fix must not make it worse, and should make it 0.
+More Mix layers is a regression only when the order saved nothing: when a position or a pallet is
+saved, the cartons of that pallet now sit in a Mix, so the Mix layer count may rise.
+
+## Known results
+
+- v3.83 listed RND-13 / RND-36 "Mix Rem" pallets over 130 cm as a pre-existing fault. Checked again in
+  v3.107 (data of 22/12/2026): the ones seen now (RND-36 143.8 cm on main, RND-13 151 cm) are `topFree`
+  (on top of a stacked pair, 267.8 / 250 cm with the pallet below, under the 269 cm ceiling), which the
+  stacking rule allows. They were counted as over 130 cm because the harness did not separate them.
+- v3.107: before that version the Mix grouping and the remainder-fill search stopped on the CLOCK
+  (1.2 s / 1.5 s), so two runs of the same index.html could differ (RND-21: 23 or 24 positions) and
+  every before/after measurement carried that noise. Measurements of v3.106 and older are only
+  comparable when taken on an idle machine.
 
 ## Report format (Thai)
 
