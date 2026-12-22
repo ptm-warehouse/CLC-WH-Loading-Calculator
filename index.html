@@ -297,7 +297,106 @@ tr.pdrow{cursor:pointer}tr.pdrow:hover td{background:var(--blue2)}
 .toast{bottom:calc(18px + env(safe-area-inset-bottom))}
 td.bl-over{color:#b91c1c;font-weight:800}
 .shiptl{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.shiptl .stp{flex:1 1 120px;border-radius:8px;padding:5px 8px;background:#eef1f5;color:#4b5563;font-size:12px;font-weight:700}.shiptl .stp.done{background:#dcfce7;color:#14532d}.shiptl .stp.cur{background:#1e3a5f;color:#fff}.shiptl .stp.x{opacity:.45}.shiptl .stp.cxl{background:#fee2e2;color:#991b1b}.shipev{margin:6px 0 0;padding-left:20px}.shipev li{margin:3px 0}
-</style></head><body><div id="authScreen" class="auth-screen"><div class="auth-card"><h2>CLC Warehouse</h2><div class="sub">Sign in to access shared warehouse data</div><div id="authLoginBox"><div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="username" placeholder="name@company.com"></div><div class="field"><label>Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Password"></div></div><div id="authMfa" style="display:none"><div class="sub" style="margin-bottom:10px">Two-factor authentication: enter the 6-digit code shown in your authenticator app.</div><div class="field"><label>Authentication code</label><input id="authMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" onkeydown="if(event.key==='Enter')clcMfaVerify()"></div></div><div id="authError" class="auth-error"></div><div class="auth-actions" id="authActions"><button class="btn" onclick="clcSignIn()">Login</button><button class="btn secondary" id="authSignUpBtn" onclick="clcSignUp()">Create account</button></div><div class="auth-actions" id="authMfaActions" style="display:none"><button class="btn" onclick="clcMfaVerify()">Verify</button></div><button class="btn secondary" id="authLogout" onclick="clcSignOut()" style="display:none;width:100%;margin-top:10px">Logout</button><div class="sub" id="authNote" style="margin-top:14px">New accounts may require email confirmation.</div></div></div><div class="topwrap"><div id="offlineBar" role="status">ออฟไลน์ — แสดงข้อมูลที่โหลดไว้ล่าสุด · บันทึกไม่ได้จนกว่าจะกลับมาออนไลน์</div><header class="top"><img class="toplogo" id="topLogo" alt="Pioneer Manufacturing (Thailand)"><div><h1>Delivery Monitoring and CLC Container Loading</h1><small>Truckplan Delivery, Warehouse Container Loading · Logistics · Shipment</small></div><div style="display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end"><div class="status" id="connectionStatus">Connecting to Cloud...</div><span class="fitbox" id="fitBox" title="ปรับขนาดหน้าจอ / ตัวอักษร"><button type="button" id="fitMinus" aria-label="ย่อหน้าจอ">A−</button><button type="button" id="fitMode" aria-label="Fit อัตโนมัติ">Fit</button><button type="button" id="fitPlus" aria-label="ขยายหน้าจอ">A+</button></span><button class="btn secondary small bell" id="bellBtn" title="การแจ้งเตือน" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" style="display:none">🔔<span class="bcount" id="bellCount" style="display:none"></span></button><button class="btn green small" id="updateBtn" style="display:none" title="มีเวอร์ชันใหม่ — กดเพื่อโหลดใหม่">⟳ อัปเดตเวอร์ชัน</button><button class="btn green small" id="installBtn" style="display:none" title="ติดตั้ง CLC เป็นแอปบนเครื่องนี้">⬇ ติดตั้งแอป</button><button class="btn secondary small" id="clcMfaBtn" onclick="clcMfaOpen()" style="display:none" title="Two-factor authentication">2FA</button><button class="btn secondary small" id="clcLogout" onclick="clcSignOut()" style="display:none">Logout</button></div></header><nav><div class="nbrand">CLC<small>Warehouse · Logistics</small></div><div class="ngrp"><div class="nglab">ปฏิบัติงาน</div><button class="navbtn active" data-page="mywork">★ งานของฉัน</button><button class="navbtn" data-page="dashboard">▦ Delivery Board</button><button class="navbtn" data-page="andon">🚦 Andon (จอคลัง)</button><button class="navbtn" data-page="calculate">▤ Shipment Order Record</button><button class="navbtn" data-page="dimension">◫ WH FG · Dimension</button><button class="navbtn" data-page="schedule">☑ Logistics · Schedule</button><button class="navbtn" data-page="booking">⛟ Delivery Booking</button></div><div class="ngrp"><div class="nglab">รายงาน</div><button class="navbtn" data-page="history">◷ Loading History</button><button class="navbtn" data-page="mgmt">◈ Management Overview</button></div><div class="ngrp"><div class="nglab">ข้อมูลหลัก</div><button class="navbtn" data-page="parts">▣ Part &amp; Packing Master</button><button class="navbtn" data-page="dest">⌖ Destination-Port</button><button class="navbtn" data-page="users" id="navUsers" style="display:none">👥 Users</button></div></nav></div><div class="npanel" id="notifyPanel" role="dialog" aria-label="Notifications" hidden><div class="nphead"><b id="npTitle">การแจ้งเตือน</b><button id="npSet" title="ตั้งค่าการแจ้งเตือน" aria-label="Notification settings">⚙</button><button id="npClose" title="ปิด" aria-label="Close">✕</button></div><div id="npBody"></div></div><div class="modal" id="iosModal"><div class="modalbox" style="max-width:440px"><div class="modalhead"><h3>ติดตั้ง CLC บน iPhone / iPad</h3><button class="btn secondary" onclick="closeModal('iosModal')">✕</button></div><ol class="iosSteps"><li>เปิดหน้านี้ใน Safari</li><li>แตะปุ่มแชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ที่แถบด้านล่างหรือด้านบน</li><li>เลือก "เพิ่มลงในหน้าจอโฮม" (Add to Home Screen)</li><li>แตะ "เพิ่ม" แล้วเปิด CLC จากไอคอนบนหน้าจอโฮม</li></ol><div class="note">ถ้าต้องการรับการแจ้งเตือนบน iPhone / iPad ต้องติดตั้งแบบนี้ก่อน และใช้ iOS 16.4 ขึ้นไป</div></div></div><div class="modal" id="planModal"><div class="modalbox"><div class="modalhead"><h3 id="pdTitle">Plan Detail</h3><button class="btn secondary" onclick="planDetailClose()" aria-label="Close">✕</button></div><div id="pdHead"></div>
+/* ---------- v3.96 Clean theme (Stefan 22/12/2026: "ให้ดูง่าย ใช้งาน clean สะดวก") ----------
+   One override layer on top of the old styles: neutral grey page, white surfaces, Pioneer red only for actions, the current menu item and key numbers,
+   light table headers, one radius / spacing scale, bigger tap targets, a visible keyboard focus ring. Data colours (status, Mix, Pallet เศษ, Stack) stay. */
+:root{--bg:#f4f5f7;--surface:#fff;--ink:#1f2328;--muted:#5f6673;--line:#e3e6ea;--line2:#d0d5dc;--brand:#A90533;--brand2:#86042a;--brandbg:#fdf1f4;
+  --blue:#f7f8fa;--blue2:#fafbfc;--r:12px;--rs:8px;--sh:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06)}
+body{background:var(--bg);color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased}
+/* header: white bar, thin line, brand only in the logo */
+.topwrap{box-shadow:none;border-bottom:1px solid var(--line)}
+.top{background:#fff;color:var(--ink);padding:10px 24px;min-height:60px}
+.top h1{color:var(--ink);font-size:17px}.top small,.status{color:var(--muted)}
+.toplogo{background:none;padding:0;border-radius:0;height:30px}
+.top .badge{background:var(--brandbg);color:var(--brand)}
+.top .btn,.top button.btn{background:#fff;color:var(--ink);border-color:var(--line2)}.top .btn:hover{background:#f4f5f7}
+.fitbox{border-color:var(--line2)}.fitbox button{background:#fff;color:var(--ink)}.fitbox button+button{border-left:1px solid var(--line2)}
+/* menu: light sidebar, the current page is a soft red pill with a red bar */
+nav{background:#fff;border-right:1px solid var(--line)}
+.navbtn{color:var(--muted);font-weight:500}.navbtn:hover{color:var(--ink);background:#f4f5f7}
+.navbtn.active{color:var(--brand);border-bottom-color:var(--brand)}
+@media(min-width:1000px){
+  nav{padding:18px 12px}
+  .nbrand{color:var(--ink);font-size:18px}.nbrand small,.nglab{color:var(--muted)}
+  .nglab{font-size:11px;letter-spacing:.02em;text-transform:none;opacity:1;padding:16px 12px 6px}
+  .navbtn{padding:10px 12px;border-radius:var(--rs);position:relative}
+  .navbtn.active,.navbtn.active:hover{background:var(--brandbg);color:var(--brand);font-weight:600}
+  .navbtn.active::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--brand)}
+}
+main{padding:22px clamp(14px,2vw,36px)}
+/* page title */
+.heading{margin-bottom:18px}.heading h2{color:var(--ink);font-size:22px;font-weight:700}
+.page>.heading{border-bottom:0;padding-bottom:0}
+.page>.toolbar{border-radius:var(--r);box-shadow:var(--sh);border-color:var(--line);padding:10px 14px}
+/* cards: white, one radius, soft shadow, plain title row */
+.card{border-radius:var(--r);border-color:var(--line);box-shadow:var(--sh);padding:0 18px 18px}
+.card>.section:first-child{margin:0 -18px 16px;padding:14px 18px 12px;background:none;color:var(--ink);font-size:15px;border-bottom:1px solid var(--line)}
+.section{color:var(--ink)}
+.section .tag{background:var(--brand);border-radius:6px;padding:2px 8px}.section .tag.mid{background:#6b7280}
+/* KPI tiles: no coloured left bar, big number, small label */
+.grid>.card,.kpi,.skpi{border-left:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px}
+.kpis .kpi b,.metric{color:var(--ink);font-size:26px;font-weight:700;letter-spacing:-.01em}
+.kpis .kpi span,.kpi .sub,.skpi span{color:var(--muted)}
+.kpis .kpi.gd b{color:#15803d}.kpis .kpi.wn b{color:#b42318}.kpis .kpi.gd,.kpis .kpi.wn{border-left-color:var(--line)}
+.kpis .kpi.wn{background:#fff7f6;border-color:#f6c9c4}
+.skpi{border-top:3px solid var(--kc,#9ca3af)}.skpi b{font-size:26px}.skpi.on{background:#fff;box-shadow:0 0 0 2px var(--kc,var(--brand))}
+/* buttons: 36 px high, red = the main action, white with grey line = the rest */
+.btn{border-radius:var(--rs);padding:8px 16px;min-height:36px;background:var(--brand);border-color:var(--brand);font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.btn:hover{background:var(--brand2);border-color:var(--brand2)}
+.btn.secondary{background:#fff;color:var(--ink);border-color:var(--line2)}.btn.secondary:hover{background:#f4f5f7}
+.btn.danger{background:#fff;color:#b42318;border-color:#f3c3bd}.btn.danger:hover{background:#fef3f2}
+.btn.green{background:#fff8e1;color:#6b4e00;border-color:#f2d47a}.btn.green:hover{background:#ffefb8}
+.btn.small{min-height:30px;padding:4px 10px;font-size:12.5px}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+/* form fields: 38 px, grey line, red focus ring */
+.field input,.field select,.field textarea,select,textarea,.toolbar input,td input,td select,.dmycal{border-color:var(--line2);border-radius:var(--rs)}
+.field input,.field select,select,.toolbar input{min-height:38px}
+.field input:focus,.field select:focus,input:focus,select:focus,textarea:focus{outline:2px solid #f4b8c6;outline-offset:0;border-color:var(--brand)}
+.field label,label{color:var(--muted);font-weight:500}
+/* tables: light grey header with dark text, no zebra, soft hover, numbers lined up */
+.tablewrap{border-radius:var(--r);border-color:var(--line);box-shadow:var(--sh)}
+th{background:#f7f8fa;color:#454c57;font-weight:600;font-size:12.5px;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:9px 12px;border-bottom:1px solid #eef0f3}
+tbody tr:nth-child(even) td{background:transparent}
+tbody tr:hover td{background:#f9fafb}
+td.r,th.r,td[class*="r "],.right{font-variant-numeric:tabular-nums}
+#boardTotals td{background:#f7f8fa;border-top:1px solid var(--line2)}#boardTotals .tqty b{color:var(--ink)}
+/* chips and notes: softer, same shape */
+.chip{border-radius:999px;font-weight:600;background:#eef0f3;color:#3f4652}.chip.gr{background:#eef0f3;color:#3f4652}
+.chip.fm,.pill{background:var(--brandbg);color:var(--brand)}
+.note{border-radius:var(--rs);background:#fffaeb;border-color:#fde3a7;color:#6b4e00}
+.success{border-radius:var(--rs)}
+/* Shipment Order steps */
+.sorpipe a{border-color:var(--line);color:var(--muted)}.sorpipe a i{background:#eef0f3}
+.sorpipe a.cur{color:var(--brand);border-color:var(--brand);background:var(--brandbg)}.sorpipe a.cur i{background:var(--brand)}
+
+/* ---------- v3.96 Left menu by the 5 shipment steps (Stefan 22/12/2026: menu A, show / hide) ---------- */
+.navtog,.nnew,.nfoot,.ntree>.navbtn i,.navbtn small,.ncnt{display:none}
+.navbtn small{font-size:11px;font-weight:400;color:#8a919c;margin-left:6px}
+@media(min-width:1000px){
+  :root{--sbw:248px}
+  .navtog{display:inline-flex;align-items:center;justify-content:center;position:fixed;top:12px;left:calc(var(--sbw) + 14px);z-index:17;width:36px;height:36px;border:1px solid var(--line2);border-radius:var(--rs);background:#fff;color:var(--muted);font-size:17px;cursor:pointer;transition:left .18s ease}
+  body .top{padding-left:64px}body.nav-off .navtog{left:14px}
+  .navtog:hover{background:#f4f5f7;color:var(--ink)}
+  .nnew{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 2px 10px;min-height:40px;border:0;border-radius:var(--rs);background:var(--brand);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+  .nnew:hover{background:var(--brand2)}
+  .navbtn{display:flex;align-items:center;gap:8px}
+  .navbtn .nl{display:flex;flex-direction:column;min-width:0}
+  .navbtn small{display:block;margin:0;line-height:1.3}
+  .ntree{margin:2px 0 4px 14px;padding-left:6px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+  .ntree>.navbtn{padding:7px 10px;font-size:13px}
+  .ntree>.navbtn i{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 4px;border-radius:11px;border:1.5px solid #c9ced6;font-style:normal;font-size:11px;font-weight:700;color:var(--muted)}
+  .ntree>.navbtn.mine i{border-color:var(--brand);color:var(--brand)}
+  .ntree>.navbtn.active i{background:var(--brand);border-color:var(--brand);color:#fff}
+  .ncnt{display:inline-block;margin-left:auto;font-size:12px;font-weight:600;color:var(--muted)}
+  .ncnt.hot{background:var(--brand);color:#fff;border-radius:9px;padding:0 7px;line-height:18px}
+  .nfoot{display:block;margin-top:auto;padding:14px 10px 0;font-size:11.5px;line-height:1.4;color:var(--muted);border-top:1px solid var(--line)}
+  nav{display:flex;transition:transform .18s ease}
+  body .top,body .layout{transition:margin-left .18s ease,padding-left .18s ease}
+  body.nav-off nav{transform:translateX(-100%)}
+  body.nav-off .top{margin-left:0}body.nav-off .layout{padding-left:0}
+}
+</style></head><body><div id="authScreen" class="auth-screen"><div class="auth-card"><h2>CLC Warehouse</h2><div class="sub">Sign in to access shared warehouse data</div><div id="authLoginBox"><div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="username" placeholder="name@company.com"></div><div class="field"><label>Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Password"></div></div><div id="authMfa" style="display:none"><div class="sub" style="margin-bottom:10px">Two-factor authentication: enter the 6-digit code shown in your authenticator app.</div><div class="field"><label>Authentication code</label><input id="authMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" onkeydown="if(event.key==='Enter')clcMfaVerify()"></div></div><div id="authError" class="auth-error"></div><div class="auth-actions" id="authActions"><button class="btn" onclick="clcSignIn()">Login</button><button class="btn secondary" id="authSignUpBtn" onclick="clcSignUp()">Create account</button></div><div class="auth-actions" id="authMfaActions" style="display:none"><button class="btn" onclick="clcMfaVerify()">Verify</button></div><button class="btn secondary" id="authLogout" onclick="clcSignOut()" style="display:none;width:100%;margin-top:10px">Logout</button><div class="sub" id="authNote" style="margin-top:14px">New accounts may require email confirmation.</div></div></div><div class="topwrap"><div id="offlineBar" role="status">ออฟไลน์ — แสดงข้อมูลที่โหลดไว้ล่าสุด · บันทึกไม่ได้จนกว่าจะกลับมาออนไลน์</div><button type="button" class="navtog" id="navTog" aria-label="ซ่อน หรือ แสดงเมนู" aria-expanded="true" title="ซ่อน / แสดงเมนู">☰</button><header class="top"><img class="toplogo" id="topLogo" alt="Pioneer Manufacturing (Thailand)"><div><h1>Delivery Monitoring and CLC Container Loading</h1><small>Truckplan Delivery, Warehouse Container Loading · Logistics · Shipment</small></div><div style="display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end"><div class="status" id="connectionStatus">Connecting to Cloud...</div><span class="fitbox" id="fitBox" title="ปรับขนาดหน้าจอ / ตัวอักษร"><button type="button" id="fitMinus" aria-label="ย่อหน้าจอ">A−</button><button type="button" id="fitMode" aria-label="Fit อัตโนมัติ">Fit</button><button type="button" id="fitPlus" aria-label="ขยายหน้าจอ">A+</button></span><button class="btn secondary small bell" id="bellBtn" title="การแจ้งเตือน" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" style="display:none">🔔<span class="bcount" id="bellCount" style="display:none"></span></button><button class="btn green small" id="updateBtn" style="display:none" title="มีเวอร์ชันใหม่ — กดเพื่อโหลดใหม่">⟳ อัปเดตเวอร์ชัน</button><button class="btn green small" id="installBtn" style="display:none" title="ติดตั้ง CLC เป็นแอปบนเครื่องนี้">⬇ ติดตั้งแอป</button><button class="btn secondary small" id="clcMfaBtn" onclick="clcMfaOpen()" style="display:none" title="Two-factor authentication">2FA</button><button class="btn secondary small" id="clcLogout" onclick="clcSignOut()" style="display:none">Logout</button></div></header><nav aria-label="เมนูหลัก"><div class="nbrand">CLC<small>Warehouse · Logistics</small></div><button type="button" class="nnew" id="navNew" onclick="newPlan()" title="สร้างแผน Shipment ใหม่ (ขั้น 1)">＋ Shipment ใหม่</button><div class="ngrp"><button class="navbtn active" data-page="mywork">★ งานของฉัน<span class="ncnt hot" id="ncMy"></span></button></div><div class="ngrp"><div class="nglab">Shipment · 5 ขั้น</div><button class="navbtn" data-page="dashboard"><span class="nl">▦ ทั้งหมด<small>Delivery Board</small></span></button><div class="ntree"><button class="navbtn nstep" data-page="calculate" data-k="plan"><i>1</i><span class="nl">แผนจัดตู้<small>Shipment Order Record</small></span></button><button class="navbtn nstep" data-page="dimension" data-k="dim"><i>2</i><span class="nl">ตรวจ Dimension<small>WH FG</small></span><span class="ncnt" id="ncDim"></span></button><button class="navbtn nstep" data-page="schedule" data-k="sched"><i>3</i><span class="nl">จองเรือ · ยืนยันวันส่ง<small>Logistics · Schedule</small></span><span class="ncnt" id="ncSched"></span></button><button class="navbtn nstep" data-page="booking" data-k="prep"><i>4-5</i><span class="nl">เตรียมของ · โหลดตู้<small>Delivery Booking</small></span><span class="ncnt" id="ncLoad"></span></button><button class="navbtn nstep" data-page="history" data-k="done"><i>✓</i><span class="nl">ส่งแล้ว<small>Loading History</small></span></button></div></div><div class="ngrp"><div class="nglab">จอคลัง · รายงาน</div><button class="navbtn" data-page="andon"><span class="nl">🚦 จอคลัง<small>Andon</small></span></button><button class="navbtn" data-page="mgmt"><span class="nl">◈ ภาพรวม<small>Management Overview</small></span></button></div><div class="ngrp"><div class="nglab">ข้อมูลหลัก</div><button class="navbtn" data-page="parts">▣ Part &amp; Packing Master</button><button class="navbtn" data-page="dest">⌖ Destination-Port</button><button class="navbtn" data-page="users" id="navUsers" style="display:none">👥 Users</button></div><div class="nfoot">ตัวเลข = งานที่รอในขั้นนั้น · วงสีแดง = ขั้นที่คุณทำได้</div></nav></div><div class="npanel" id="notifyPanel" role="dialog" aria-label="Notifications" hidden><div class="nphead"><b id="npTitle">การแจ้งเตือน</b><button id="npSet" title="ตั้งค่าการแจ้งเตือน" aria-label="Notification settings">⚙</button><button id="npClose" title="ปิด" aria-label="Close">✕</button></div><div id="npBody"></div></div><div class="modal" id="iosModal"><div class="modalbox" style="max-width:440px"><div class="modalhead"><h3>ติดตั้ง CLC บน iPhone / iPad</h3><button class="btn secondary" onclick="closeModal('iosModal')">✕</button></div><ol class="iosSteps"><li>เปิดหน้านี้ใน Safari</li><li>แตะปุ่มแชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ที่แถบด้านล่างหรือด้านบน</li><li>เลือก "เพิ่มลงในหน้าจอโฮม" (Add to Home Screen)</li><li>แตะ "เพิ่ม" แล้วเปิด CLC จากไอคอนบนหน้าจอโฮม</li></ol><div class="note">ถ้าต้องการรับการแจ้งเตือนบน iPhone / iPad ต้องติดตั้งแบบนี้ก่อน และใช้ iOS 16.4 ขึ้นไป</div></div></div><div class="modal" id="planModal"><div class="modalbox"><div class="modalhead"><h3 id="pdTitle">Plan Detail</h3><button class="btn secondary" onclick="planDetailClose()" aria-label="Close">✕</button></div><div id="pdHead"></div>
 <div class="card"><div class="section"><span class="tag">1</span> Shipment Order</div><div id="pdOrder"></div></div>
 <div class="card"><div class="section"><span class="tag">2</span> <span id="pdAllocTitle">Pallet Allocation Detail</span></div><div id="pdAlloc"></div></div>
 <div class="card"><div class="section"><span class="tag">3</span> Container Summary</div><div id="pdSum"></div></div>
@@ -386,7 +485,7 @@ function fillSelect(id,vals){let s=$(id),old=s.value;s.innerHTML='<option value=
 function fillSelects(){for(const [id,cat] of [['orderType','Order Type'],['shipBy','SHIP BY'],['shipType','Type Shipment']])fillSelect(id,options.filter(x=>x.category===cat).map(x=>x.value));fillSelect('destination',[...new Set(destinations.map(x=>x.destination))]);syncPorts();}
 function syncPorts(){let d=$('destination').value;fillSelect('port',destinations.filter(x=>x.destination===d).map(x=>x.port));}
 function refreshData(){if(!googleConnected){renderAll();return}google.script.run.withSuccessHandler(data=>{parts=data.parts||parts;options=data.options||options;destinations=data.destinations||destinations;plans=data.plans||[];fillSelects();$('modelList').innerHTML=parts.map(p=>`<option value="${esc(p.model)}">${esc(p.description)}</option>`).join('');renderAll();$('connectionStatus').textContent='Connected to Google Sheets';}).withFailureHandler(e=>alert('Load error: '+e.message)).getInitialData();}
-function renderAll(opt){renderMyWork();renderAndon();renderDashboard();renderDeliveryBoard();renderParts();renderDest();renderHistory();renderBooking();renderDimPage();renderSchedPage();if(!opt||opt.calc!==false)renderSummary();}   // v3.39 {calc:false}: a cloud refresh of plans / options / ports leaves the calculator and its 3D view alone
+function renderAll(opt){renderMyWork();renderAndon();renderDashboard();renderDeliveryBoard();renderParts();renderDest();renderHistory();renderBooking();renderDimPage();renderSchedPage();navCounts();if(!opt||opt.calc!==false)renderSummary();}   // v3.39 {calc:false}: a cloud refresh of plans / options / ports leaves the calculator and its 3D view alone
 const DASH={g:'dd',y:new Date().getFullYear(),m:new Date().getMonth()+1,w:'',metric:'pallets',basis:'requestDate'};
 const MONTHS_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const pad2=v=>String(v).padStart(2,'0');
@@ -1925,11 +2024,11 @@ function sketchParts(p){
 function slipSketchHtml(p){p=invViewPlan(p);
   if(ltFromPlan(p)==='carton')return slipHtml(p);
   const k=sketchParts(p),css=SKETCH_CSS.replace('@page{size:A4 landscape;margin:7mm}','@page sk{size:A4 landscape;margin:7mm}.sk.sheet{page:sk}')+'.slip.sheet+.sk.sheet{break-before:page;page-break-before:always}';
-  // v3.95 · + Mix Pallet Tags (2 per Mix pallet = 1 A4 each) at the end of the same print
+  // v3.97 · + Mix Pallet Tags (2 per Mix pallet = 1 A4 each) at the end of the same print
   const t=mixTags(palletLabels(p)),tg=t.length?LABEL_CSS+'.lbls{break-before:page;page-break-before:always}':'';
   return docShell('Shipment Slip + Sketch '+(p.planId||''),slipBody(p)+k.body+mixTagPages(p,t),'Slip A4 + Sketch A4 แนวนอน · '+k.pages+' Page'+(k.pages>1?'s':'')+(t.length?' + Mix Pallet Tag '+t.length/2+' หน้า':'')).replace('</style>',css+tg+'</style>');
 }
-/* ---------- v3.95 · Skid / Pallet Detail label (ใบปะหน้า Pallet): 2 labels per A4 (each 210 × 148.5 mm), one per physical skid ---------- */
+/* ---------- v3.97 · Skid / Pallet label (ใบปะหน้า Pallet): 2 labels per A4 (each 210 × 148.5 mm), one per physical skid ---------- */
 // One label per PHYSICAL skid: a Stack ×2 row (2 pallets of one Model on one floor position) gives 2 labels "nA" (ล่าง) / "nB" (บน), quantities split as loaded.
 function palletLabels(p){
   const run=()=>{const {st}=sceneOfPlan(),tot=st.pls.length,ms=(p&&p.models)||models,out=[];
@@ -1958,7 +2057,7 @@ const LABEL_CSS=`
 .lbl .qt{font-weight:900;line-height:1;white-space:nowrap}.lbl .qt small{font-size:.36em;font-weight:800;margin-left:.15em;color:#3b3337}
 .lbl .lf{display:flex;justify-content:space-between;font-size:7.5px;color:var(--mut);border-top:1px solid #e2d9dc;padding-top:1mm}
 @media print{.lbls{margin:0;box-shadow:none;width:210mm}.lbl{break-inside:avoid}.lbl:nth-child(2n){break-after:page;page-break-after:always}.lbl:last-child{break-after:auto;page-break-after:auto}}`;
-// v3.95 · Mix Pallet Tag (user 22/12/2026): formal header (logo + red rule), yellow band "MIX PALLET n", then each Model with its quantity
+// v3.97 · Mix Pallet Tag (user 22/12/2026): formal header (logo + red rule), yellow band "MIX PALLET n", then each Model with its quantity
 // in large type. Font sizes in mm: limited by each line's share of the height and by the text width (bold Arial-like ≈ 0.62 em per character).
 function palletLabelHtml(p,lb){const rows=lb.rows.filter(r=>r.qty>0),n=Math.max(1,rows.length),rh=Math.min(36,90/n),
     lm=rows.reduce((m,r)=>Math.max(m,String(r.model).length),4),lq=rows.reduce((m,r)=>Math.max(m,fmt(r.qty).length),1),
@@ -2912,6 +3011,14 @@ window.CLC_ROLE_PERMS=ROLE_PERMS;
 const uCan=p=>window.clcCan?window.clcCan(p):true; // local preview without cloud: everything is shown
 const uCanPlans=()=>uCan('plans.view')||uCan('plans.view_own');
 const PAGE_NEED={mywork:uCanPlans,andon:uCanPlans,dashboard:uCanPlans,mgmt:uCanPlans,booking:uCanPlans,dimension:uCanPlans,schedule:uCanPlans,history:uCanPlans,calculate:()=>uCanPlans()&&uCan('parts.view'),parts:()=>uCan('parts.view'),dest:()=>uCan('masters.view'),users:()=>document.body.dataset.role==='admin'};
+// v3.96 · left menu by the 5 shipment steps: waiting counts from the same lists as "งานของฉัน", a red ring on the steps this user may do, "＋ Shipment ใหม่" for who may create
+function navCounts(){try{const L=myWorkLists(),by={};let all=0;L.forEach(x=>{by[x.w.k]=x.list.length;all+=x.list.length});
+  const put=(id,v)=>{const e=$(id);if(e){e.textContent=v?fmt(v):'';e.style.display=v?'':'none'}};
+  put('ncMy',all);put('ncDim',by.dim||0);put('ncSched',by.sched||0);put('ncLoad',(by.prep||0)+(by.deliver||0));
+  document.querySelectorAll('nav .nstep').forEach(b=>{const k=b.dataset.k,mine=k==='plan'?(uCan('plans.create')||uCan('plans.edit')):k==='prep'?(canStep('prep')||canStep('deliver')):k==='done'?false:canStep(k);b.classList.toggle('mine',!!mine)});
+  const nn=$('navNew');if(nn)nn.style.display=(PAGE_NEED.calculate()&&(uCan('plans.create')||uCan('plans.edit')))?'':'none'}catch(e){}}
+function navToggle(force){const off=typeof force==='boolean'?force:!document.body.classList.contains('nav-off');document.body.classList.toggle('nav-off',off);const t=$('navTog');if(t)t.setAttribute('aria-expanded',String(!off));try{localStorage.setItem('clcNavOff',off?'1':'0')}catch(e){}}
+(()=>{const init=()=>{const t=$('navTog');if(t)t.onclick=()=>navToggle();let off=false;try{off=localStorage.getItem('clcNavOff')==='1'}catch(e){}if(off)navToggle(true)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
 function navGroupsSync(){document.querySelectorAll('nav .ngrp').forEach(g=>g.classList.toggle('nghide',![...g.querySelectorAll('.navbtn')].some(b=>b.style.display!=='none')))}   // v3.42 sidebar group label hidden when the user may open none of its pages
 function clcApplyAccess(){
   if(!window.clcCan)return;
@@ -3083,7 +3190,7 @@ function planDetailOpen(id){
     +'<tr><td colspan="2"><b>Total</b></td><td class="r"><b>'+fmt(d.order.reduce((s,r)=>s+n(r.plan),0))+'</b></td><td></td><td class="r"><b>'+fmt(d.order.reduce((s,r)=>s+n(r.ship),0))+'</b></td></tr></tbody></table></div>':'<div class="sub">แผนนี้ยังไม่มี Shipment Model</div>';
   $('pdAllocTitle').textContent=d.carton?'Carton Allocation':'Pallet Allocation Detail';
   // v3.19 the same table as the Shipment Detail Slip (allocDetailHtml): No. · Model No. · Stack · Qty/Pallet · Pallet Seq · Pallet No. · D×W×H · Gross · Remark (Pallet เศษ / Mix Pallet N)
-  $('pdAlloc').innerHTML=d.carton?cartonTableHtml(d.carton):d.alloc.length?'<div class="tablewrap" style="max-height:none">'+allocDetailHtml(invViewPlan(p),{qty:d.sum.qty,pallets:d.sum.pallets,cbm:d.sum.cbm,gross:d.sum.gross})+'</div>'
+  $('pdAlloc').innerHTML=d.carton?cartonTableHtml(d.carton):d.alloc.length?'<div class="tablewrap" style="max-height:none">'+allocDetailHtml(invViewPlan(p),{qty:d.sum.qty,net:d.sum.net,pallets:d.sum.pallets,cbm:d.sum.cbm,gross:d.sum.gross})+'</div>'
     :'<div class="sub">แผนนี้ยังไม่มี Pallet Allocation</div>';
   const s=d.sum,c=d.cont,K=(l,v)=>'<div class="kpi"><div class="sub">'+esc(l)+'</div><div class="metric">'+esc(v)+'</div></div>';
   $('pdSum').innerHTML=d.carton?'<div class="grid">'+K('Total Model',fmt(s.models))+K('Total CTN',fmt(s.ctn))+K('Pallet','Not used')+K('Total Qty',fmt(s.qty))+K('Net Weight',fmtI(s.net)+' kg')+K('Gross Weight',fmtI(s.gross)+' kg')+K('Total CBM',fmt(s.cbm)+' m³')+K('Tare Applied','0 kg')+'</div>'+cartonContHtml(d.carton):'<div class="grid">'+K('Total Model',fmt(s.models))+K('Total CTN',fmt(s.ctn))+K('Physical Pallet',fmt(s.pallets))+K('Total Qty',fmt(s.qty))+K('Net Weight',fmtI(s.net)+' kg')+K('Gross Weight',fmtI(s.gross)+' kg')+K('Total CBM',fmt(s.cbm)+' m³')+K('Tare Applied',fmtI(s.tare)+' kg')+'</div>'

@@ -194,7 +194,7 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
-### v3.95 · Mix Pallet Tag 2 ใบต่อ A4
+### v3.97 · Mix Pallet Tag 2 ใบต่อ A4 (+ ใน Print Slip & Sketch)
 
 - ปุ่ม **🏷 Mix Pallet Tag** ในหน้า Shipment Order Record และ Plan Detail (แสดงเฉพาะแผนที่มี Mix Pallet) · ทำ Tag **เฉพาะ Mix Pallet** (ผู้ใช้กำหนด 22/12/2026) · ใบละ 210 × 148.5 mm (ครึ่ง A4) · 2 ใบต่อ A4 แนวตั้ง ตัดตามเส้นประ
 - แบบทางการ: หัวโลโก้ Pioneer + เส้นแดง · แถบเหลือง **MIX PALLET n · จำนวน Model** · แต่ละ Model ตัวใหญ่ + คำอธิบายบรรทัดเล็ก + จำนวน (PCS) ตัวใหญ่ · ขนาดตัวอักษรปรับตามจำนวน Model และความยาวชื่อ · ไม่มีรายละเอียดแผน / น้ำหนัก / ช่องเซ็น
@@ -202,6 +202,14 @@ No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.te
 - แผนที่ไม่มี Mix Pallet: แจ้งว่าไม่มี · แผนที่ยังไม่บันทึกพิมพ์ติด DRAFT
 - แผนจริง PTM-261210-X-001: 4 Mix Pallet = 8 Tag (4 หน้า) · Print Slip & Sketch 4 → 8 หน้า · ยอดทุก Model ในแผนตรงกับ Allocation
 - ไม่มี migration · ผลคำนวณไม่เปลี่ยน · `tests/label395.test.js`
+
+### v3.96 · ธีมใหม่ + เมนูแถบซ้ายตาม 5 ขั้น ซ่อน/แสดงได้
+
+- ขั้นแรกของโครงหน้าจอใหม่แบบทีละขั้น (Stefan อนุมัติ 22/12/2026): เมนูแถบซ้ายจัดตาม 5 ขั้นของ Shipment · งานของฉัน → Shipment (ทั้งหมด, 1 แผนจัดตู้, 2 ตรวจ Dimension, 3 จองเรือ · ยืนยันวันส่ง, 4-5 เตรียมของ · โหลดตู้, ส่งแล้ว) → จอคลัง · รายงาน → ข้อมูลหลัก · ชื่อหน้าเดิมอยู่ใต้แต่ละขั้น กดแล้วยังไปหน้าเดิมทุกหน้า · ตัวเลขข้างขั้น = งานที่รอ (รายการเดียวกับงานของฉัน) · วงแดง = ขั้นที่ผู้ใช้มีสิทธิ์ทำ · ปุ่ม ＋ Shipment ใหม่ เฉพาะผู้มีสิทธิ์สร้าง · ปุ่ม ☰ ซ่อน/แสดงเมนู จำค่าไว้ในเครื่อง · ธีมใหม่ (พื้นเทาอ่อน การ์ดขาว แดง Pioneer เฉพาะปุ่มหลักและเมนูที่เลือก) · ไม่แตะการคำนวณ ด่านตรวจ และข้อมูล ไม่มี migration · `tests/menu396.test.js` (ปรับ `nav320`, `sidebar344` ตามเมนูใหม่)
+
+### v3.95 · แก้ยอด Net รวมใน Plan Detail ที่ขึ้น 0
+
+- หน้า Plan Detail (WH FG · Dimension) แถว TOTAL ของ Pallet Allocation Detail แสดงยอด Net kg รวมเป็น 0 ทุกแผน เพราะไม่ได้ส่งยอด Net เข้าไป · แก้แล้ว ยอดเท่ากับผลรวม Net ทุกแถว (ตัวอย่างเทสต์: ก่อน 0 · หลัง 3,342 kg) · ไม่แตะการคำนวณ ไม่มี migration · `tests/pdnet395.test.js`
 
 ### v3.94 · เติมเศษ Stack ×2 เข้า Mix เล็กให้เต็ม (ลด Pallet)
 
