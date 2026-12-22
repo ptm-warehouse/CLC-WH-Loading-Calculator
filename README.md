@@ -198,8 +198,9 @@ No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.te
 
 - ปุ่ม **🏷 Mix Pallet Tag** ในหน้า Shipment Order Record และ Plan Detail (แสดงเฉพาะแผนที่มี Mix Pallet) · ทำ Tag **เฉพาะ Mix Pallet** (ผู้ใช้กำหนด 22/12/2026) · ใบละ 210 × 148.5 mm (ครึ่ง A4) · 2 ใบต่อ A4 แนวตั้ง ตัดตามเส้นประ
 - แบบทางการ: หัวโลโก้ Pioneer + เส้นแดง · แถบเหลือง **MIX PALLET n · จำนวน Model** · แต่ละ Model ตัวใหญ่ + คำอธิบายบรรทัดเล็ก + จำนวน (PCS) ตัวใหญ่ · ขนาดตัวอักษรปรับตามจำนวน Model และความยาวชื่อ · ไม่มีรายละเอียดแผน / น้ำหนัก / ช่องเซ็น
+- **2 Tag ต่อ 1 Mix Pallet** (ผู้ใช้กำหนด 22/12/2026) = 1 A4 ต่อ Mix Pallet · **รวมอยู่ใน ▤ Print Slip & Sketch** ต่อท้าย Slip + Sketch เป็นหน้า A4 แนวตั้ง (หน้า Slip / Sketch เดิมไม่เปลี่ยน ตรวจกับแผนจริงแล้ว)
 - แผนที่ไม่มี Mix Pallet: แจ้งว่าไม่มี · แผนที่ยังไม่บันทึกพิมพ์ติด DRAFT
-- แผนจริง PTM-261210-X-001: 4 Mix Pallet = 4 Tag (2 หน้า) · ยอดทุก Model ในแผนตรงกับ Allocation
+- แผนจริง PTM-261210-X-001: 4 Mix Pallet = 8 Tag (4 หน้า) · Print Slip & Sketch 4 → 8 หน้า · ยอดทุก Model ในแผนตรงกับ Allocation
 - ไม่มี migration · ผลคำนวณไม่เปลี่ยน · `tests/label395.test.js`
 
 ### v3.94 · เติมเศษ Stack ×2 เข้า Mix เล็กให้เต็ม (ลด Pallet)

@@ -26,7 +26,7 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
   // document: Mix pallets only
   let doc='';w.openPrintDoc=h=>{doc=h;return {}};w.printPalletLabels();
   const D=new JSDOM(doc).window.document,secs=D.querySelectorAll('.lbl');
-  ok(secs.length===1&&L.filter(l=>l.kind==='mix').length===1,'tags only for Mix pallets: 1 tag (the Stack ×2 skids of AAA-1 get none)');
+  ok(secs.length===2&&L.filter(l=>l.kind==='mix').length===1&&secs[0].textContent.replace(/Printed.*$/,'')===secs[1].textContent.replace(/Printed.*$/,''),'Mix pallets only, 2 identical tags per Mix pallet = 1 A4 (the Stack ×2 skids of AAA-1 get none)');
   ok(/@page lbl\{size:A4 portrait;margin:0\}/.test(doc)&&/\.lbl:nth-child\(2n\)\{break-after:page/.test(doc),'210 × 148.5 mm, 2 per A4 portrait');
   const t=secs[0];
   ok(t.querySelector('.lh img')&&/MIX PALLET TAG/.test(t.querySelector('.lh').textContent),'formal header: logo + "MIX PALLET TAG" over the red rule');
@@ -35,11 +35,16 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
   ok(!/Plan ID|Destination|Invoice|Gross|Packed by|Checked by/.test(t.textContent),'no plan details, weights or signature lines');
   const fs_=x=>parseFloat(x.style.fontSize);ok(fs_(t.querySelector('.qt'))>=20&&fs_(t.querySelector('.md'))>=12,'large type: quantity ≥ 20 mm, Model ≥ 12 mm font for 2 Models');
   ok(/DRAFT/.test(doc),'an unsaved plan prints with the DRAFT watermark');
-  ok(/Mix Pallet Tag · 1 ใบ · 2 ใบ \/ A4/.test(doc),'print bar tells how many tags and pages');
+  ok(/Mix Pallet Tag · 1 Mix Pallet × 2 ใบ · 1 หน้า/.test(doc),'print bar tells how many Mix pallets and pages');
   w.plans=[Object.assign(w.makePlan(),{planId:'PTM-T-1'})];doc='';w.printPalletLabelsPlan('PTM-T-1');
-  ok(new JSDOM(doc).window.document.querySelectorAll('.lbl').length===1&&!/clc-draft/.test(doc),'saved plan: same tag, no DRAFT');
+  ok(new JSDOM(doc).window.document.querySelectorAll('.lbl').length===2&&!/clc-draft/.test(doc),'saved plan: same 2 tags, no DRAFT');
+  // Print Slip & Sketch carries the tags at the end (after the slip and the sketch, on their own A4 portrait pages)
+  doc='';w.printSlipSketchPlan('PTM-T-1');const S=new JSDOM(doc).window.document,lb=S.querySelector('.lbls');
+  ok(S.querySelector('.slip.sheet')&&S.querySelector('.sk.sheet')&&lb&&lb.querySelectorAll('.lbl').length===2&&!S.querySelector('.lbls ~ .sheet'),'Print Slip & Sketch: slip + sketch + the Mix Pallet Tags at the end');
+  ok(/\.lbls\{break-before:page/.test(doc)&&/@page lbl\{size:A4 portrait;margin:0\}/.test(doc)&&/\+ Mix Pallet Tag 1 หน้า/.test(S.querySelector('.bar').textContent),'tags start on a new A4 portrait page; the bar says "+ Mix Pallet Tag 1 หน้า"');
   const keep=w.allocations;w.allocations=keep.filter(a=>!w.isMixAllocation(a));const al0=[];w.alert=m=>al0.push(m);doc='';w.printPalletLabels();
-  ok(!doc&&/ไม่มี Mix Pallet/.test(al0[0]||''),'a plan without Mix pallets: says so, prints nothing');w.allocations=keep;w.alert=m=>alerts.push(m);
+  ok(!doc&&/ไม่มี Mix Pallet/.test(al0[0]||''),'a plan without Mix pallets: says so, prints nothing');
+  doc='';w.printSlipSketch();ok(/class="sheet slip/.test(doc)&&!/class="lbls"/.test(doc),'…and its Slip & Sketch print has no tag pages');w.allocations=keep;w.alert=m=>alerts.push(m);
   ok($('printLabelBtn')&&$('pdLabel'),'buttons on Shipment Order Record and Plan Detail');
   w.allocations=[];alerts.length=0;w.printPalletLabels();ok(alerts.length===1,'no allocation: asks to generate it first');
   console.log(fail?fail+' FAILED':'ALL PASSED');process.exit(fail?1:0);

@@ -1925,7 +1925,9 @@ function sketchParts(p){
 function slipSketchHtml(p){p=invViewPlan(p);
   if(ltFromPlan(p)==='carton')return slipHtml(p);
   const k=sketchParts(p),css=SKETCH_CSS.replace('@page{size:A4 landscape;margin:7mm}','@page sk{size:A4 landscape;margin:7mm}.sk.sheet{page:sk}')+'.slip.sheet+.sk.sheet{break-before:page;page-break-before:always}';
-  return docShell('Shipment Slip + Sketch '+(p.planId||''),slipBody(p)+k.body,'Slip A4 + Sketch A4 แนวนอน · '+k.pages+' Page'+(k.pages>1?'s':'')).replace('</style>',css+'</style>');
+  // v3.95 · + Mix Pallet Tags (2 per Mix pallet = 1 A4 each) at the end of the same print
+  const t=mixTags(palletLabels(p)),tg=t.length?LABEL_CSS+'.lbls{break-before:page;page-break-before:always}':'';
+  return docShell('Shipment Slip + Sketch '+(p.planId||''),slipBody(p)+k.body+mixTagPages(p,t),'Slip A4 + Sketch A4 แนวนอน · '+k.pages+' Page'+(k.pages>1?'s':'')+(t.length?' + Mix Pallet Tag '+t.length/2+' หน้า':'')).replace('</style>',css+tg+'</style>');
 }
 /* ---------- v3.95 · Skid / Pallet Detail label (ใบปะหน้า Pallet): 2 labels per A4 (each 210 × 148.5 mm), one per physical skid ---------- */
 // One label per PHYSICAL skid: a Stack ×2 row (2 pallets of one Model on one floor position) gives 2 labels "nA" (ล่าง) / "nB" (บน), quantities split as loaded.
@@ -1965,9 +1967,10 @@ function palletLabelHtml(p,lb){const rows=lb.rows.filter(r=>r.qty>0),n=Math.max(
     +'<div class="band"><b>'+esc(String(lb.mixName||lb.label||'Mix Pallet').toUpperCase())+'</b><span>'+n+' MODEL</span></div>'
     +'<div class="mx">'+rows.map(r=>'<div style="height:'+rh.toFixed(1)+'mm"><div class="m"><span class="md" style="font-size:'+fm.toFixed(1)+'mm">'+esc(r.model)+'</span>'+(fd&&r.desc?'<span class="ds" style="font-size:'+fd.toFixed(1)+'mm">'+esc(r.desc)+'</span>':'')+'</div><span class="qt" style="font-size:'+fq.toFixed(1)+'mm">'+fmt(r.qty)+'<small>PCS</small></span></div>').join('')+'</div>'
     +'<div class="lf"><span>Pioneer Manufacturing (Thailand) · CLC Container Loading Calculator</span><span>Printed '+printStamp()+' (UTC+7)</span></div></section>'}
-// Tags are made for Mix pallets only (a single-Model pallet keeps its own packing label)
-const mixTags=ls=>ls.filter(l=>l.kind==='mix');
-function palletLabelDoc(p,labels){return docShell('Mix Pallet Tag '+(p.planId||''),'<div class="lbls">'+labels.map(lb=>palletLabelHtml(p,lb)).join('')+'</div>','Mix Pallet Tag · '+labels.length+' ใบ · 2 ใบ / A4 · '+Math.ceil(labels.length/2)+' หน้า (ตัดตามเส้นประ)').replace('</style>',LABEL_CSS+'</style>')}
+// Tags are made for Mix pallets only (a single-Model pallet keeps its own packing label), 2 tags per Mix pallet (one A4 = one pallet, user 22/12/2026)
+const mixTags=ls=>ls.filter(l=>l.kind==='mix').flatMap(l=>[l,l]);
+const mixTagPages=(p,t)=>t.length?'<div class="lbls">'+t.map(lb=>palletLabelHtml(p,lb)).join('')+'</div>':'';
+function palletLabelDoc(p,labels){return docShell('Mix Pallet Tag '+(p.planId||''),mixTagPages(p,labels),'Mix Pallet Tag · '+labels.length/2+' Mix Pallet × 2 ใบ · '+Math.ceil(labels.length/2)+' หน้า (ตัดตามเส้นประ)').replace('</style>',LABEL_CSS+'</style>')}
 function printPalletLabels(){
   if(!models.length||!allocations.length)return alert('Please add Shipment Model and generate Pallet Allocation first.');
   if(ltype()==='carton')return alert('Mix Pallet Tag ใช้กับการโหลดแบบ Pallet เท่านั้น');
