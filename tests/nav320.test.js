@@ -13,10 +13,10 @@ const txt=e=>e.textContent.replace(/\s+/g,' ').trim();
 setTimeout(async()=>{
   // ---------- 1. menu order
   const nav=[...d.querySelectorAll('nav .navbtn')];
-  ok(nav.map(b=>b.dataset.page).join()==='mywork,dashboard,andon,calculate,dimension,schedule,booking,history,mgmt,parts,dest,users','menu order (v3.86: งานของฉัน first, Andon after the board): Dashboard · Shipment Order Record · WH FG · Dimension · Logistics · Schedule · Delivery Booking · Loading History · Management Overview · Part & Packing Master · Destination-Port · Users');
-  ok(nav.map(txt).join(' | ')==='★ งานของฉัน | ▦ Delivery Board | 🚦 Andon (จอคลัง) | ▤ Shipment Order Record | ◫ WH FG · Dimension | ☑ Logistics · Schedule | ⛟ Delivery Booking | ◷ Loading History | ◈ Management Overview | ▣ Part & Packing Master | ⌖ Destination-Port | 👥 Users','menu labels as asked ('+nav.map(txt).join(' | ')+')');
+  ok(nav.map(b=>b.dataset.page).join()==='mywork,dashboard,calculate,dimension,schedule,booking,history,andon,mgmt,parts,dest,users','menu order (v3.96: งานของฉัน, then the Shipment pages in the order of the 5 steps, then จอคลัง / รายงาน, then ข้อมูลหลัก)');
+  ok(nav.map(txt).join(' | ')==='★ งานของฉัน | ▦ ทั้งหมดDelivery Board | 1แผนจัดตู้Shipment Order Record | 2ตรวจ DimensionWH FG | 3จองเรือ · ยืนยันวันส่งLogistics · Schedule | 4-5เตรียมของ · โหลดตู้Delivery Booking | ✓ส่งแล้วLoading History | 🚦 จอคลังAndon | ◈ ภาพรวมManagement Overview | ▣ Part & Packing Master | ⌖ Destination-Port | 👥 Users','menu labels (v3.96: step names, the old page name kept underneath) ('+nav.map(txt).join(' | ')+')');
   ok(nav[0].classList.contains('active')&&nav[0].dataset.page==='mywork'&&nav.length===12,'v3.86: "งานของฉัน" is the first / opening page; no menu lost');
-  ok(!!$('calculate')&&nav[3].dataset.page==='calculate','the page behind "Shipment Order Record" is still #calculate (links, plan loading and roles keep working)');
+  ok(!!$('calculate')&&nav[2].dataset.page==='calculate','the page behind "Shipment Order Record" is still #calculate (links, plan loading and roles keep working)');
 
   // ---------- 2. rename: no "WH Calculate" left on screen (the "WH Calculate Qty" column is a different thing)
   const body=d.body.cloneNode(true);body.querySelectorAll('script,style').forEach(e=>e.remove());
