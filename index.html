@@ -1248,6 +1248,9 @@ function mixPackOneLayer(types,remaining){
   MIX_CACHE.set(ck,JSON.stringify(Object.assign({},best,{remaining:Object.fromEntries(Object.keys(remaining).map(k=>[k,remaining[k]]))})));
   return best;
 }
+// v3.106 · two full layers with the same number of cartons whose area differs by less than 3 % of the pallet are equally full: 2 + 2 cartons of two Models side by side
+// (zones, 5.2 + 3.6 cm over the edge) no longer beat a Pinwheel of ONE Model that sits inside the pallet only because its cartons are 2 % larger (user photo 22/12/2026).
+const MIX_AREA_TOL=0.03,layerModels=r=>Object.values(r.counts||{}).filter(v=>v>0).length;
 function mixPackOneLayerRaw(types,remaining){
   // v3.15: the layer is one of the STANDARD patterns (Column / Split / Pinwheel / Zones); the most cartons win, then the pattern that overhangs the pallet least.
   // The old greedy runs (free-form, with odd gaps) are only the fallback when a layer holds more than 4 Models or no pattern fits.
@@ -1297,7 +1300,8 @@ function mixPackOneLayerRaw(types,remaining){
     ((PAT[a.pattern]||0)-(PAT[b.pattern]||0))||
     ((a.mode+'')<(b.mode+'')?-1:1)
   :(a,b)=>
-    tol(b.usedArea-a.usedArea,.5)||
+    tol(b.usedArea-a.usedArea,MIX_AREA_TOL*MIX_PAL*MIX_PAL)||   // v3.106: same carton count, area within 3 % = a tie, so the layer that keeps fewer Models / overhangs less wins
+    (layerModels(a)-layerModels(b))||
     ((b.sym?1:0)-(a.sym?1:0))||
     tol(a.voidIn-b.voidIn,150)||
     tol(a.edgeHole-b.edgeHole,30)||
@@ -2294,7 +2298,7 @@ function manualConfirm(){
 }
 // v3.81 · the calculator version is stored in every saved plan (calcVersion); a plan saved by an older version shows a note until it is recalculated
 // CLC_CALC_VERSION changes ONLY when the calculation (layout / heights / weights) changes, not with every app version
-const CLC_CALC_VERSION='3.94.0';
+const CLC_CALC_VERSION='3.106.0';   // v3.106: Mix layer choice (MIX_AREA_TOL) changed
 function calcVerNote(p){const e=$('calcVerNote');if(!e)return;const v=p&&p.planId?String(p.calcVersion||''):CLC_CALC_VERSION;if(v===CLC_CALC_VERSION){e.style.display='none';e.innerHTML='';return}
   e.innerHTML='<b>ℹ แผนนี้คำนวณด้วย'+(v?'เวอร์ชัน '+esc(v):'เวอร์ชันก่อน 3.81')+'</b> · ปัจจุบัน '+CLC_CALC_VERSION+' · กด ↻ Recalculate from Master แล้ว Save เพื่อใช้สูตรล่าสุด';e.style.display=''}
 function recalculateAll(){generateAllocations();renderCalc();calcVerNote(null)}   // v3.21 hand-set (Manual) pallets keep their quantity
