@@ -194,6 +194,10 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.95 · แก้ยอด Net รวมใน Plan Detail ที่ขึ้น 0
+
+- หน้า Plan Detail (WH FG · Dimension) แถว TOTAL ของ Pallet Allocation Detail แสดงยอด Net kg รวมเป็น 0 ทุกแผน เพราะไม่ได้ส่งยอด Net เข้าไป · แก้แล้ว ยอดเท่ากับผลรวม Net ทุกแถว (ตัวอย่างเทสต์: ก่อน 0 · หลัง 3,342 kg) · ไม่แตะการคำนวณ ไม่มี migration · `tests/pdnet395.test.js`
+
 ### v3.94 · เติมเศษ Stack ×2 เข้า Mix เล็กให้เต็ม (ลด Pallet)
 
 - จาก Stefan 22/12/2026 (แผน PTM-261222-S-001): กล่องส่วนบนของเศษ Stack ×2 (2 ใบใน 1 ตำแหน่ง) ย้ายไปเติม Mix / Pallet เศษ ที่กล่องขนาดเดียวกันเมื่อช่วยลด Pallet ได้ เศษนั้นเหลือเป็น Pallet เต็ม 1 ใบ · ทำทั้งตอนพื้นตู้พอและไม่พอ · ใช้เฉพาะเมื่อลด Pallet จริง ไม่ใช้พื้นเพิ่ม ไม่เกินตู้ ทุก Mix ไม่เกิน 130 cm และ Mix นั้นต้องมีกล่องขนาดเดียวกันอยู่แล้ว (W × D ต่างไม่เกิน 1 cm) · สถานะพื้นตู้บอกว่าย้ายอะไร · `CLC_CALC_VERSION` 3.94.0 · วัดผล 20 Order จริง + 40 สุ่ม: แย่ลง 0 · ลด Pallet 2 Order (PTM-261222-S-001 39 → 38, PTM-261210-X-001 33 → 31) พื้นตู้เท่าเดิม · ไม่มี migration · `tests/fillmix394.test.js`
