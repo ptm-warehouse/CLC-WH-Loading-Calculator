@@ -73,6 +73,16 @@ Mix rows over 130 cm (with Model and height) · positions over the container cei
 container over limit · quantity per Model against `actualQty ?? planQty` (the app ships actualQty when
 set) · Mix layer quality (layers, mixed layers, overhang, fill order) · script errors.
 
+**Which result is better** (user 22/12/2026, from the warehouse's own plans), in this order: fits the
+container > fewer pallets > fewer pallets stacked (pallets - floor positions) > fewer floor positions.
+`compare.js` reports a regression at the first of these that gets worse; so more floor positions are
+fine when they save a pallet or a stacked pallet (PTM-261215-X-002: 21 pallets / 18 positions with 3
+stacked -> 20 / 20 with nothing stacked).
+
+Height limit per plan (v3.109): a plan with NOTHING stacked may have pallets up to `MIX_SOLO_H`
+(150 cm); a plan with any stacking keeps `MIX_MAX_H` (130 cm) for the pallets on the floor. A one-layer
+top-up of a full pallet (`soloTop`) is checked against the same limit.
+
 The 130 cm rule (`MIX_MAX_H`) is for pallets standing on the floor (Layer 1). A Mix put back together
 ON TOP of a stacked pair (`topFree`, `relaxTopMixGroups`) may be taller: it only has to fit under the
 ceiling with the pallet below it (README, Layer 2 is not levelled). Those rows are listed apart in

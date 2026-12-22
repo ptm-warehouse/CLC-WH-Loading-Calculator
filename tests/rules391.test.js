@@ -1,17 +1,17 @@
 // v3.91 · Rule table (roadmap 2.7): the 8 layout / weight rules come from public.rule_params (seeded with the code values); code values when unreadable.
 const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),sb=fs.readFileSync(path.join(__dirname,'..','supabase.js'),'utf8');
-const mig=fs.readFileSync(path.join(__dirname,'..','supabase','migrations','20261221_rule_params.sql'),'utf8');
+const mig=fs.readFileSync(path.join(__dirname,'..','supabase','migrations','20261221_rule_params.sql'),'utf8')+fs.readFileSync(path.join(__dirname,'..','supabase','migrations','20261222_rule_solo_h.sql'),'utf8');   // v3.109: + MIX_SOLO_H
 let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
 (async()=>{
   const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://clc.test/'});const w=dom.window,d=w.document,$=id=>d.getElementById(id),errs=[];w.addEventListener('error',e=>errs.push(e.message));
   w.alert=()=>{};await new Promise(r=>setTimeout(r,250));
   const CODE=JSON.parse(w.eval('JSON.stringify(RULE_CODE)')),vals=()=>JSON.parse(w.eval('JSON.stringify(ruleValues())'));
-  ok(CODE.MIX_MAX_H===130&&CODE.MIX_TARGET_H===125&&CODE.MIX_BASE_H===13&&CODE.MIX_OVER_STD===6&&CODE.MIX_OVER_WIDE===12&&CODE.PALLET_TARE_KG===7&&CODE.MIX_SIM_CM===3&&CODE.MIX_SIM_PCT===0.08,'code values unchanged');
-  ok(w.eval('CLC_RULES.source')==='code'&&d.querySelectorAll('#ruleParams tr.rulerow').length===8&&/ค่าในโปรแกรม/.test($('ruleParams').textContent),'before sign-in: code values, Users page lists the 8 rules');
+  ok(CODE.MIX_SOLO_H===150&&CODE.MIX_MAX_H===130&&CODE.MIX_TARGET_H===125&&CODE.MIX_BASE_H===13&&CODE.MIX_OVER_STD===6&&CODE.MIX_OVER_WIDE===12&&CODE.PALLET_TARE_KG===7&&CODE.MIX_SIM_CM===3&&CODE.MIX_SIM_PCT===0.08,'code values unchanged');
+  ok(w.eval('CLC_RULES.source')==='code'&&d.querySelectorAll('#ruleParams tr.rulerow').length===9&&/ค่าในโปรแกรม/.test($('ruleParams').textContent),'before sign-in: code values, Users page lists the 9 rules (v3.109: + MIX_SOLO_H)');
   // seeds in the migration = code values (no plan changes when the table is used)
   const seed={};for(const m of mig.matchAll(/\('([A-Z_]+)', ([0-9.]+), /g))seed[m[1]]=Number(m[2]);
-  ok(Object.keys(CODE).length===8&&Object.keys(CODE).every(k=>seed[k]===CODE[k]),'migration seeds = the code values for all 8 rules '+JSON.stringify(seed));
+  ok(Object.keys(CODE).length===9&&Object.keys(CODE).every(k=>seed[k]===CODE[k]),'migration seeds = the code values for all 9 rules '+JSON.stringify(seed));
   ok(/enable row level security/.test(mig)&&/revoke insert, update, delete, truncate on public\.rule_params from anon, authenticated/.test(mig)&&!/for (insert|update|delete)/.test(mig),'read-only through the API: RLS, writes revoked, no write policy');
   ok(/from\('rule_params'\)\.select\('key,value,unit,label,version'\)[\s\S]{0,120}applyRuleParams\(rp\.data/.test(sb),'supabase.js reads rule_params after sign-in and applies it');
   // same values from the table

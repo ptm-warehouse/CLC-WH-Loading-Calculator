@@ -18,8 +18,10 @@ for (const y of B) {
   if (y.qtyMissing.length && y.qtyMissing.join() !== x.qtyMissing.join()) why.push('ยอดไม่ครบ ' + y.qtyMissing.join(', '));
   if (y.mixOver130 > x.mixOver130) why.push(`Mix Pallet เกิน 130 cm ${y.mixOver130}`);
   if (y.errors.length > x.errors.length) why.push('error ' + y.errors[0]);
-  if (y.floor > x.floor) why.push(`พื้น ${x.floor}→${y.floor}`);
-  if (y.physical > x.physical) why.push(`Pallet จริง ${x.physical}→${y.physical}`);
+  // what counts, in this order (user 22/12/2026, from the warehouse's own plans): fits the container > fewer pallets > fewer pallets stacked > fewer floor positions.
+  // More floor positions is fine when it saves a pallet or a stacked pallet (PTM-261215-X-002: 21 pallets / 18 positions with 3 stacked -> 20 / 20, nothing stacked).
+  const key = o => [o.over ? 1 : 0, o.pallets, Math.max(0, o.pallets - o.floor), o.floor], kx = key(x), ky = key(y), at = ky.findIndex((v, i) => v !== kx[i]);
+  if (at >= 0 && ky[at] > kx[at]) why.push(['เกินตู้', 'Pallet ' + x.pallets + '→' + y.pallets, 'ซ้อน ' + kx[2] + '→' + ky[2], 'พื้น ' + x.floor + '→' + y.floor][at]);
   if ((y.tooHigh || 0) > (x.tooHigh || 0)) why.push(`สูงเกินเพดานตู้ ${y.tooHigh} ตำแหน่ง`);
   // more Mix layers for the SAME cartons = worse packing. When the order saves a position or a pallet, cartons from that pallet now sit in a Mix,
   // so the Mix layer count may rise: that is not a regression.

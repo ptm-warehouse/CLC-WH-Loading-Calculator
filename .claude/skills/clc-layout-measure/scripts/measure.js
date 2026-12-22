@@ -31,6 +31,7 @@ function rnd(seed) { return () => { seed = (seed * 1103515245 + 12345) % 2147483
   const $ = id => d.getElementById(id);
   w.parts = parts;
   const MAX_H = w.eval('typeof MIX_MAX_H!=="undefined"?MIX_MAX_H:130');
+  const SOLO_H = w.eval('typeof MIX_SOLO_H!=="undefined"?MIX_SOLO_H:MIX_MAX_H');   // v3.109: no stacking -> this height
 
   // Random orders: always picked from the SAME sorted part list, so the set does not depend on DB row order.
   const good = parts.filter(p => p.qtyCarton > 0 && p.qtyPallet > 0 && p.cartonW > 0 && p.cartonH > 0 && p.cartonD > 0 &&
@@ -64,6 +65,10 @@ function rnd(seed) { return () => { seed = (seed * 1103515245 + 12345) % 2147483
     // ceiling itself is checked on every position (tooHigh).
     const mixRows = b.allocations.filter(a => a.mixGroup && a.mixGroup !== 'N'), floorMix = mixRows.filter(a => !a.topFree), mixH = floorMix.map(a => +a.palletH || 0);
     const contH = w.contHeight(), topRows = mixRows.filter(a => a.topFree && +a.palletH > MAX_H);
+    // v3.109: a plan with NOTHING stacked (pallets = floor positions) may have pallets up to MIX_SOLO_H; with any stacking the floor pallets keep MAX_H.
+    // A one-layer top-up of a full pallet (soloTop) is a single-Model pallet above its Part Master quantity: checked against the same limit.
+    const pal = b.summary.pallets, limH = pal - st.floorUsed > 0 ? MAX_H : SOLO_H;
+    const tallTop = b.allocations.filter(a => +a.soloTop > 0 && +a.palletH > limH + 1e-6);
     // layer quality of the Mix pallets: layers that mix Models, and how far cartons stand over the pallet edge (cm, X + Y)
     const mixL = w.calculateMixPalletLayouts().flatMap(g => g.stack || []);
     const mixedLayers = mixL.filter(x => (x.layer.byModel || []).length > 1).length;
@@ -78,8 +83,8 @@ function rnd(seed) { return () => { seed = (seed * 1103515245 + 12345) % 2147483
       id: o.planId, real: !!o.real, models: o.models.length, qty: b.summary.qty,
       floor: st.floorUsed, physical: st.physical, pallets: b.summary.pallets, skids: b.summary.skids,
       gross: Math.round(b.summary.gross * 10) / 10, net: Math.round(b.summary.net * 10) / 10,
-      maxStackH: Math.max(0, ...posH), maxMixH: Math.max(0, ...mixH), mixOver130: mixH.filter(h => h > MAX_H).length,
-      mixOverRows: floorMix.filter(a => +a.palletH > MAX_H).map(a => `${a.mixGroup} ${a.shipmentModel} ${Math.round(a.palletH * 10) / 10}cm`),
+      maxStackH: Math.max(0, ...posH), maxMixH: Math.max(0, ...mixH), mixOver130: mixH.filter(h => h > limH + 1e-6).length + tallTop.length, heightLimit: limH,
+      mixOverRows: floorMix.filter(a => +a.palletH > limH + 1e-6).concat(tallTop).map(a => `${a.mixGroup} ${a.shipmentModel} ${Math.round(a.palletH * 10) / 10}cm`),
       topOver130: topRows.map(a => `${a.mixGroup} ${a.shipmentModel} ${Math.round(a.palletH * 10) / 10}cm (top of a pair)`),
       tooHigh: posH.filter(h => h > contH + 1e-6).length,
       mixLayers: mixL.length, mixedLayers, overSum, fillInv,
@@ -92,7 +97,6 @@ function rnd(seed) { return () => { seed = (seed * 1103515245 + 12345) % 2147483
   // program must keep (130 cm; v3.109+: MIX_SOLO_H when nothing is stacked) is not counted as a loss: it is listed as "manual-over-rule".
   const manualF = path.join(args.data, 'manual.json');
   const manual = fs.existsSync(manualF) ? JSON.parse(fs.readFileSync(manualF)) : [];
-  const SOLO_H = w.eval('typeof MIX_SOLO_H!=="undefined"?MIX_SOLO_H:MIX_MAX_H');
   for (const mp of manual) {
     const o = out.find(x => x.id === mp.planId); if (!o) continue;
     const m = w.withPlanCtx({ models: mp.models, allocations: mp.allocations, manualStack: mp.manualStack, manualLayout: mp.manualLayout, summary: mp.summary, shipmentType: (mp.summary || {}).containerType }, () => {

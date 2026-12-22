@@ -12,6 +12,7 @@ const w=dom.window,d=w.document,errs=[];w.addEventListener('error',e=>errs.push(
 let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
 const part=(m,qp,ph)=>({model:m,description:m,qtyCarton:120,cartonW:46,cartonD:29.7,cartonH:31.6,grossCarton:9,qtyPallet:qp,palletW:110,palletD:110,palletH:ph,grossPallet:220,netPC:0.07,palletStack:'N'});
 setTimeout(()=>{
+  w.eval('MIX_SOLO_H=MIX_MAX_H');   // v3.109 would do what the warehouse did (3,840 on one pallet, tests/solo3109); this file tests the record of a difference
   w.parts=[part('P-1/A',2880,107),part('P-1/A1',3840,139.4),part('Q-9/B',2880,107)];
   d.getElementById('containerType').value='40HC';w.setContainerType();
   w.models=[{model:'P-1/A',planQty:6720,actualQty:null,packingModel:'P-1/A'}];w.allocations=[];w.generateAllocations();
