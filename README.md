@@ -194,6 +194,10 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.104 · Shipment Order Record แบบ 3 ขั้นตามดีไซน์ใหม่
+
+- หน้า Shipment Order Record (แผนจัดตู้) เป็น 3 ขั้นตามดีไซน์ที่อนุมัติ 22/12/2026: แถบ 1 ข้อมูลการส่ง → 2 รุ่นและจำนวน → 3 ตรวจผลจัดตู้ กดข้ามขั้นได้ · ขั้น 1 เห็นเฉพาะ Shipment Information พร้อมบอกช่องที่ยังไม่กรอก ปุ่ม ถัดไป · ขั้น 2 เฉพาะ Shipment Model Input (วางจาก Excel ได้เหมือนเดิม) ปุ่ม คำนวณจัดตู้ · ขั้น 3 ตัวเลข 4 ช่อง (ตู้ · Pallet · พื้นตู้ · น้ำหนักรวม) และรายการตรวจ (พื้นตู้พอ / เกิน, เพดาน + น้ำหนักตู้, ข้อมูลครบบันทึกได้ ใช้ข้อความเดียวกับ savePlan) แล้ว Container Summary คู่กับรูปจำลอง ตามด้วยตาราง Pallet Allocation ปุ่ม บันทึกแผน · แผนใหม่เริ่มขั้น 1 เปิดแผนเดิมไปขั้น 3 · ปุ่ม "แสดงทั้งหมดในหน้าเดียว" กลับไปหน้ายาวแบบเดิม (จำไว้ในเครื่อง) · เปลี่ยนแค่การแสดงการ์ด ช่อง ปุ่ม การคำนวณ สิทธิ์ และการบันทึกเหมือนเดิม ไม่มี migration · `tests/sorwiz3104.test.js`
+
 ### v3.101 · หน้าจองเรือ · ยืนยันวันส่งตามดีไซน์ใหม่
 
 - หน้าจองเรือ · ยืนยันวันส่ง (ขั้น 3) ตามดีไซน์ที่อนุมัติ 22/12/2026: เปิด Plan Detail จากหน้า Logistics · Schedule (หรือปุ่ม "ยืนยันวันส่ง" ในงานของฉัน) จะเห็น ตัวเลขตู้ 4 ช่อง → กล่องขั้น 3: 1. ส่งคำขอจองถึง Forwarder (✉ สร้างข้อความจอง) · 2. ใส่ผลการจอง (ETD PTM Date/Time, Carrier, Booking No., Invoice No., Ref No.) → ปุ่ม ยืนยันวันส่ง ปุ่มเดียว · ใช้ draft และ fwdCommit ตัวเดียวกับตาราง (schedSave อ่านจากกล่องนี้แทนแถวในตาราง) ด่าน G4 จึงเหมือนเดิม · ผู้ไม่มีสิทธิ์เห็นแบบอ่านอย่างเดียว · เปิดจากหน้าอื่น Plan Detail เหมือนเดิม · ไม่แตะการคำนวณ ไม่มี migration · `tests/sched3101.test.js` (ปรับ `dimcheck398`, `mywork397`)
