@@ -194,6 +194,10 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.103 · หน้าเตรียมของ · โหลดตู้ตามดีไซน์ใหม่
+
+- หน้าเตรียมของ · โหลดตู้ (ขั้น 4-5) ตามดีไซน์ที่อนุมัติ 22/12/2026: กล่อง Booking เปิดมาเป็นแถบ 5 ขั้น "ตอนนี้: ขั้น 4 / 5" แล้ว 2 การ์ด · 4 เตรียมของ: รายการ Pallet ให้ติ๊ก (Stack ทั้งคู่ · Pallet รุ่นเดียวกันติดกัน · Mix) แถบความคืบหน้า "x จาก y พร้อมแล้ว" ปุ่ม ของไม่พอ / เตรียมครบ · 5 โหลดตู้ · ปิดงาน: เลขตู้ (ตรวจ ISO 6346 ระหว่างพิมพ์) เลขซีล รถ เวลา รูปถ่าย ปุ่ม ปิดงาน · ส่งแล้ว · ขั้น 2-3 (Dimension, จองเรือ) และ Slide / Cancel พับไว้ เปิดเองเมื่อยังไม่เสร็จ / ยกเลิกแล้ว · ปุ่มเรียก savePrep / saveBooking ตัวเดิม ด่าน G5 / G6 สิทธิ์ และข้อมูลที่บันทึกเหมือนเดิม · การติ๊กรายการ Pallet จำไว้ในเครื่องนี้เท่านั้น (`localStorage clcPrepChk`) เพราะการเก็บลงฐานข้อมูลต้องมี migration · ไม่แตะการคำนวณ ไม่มี migration · `tests/booking3103.test.js`
+
 ### v3.101 · หน้าจองเรือ · ยืนยันวันส่งตามดีไซน์ใหม่
 
 - หน้าจองเรือ · ยืนยันวันส่ง (ขั้น 3) ตามดีไซน์ที่อนุมัติ 22/12/2026: เปิด Plan Detail จากหน้า Logistics · Schedule (หรือปุ่ม "ยืนยันวันส่ง" ในงานของฉัน) จะเห็น ตัวเลขตู้ 4 ช่อง → กล่องขั้น 3: 1. ส่งคำขอจองถึง Forwarder (✉ สร้างข้อความจอง) · 2. ใส่ผลการจอง (ETD PTM Date/Time, Carrier, Booking No., Invoice No., Ref No.) → ปุ่ม ยืนยันวันส่ง ปุ่มเดียว · ใช้ draft และ fwdCommit ตัวเดียวกับตาราง (schedSave อ่านจากกล่องนี้แทนแถวในตาราง) ด่าน G4 จึงเหมือนเดิม · ผู้ไม่มีสิทธิ์เห็นแบบอ่านอย่างเดียว · เปิดจากหน้าอื่น Plan Detail เหมือนเดิม · ไม่แตะการคำนวณ ไม่มี migration · `tests/sched3101.test.js` (ปรับ `dimcheck398`, `mywork397`)
