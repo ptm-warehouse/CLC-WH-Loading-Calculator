@@ -1928,13 +1928,6 @@ function slipSketchHtml(p){p=invViewPlan(p);
   return docShell('Shipment Slip + Sketch '+(p.planId||''),slipBody(p)+k.body,'Slip A4 + Sketch A4 แนวนอน · '+k.pages+' Page'+(k.pages>1?'s':'')).replace('</style>',css+'</style>');
 }
 /* ---------- v3.95 · Skid / Pallet Detail label (ใบปะหน้า Pallet): 2 labels per A4 (each 210 × 148.5 mm), one per physical skid ---------- */
-// Code 128 (set B) as SVG, so a handheld scanner can read "<Plan ID>/P<pallet>" (Phase 3 scan check). Widths from the Code 128 standard table.
-const C128=('212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232').split(' ');
-function code128Svg(text,hMM){const t=String(text).replace(/[^\x20-\x7e]/g,'?'),v=[104];for(const ch of t)v.push(ch.charCodeAt(0)-32);
-  let sum=104;for(let i=1;i<v.length;i++)sum+=v[i]*i;v.push(sum%103);
-  const w=v.map(x=>C128[x]).join('')+'2331112';let x=10,r='';   // 10-module quiet zone on each side
-  for(let i=0;i<w.length;i++){const d=+w[i];if(i%2===0)r+='<rect x="'+x+'" y="0" width="'+d+'" height="40"/>';x+=d}
-  return '<svg class="bc" viewBox="0 0 '+(x+10)+' 40" preserveAspectRatio="none" style="height:'+(hMM||12)+'mm" role="img" aria-label="'+esc(t)+'">'+r+'</svg>'}
 // One label per PHYSICAL skid: a Stack ×2 row (2 pallets of one Model on one floor position) gives 2 labels "nA" (ล่าง) / "nB" (บน), quantities split as loaded.
 function palletLabels(p){
   const run=()=>{const {st}=sceneOfPlan(),tot=st.pls.length,ms=(p&&p.models)||models,out=[];
@@ -1951,49 +1944,23 @@ function palletLabels(p){
 const LABEL_CSS=`
 @page lbl{size:A4 portrait;margin:0}
 .lbls{page:lbl;width:210mm;margin:14px auto;background:#fff;box-shadow:0 2px 12px #0002}
-.lbl{width:210mm;height:148.5mm;box-sizing:border-box;padding:7mm 9mm 5mm;display:flex;flex-direction:column;gap:2.4mm;position:relative;overflow:hidden;font-size:10px}
-.lbl+.lbl{border-top:1px dashed #9a8a90}.lbl+.lbl:before{content:"✂";position:absolute;left:3mm;top:-3.2mm;font-size:12px;color:#9a8a90;background:#fff}
-.lbl .lh{display:flex;align-items:stretch;gap:4mm;border-bottom:2.4px solid var(--bd);padding-bottom:2mm}
-.lbl .lh .logo{flex:0 0 40mm;display:flex;align-items:center}.lbl .lh .logo img{max-width:40mm;max-height:12mm}
-.lbl .lh .tt{flex:1;display:flex;flex-direction:column;justify-content:center}.lbl .lh .tt b{font-size:17px;letter-spacing:.02em;color:var(--bd)}.lbl .lh .tt span{font-size:10.5px;color:var(--mut)}
-.lbl .no{flex:0 0 auto;min-width:46mm;border:2.4px solid var(--bd);border-radius:2.5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 3mm;line-height:1}
-.lbl .no small{font-size:9px;font-weight:700;color:var(--mut);letter-spacing:.08em}.lbl .no b{font-size:40px;font-weight:900;color:#1b1b1b}.lbl .no b i{font-style:normal;font-size:20px;color:var(--mut);font-weight:700}
-.lbl .kd{display:flex;gap:2mm;flex-wrap:wrap;align-items:center}.lbl .kd span{border-radius:1.6mm;padding:.5mm 2.4mm;font-weight:800;font-size:10.5px;border:1px solid}
-.lbl .kd .mix{background:#fff1c2;border-color:#e3b400;color:#6b5100}.lbl .kd .rem{background:#eef2ff;border-color:#9aa9e8;color:#2c3e94}.lbl .kd .stk{background:#e7f6ee;border-color:#8fd0ad;color:#166534}.lbl .kd .pos{background:#1b1b1b;border-color:#1b1b1b;color:#fff}
-.lbl .gi{display:grid;grid-template-columns:1.25fr 1.2fr 1fr 1fr;gap:1.4mm}.lbl .gi div{border:1px solid var(--ln);border-radius:1.4mm;padding:.8mm 2mm;line-height:1.25;min-width:0}
-.lbl .gi span{display:block;font-size:7.5px;letter-spacing:.05em;color:var(--mut);font-weight:700;text-transform:uppercase}.lbl .gi b{display:block;font-size:12px;word-break:break-word}.lbl .gi .big b{font-size:14.5px}
-.lbl table{width:100%;border-collapse:collapse;font-size:10.5px}.lbl th{background:var(--bt);color:var(--bd);font-size:8.5px;text-align:left;padding:1mm 1.6mm;border-bottom:1px solid #ecc3cf}
-.lbl td{padding:.9mm 1.6mm;border-bottom:1px solid #eee3e6;vertical-align:top}.lbl td.r,.lbl th.r{text-align:right}.lbl td.m b{font-size:12px}.lbl td small{color:var(--mut)}
-.lbl.dense table{font-size:9px}.lbl.dense td{padding:.4mm 1.4mm}.lbl.dense td.m b{font-size:10px}
-.lbl .tb{flex:1;min-height:0;overflow:hidden}.lbl .hero{display:flex;flex-direction:column;justify-content:center;border:1px solid var(--ln);border-radius:2mm;padding:2mm 4mm}.lbl .hero span{font-size:8px;font-weight:700;letter-spacing:.08em;color:var(--mut)}.lbl .hero b{font-size:34px;font-weight:900;line-height:1.1;word-break:break-all}.lbl .hero div{font-size:12px;margin-top:1mm}
-.lbl .bt{display:grid;grid-template-columns:repeat(4,1fr) 2.8fr;gap:1.6mm;align-items:stretch}
-.lbl .bt .t{border:1.6px solid var(--bd);border-radius:1.6mm;padding:.8mm 2mm;line-height:1.15}.lbl .bt .t span{display:block;font-size:7.5px;color:var(--mut);font-weight:700;letter-spacing:.05em}.lbl .bt .t b{font-size:17px;font-weight:900}.lbl .bt .t b small{font-size:9px;font-weight:700;color:var(--mut)}
-.lbl .bt .code{display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--ln);border-radius:1.6mm;padding:1mm}.lbl .bc{width:100%;display:block}.lbl .bt .code small{font-size:8px;font-family:monospace;margin-top:.4mm}
-.lbl .ck{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:3mm;font-size:9.5px}.lbl .ck div{border-bottom:1px solid #b9aab0;padding:3.5mm 0 .4mm;color:var(--mut)}.lbl .ck div b{color:#1b1b1b}
-.lbl .lf{display:flex;justify-content:space-between;font-size:7.5px;color:var(--mut)}
+.lbl{width:210mm;height:148.5mm;box-sizing:border-box;padding:8mm 10mm;display:flex;flex-direction:column;justify-content:center;gap:3mm;overflow:hidden;color:#000;font-family:Arial,"Noto Sans Thai",sans-serif}
+.lbl+.lbl{border-top:1px dashed #9a8a90}
+.lbl .one{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6mm;text-align:center}
+.lbl .md{font-weight:900;line-height:1.05;white-space:nowrap;letter-spacing:-.01em}
+.lbl .qt{font-weight:900;line-height:1}.lbl .qt small{font-size:.38em;font-weight:800;margin-left:.15em}
+.lbl .mx{display:flex;flex-direction:column;justify-content:center}.lbl .mx>div{display:flex;align-items:baseline;justify-content:space-between;gap:6mm;border-bottom:.5mm solid #000}.lbl .mx>div:last-child{border-bottom:0}
 @media print{.lbls{margin:0;box-shadow:none;width:210mm}.lbl{break-inside:avoid}.lbl:nth-child(2n){break-after:page;page-break-after:always}.lbl:last-child{break-after:auto;page-break-after:auto}}`;
-function palletLabelHtml(p,lb){const T=lb.rows.reduce((t,r)=>({qty:t.qty+r.qty,ctn:t.ctn+r.ctn,net:t.net+r.net}),{qty:0,ctn:0,net:0}),bk=p.booking||{};
-  const etd=effDay(p)||planDay(p),code=(p.planId||'DRAFT')+'/P'+lb.no,invAll=[...new Set(lb.rows.flatMap(r=>r.inv))];
-  const kinds=(lb.kind==='mix'?'<span class="mix">MIX PALLET · '+esc(lb.mixName||lb.label)+' · '+lb.rows.length+' Model</span>':lb.kind==='rem'?'<span class="rem">PALLET เศษ</span>':'')
-    +(lb.stack?'<span class="stk" title="'+esc(lb.stackTitle)+'">'+esc(lb.stack)+'</span>':'')+(lb.pos?'<span class="pos">'+esc(lb.pos)+'</span>':'');
-  const many=lb.rows.length>6,list=lb.rows.slice(0,12);
-  return '<section class="lbl'+(many?' dense':'')+'"><div class="lh"><div class="logo"><img src="'+esc(printLogoSrc())+'" alt="Pioneer Manufacturing (Thailand)" onerror="this.remove()"></div><div class="tt"><b>SKID / PALLET DETAIL</b><span>ใบปะหน้า Pallet · ติดด้านหน้า Pallet ให้มองเห็นจากทางเข้าตู้</span></div>'
-    +'<div class="no"><small>PALLET NO.</small><b>'+esc(lb.no)+'<i> / '+lb.tot+'</i></b></div></div>'
-    +(kinds?'<div class="kd">'+kinds+'</div>':'')
-    +'<div class="gi"><div class="big"><span>Plan ID</span><b>'+esc(p.planId||'ยังไม่บันทึก')+'</b></div><div><span>Destination · Port</span><b>'+esc([p.destination,p.port].filter(Boolean).join(' · ')||'-')+'</b></div>'
-    +'<div><span>ETD PTM</span><b>'+esc(etd?dmy(etd)+(effTime(p)?' '+effTime(p):''):'รอยืนยัน')+'</b></div><div><span>Container</span><b>'+esc([p.shipmentType,bk.containerNo].filter(Boolean).join(' · ')||'-')+'</b></div>'
-    +'<div><span>Invoice</span><b>'+esc(invAll.map(g=>invNoOf(p,g)).join(', ')||(bk.invoiceNo||'-'))+'</b></div><div><span>Order Type · Ship By</span><b>'+esc([p.orderType,p.shipBy].filter(Boolean).join(' · ')||'-')+'</b></div>'
-    +'<div><span>Size W × D × H</span><b>'+fmt(lb.W)+' × '+fmt(lb.D)+' × '+fmt(Math.round(lb.H*10)/10)+' cm</b></div><div><span>Seal No.</span><b>'+esc(bk.sealNo||'-')+'</b></div></div>'
-    +(lb.rows.length===1?(r=>'<div class="tb hero"><span>MODEL</span><b>'+esc(r.model)+'</b><div>'+esc(r.desc||'-')+(r.pack&&r.pack!==r.model?' · Packing '+esc(r.pack):'')+(r.inv.length?' · Invoice '+esc(r.inv.map(g=>invNoOf(p,g)).join(', ')):'')+'</div></div>')(lb.rows[0]):
-     '<div class="tb"><table><thead><tr><th>#</th><th>Model</th><th>Description</th><th>Invoice</th><th class="r">Qty (pcs)</th><th class="r">Carton</th></tr></thead><tbody>'
-    +list.map((r,i)=>'<tr><td>'+(i+1)+'</td><td class="m"><b>'+esc(r.model)+'</b>'+(r.pack&&r.pack!==r.model?'<br><small>Packing '+esc(r.pack)+'</small>':'')+'</td><td>'+esc(r.desc||'-')+'</td><td>'+esc(r.inv.map(g=>invNoOf(p,g)).join(', ')||'-')+'</td><td class="r"><b>'+fmt(r.qty)+'</b></td><td class="r">'+fmt(r.ctn)+'</td></tr>').join('')
-    +(lb.rows.length>list.length?'<tr><td colspan="6"><small>… และอีก '+(lb.rows.length-list.length)+' Model (ดู Shipment Slip)</small></td></tr>':'')+'</tbody></table></div>')
-    +'<div class="bt"><div class="t"><span>TOTAL QTY</span><b>'+fmt(T.qty)+' <small>pcs</small></b></div><div class="t"><span>CARTON</span><b>'+fmt(T.ctn)+' <small>ctn</small></b></div>'
-    +'<div class="t"><span>NET WEIGHT</span><b>'+fmt(Math.round(T.net*10)/10)+' <small>kg</small></b></div><div class="t"><span>GROSS WEIGHT</span><b>'+fmt(Math.round(lb.gross*10)/10)+' <small>kg</small></b></div>'
-    +'<div class="code">'+code128Svg(code,11)+'<small>'+esc(code)+'</small></div></div>'
-    +'<div class="ck"><div>ผู้จัดเตรียม / Packed by: <b></b></div><div>ผู้ตรวจนับ / Checked by: <b></b></div><div>วันที่ / Date: <b></b></div></div>'
-    +'<div class="lf"><span>Pioneer Manufacturing (Thailand) · CLC Container Loading Calculator</span><span>Printed '+printStamp()+' (UTC+7)</span></div></section>'}
-function palletLabelDoc(p,labels){return docShell('Pallet Label '+(p.planId||''),'<div class="lbls">'+labels.map(lb=>palletLabelHtml(p,lb)).join('')+'</div>','ใบปะหน้า Pallet · '+labels.length+' ใบ · 2 ใบ / A4 · '+Math.ceil(labels.length/2)+' หน้า (ตัดตามเส้นประ)').replace('</style>',LABEL_CSS+'</style>')}
+// v3.95 · the label shows ONLY the Model and its quantity, as big as the half A4 allows (user 22/12/2026).
+// Font size in mm: limited by the height share of each line and by the width of the longest text (Arial-like width ≈ 0.62 em per character).
+function palletLabelHtml(p,lb){const fit=(txt,wMM,hMM)=>Math.max(6,Math.min(hMM,wMM/(Math.max(4,String(txt).length)*0.62))).toFixed(1)+'mm';
+  const rows=lb.rows.filter(r=>r.qty>0);
+  if(rows.length<=1){const r=rows[0]||lb.rows[0],q=fmt(r?r.qty:0);
+    return '<section class="lbl"><div class="one"><div class="md" style="font-size:'+fit(r?r.model:'-',188,34)+'">'+esc(r?r.model:'-')+'</div><div class="qt" style="font-size:'+fit(q+'PC',188,62)+'">'+q+'<small>PCS</small></div></div></section>'}
+  const h=Math.min(34,128/rows.length),longest=rows.reduce((m,r)=>Math.max(m,String(r.model).length),0),
+    fm=Math.min(h*0.72,124/(longest*0.62)),fq=Math.min(h*0.8,52/(rows.reduce((m,r)=>Math.max(m,fmt(r.qty).length),0)*0.62+1.2));
+  return '<section class="lbl"><div class="mx">'+rows.map(r=>'<div style="height:'+h.toFixed(1)+'mm"><span class="md" style="font-size:'+fm.toFixed(1)+'mm">'+esc(r.model)+'</span><span class="qt" style="font-size:'+fq.toFixed(1)+'mm">'+fmt(r.qty)+'<small>PCS</small></span></div>').join('')+'</div></section>'}
+function palletLabelDoc(p,labels){return docShell('Pallet Label '+(p.planId||''),'<div class="lbls">'+labels.map(lb=>palletLabelHtml(p,lb)).join('')+'</div>','ใบปะหน้า Pallet (Model + จำนวน) · '+labels.length+' ใบ · 2 ใบ / A4 · '+Math.ceil(labels.length/2)+' หน้า (ตัดตามเส้นประ)').replace('</style>',LABEL_CSS+'</style>')}
 function printPalletLabels(){
   if(!models.length||!allocations.length)return alert('Please add Shipment Model and generate Pallet Allocation first.');
   if(ltype()==='carton')return alert('ใบปะหน้า Pallet ใช้กับการโหลดแบบ Pallet เท่านั้น');
