@@ -194,6 +194,14 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.95 · ใบปะหน้า Pallet (Skid / Pallet Detail) 2 ใบต่อ A4
+
+- ปุ่ม **🏷 Pallet Label** ในหน้า Shipment Order Record และ Plan Detail · 1 ใบต่อ Pallet จริง · ใบละ 210 × 148.5 mm (ครึ่ง A4) · 2 ใบต่อ A4 แนวตั้ง ตัดตามเส้นประ
+- ในใบ: เลข Pallet ตัวใหญ่ (ตรงกับ Shipment Slip / Sketch) · ป้าย Mix Pallet / Pallet เศษ / Stack · Plan ID · Destination · Port · ETD PTM · Container + Container No. · Invoice · Order Type · Ship By · ขนาด W × D × H · Seal No. · Model (Pallet Model เดียว = ชื่อ Model ตัวใหญ่, Mix = ตาราง Model) · Qty · Carton · Net / Gross kg · Barcode Code 128 `<Plan ID>/P<เลข Pallet>` (ทดสอบสแกนอ่านได้ที่ 200 dpi) · ช่องเซ็นผู้จัดเตรียม / ผู้ตรวจนับ / วันที่
+- Stack ×2 (Model เดียว 2 Pallet ซ้อน) พิมพ์ 2 ใบ `nA` ใบล่าง (เต็ม Pallet ตาม Master) และ `nB` ใบบน (ส่วนที่เหลือ) · แผนที่ยังไม่บันทึกพิมพ์ติด DRAFT
+- แผนจริง PTM-261203-S-001: 20 Pallet Seq = 35 ใบ (18 หน้า) · ยอดรวม Qty 3,183 และ Gross 4,606 kg ตรงกับแผน
+- ไม่มี migration · ผลคำนวณไม่เปลี่ยน · `tests/label395.test.js`
+
 ### v3.94 · เติมเศษ Stack ×2 เข้า Mix เล็กให้เต็ม (ลด Pallet)
 
 - จาก Stefan 22/12/2026 (แผน PTM-261222-S-001): กล่องส่วนบนของเศษ Stack ×2 (2 ใบใน 1 ตำแหน่ง) ย้ายไปเติม Mix / Pallet เศษ ที่กล่องขนาดเดียวกันเมื่อช่วยลด Pallet ได้ เศษนั้นเหลือเป็น Pallet เต็ม 1 ใบ · ทำทั้งตอนพื้นตู้พอและไม่พอ · ใช้เฉพาะเมื่อลด Pallet จริง ไม่ใช้พื้นเพิ่ม ไม่เกินตู้ ทุก Mix ไม่เกิน 130 cm และ Mix นั้นต้องมีกล่องขนาดเดียวกันอยู่แล้ว (W × D ต่างไม่เกิน 1 cm) · สถานะพื้นตู้บอกว่าย้ายอะไร · `CLC_CALC_VERSION` 3.94.0 · วัดผล 20 Order จริง + 40 สุ่ม: แย่ลง 0 · ลด Pallet 2 Order (PTM-261222-S-001 39 → 38, PTM-261210-X-001 33 → 31) พื้นตู้เท่าเดิม · ไม่มี migration · `tests/fillmix394.test.js`
