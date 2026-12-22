@@ -887,7 +887,7 @@ function autoSplitMixGroups(){
     changed=false;
     for(const g of calculateMixPalletLayouts()){
       if(!g.valid||g.totalHeight<=MIX_MAX_H)continue;
-      const layers=g.stack.map(x=>({h:x.h,byModel:x.layer.byModel}));
+      const layers=(g.packStack||g.stack).map(x=>({h:x.h,byModel:x.layer.byModel}));   // v3.106: the packer's order, not the display order (mixFillOrder)
       const pallets=mixSplitPallets(layers);
       if(pallets.length<2)continue;
       const gk=g.group.toLowerCase(),rows=allocations.filter(a=>isMixAllocation(a)&&mixKey(a)===gk);
@@ -1248,6 +1248,9 @@ function mixPackOneLayer(types,remaining){
   MIX_CACHE.set(ck,JSON.stringify(Object.assign({},best,{remaining:Object.fromEntries(Object.keys(remaining).map(k=>[k,remaining[k]]))})));
   return best;
 }
+// v3.106 · two full layers with the same number of cartons whose area differs by less than 3 % of the pallet are equally full: 2 + 2 cartons of two Models side by side
+// (zones, 5.2 + 3.6 cm over the edge) no longer beat a Pinwheel of ONE Model that sits inside the pallet only because its cartons are 2 % larger (user photo 22/12/2026).
+const MIX_AREA_TOL=0.03,tolF=d=>Math.abs(d)>1?d:0,layerModels=r=>Object.values(r.counts||{}).filter(v=>v>0).length;
 function mixPackOneLayerRaw(types,remaining){
   // v3.15: the layer is one of the STANDARD patterns (Column / Split / Pinwheel / Zones); the most cartons win, then the pattern that overhangs the pallet least.
   // The old greedy runs (free-form, with odd gaps) are only the fallback when a layer holds more than 4 Models or no pattern fits.
@@ -1297,7 +1300,8 @@ function mixPackOneLayerRaw(types,remaining){
     ((PAT[a.pattern]||0)-(PAT[b.pattern]||0))||
     ((a.mode+'')<(b.mode+'')?-1:1)
   :(a,b)=>
-    tol(b.usedArea-a.usedArea,.5)||
+    tol(b.usedArea-a.usedArea,MIX_AREA_TOL*MIX_PAL*MIX_PAL)||   // v3.106: same carton count, area within 3 % = a tie, so the layer that keeps fewer Models / overhangs less wins
+    (layerModels(a)-layerModels(b))||
     ((b.sym?1:0)-(a.sym?1:0))||
     tol(a.voidIn-b.voidIn,150)||
     tol(a.edgeHole-b.edgeHole,30)||
@@ -1461,6 +1465,14 @@ function mixPackGroupCore(types){
   const stack=[...all.filter(x=>!x.partial).sort((a,b)=>b.h-a.h),...all.filter(x=>x.partial).sort((a,b)=>b.layer.fillPercent-a.layer.fillPercent||b.h-a.h)];
   return {heightGroups,unplaced,stack,merged:merged.length+topMerged};
 }
+// v3.106 · how the packed layers are STACKED on the pallet: among full layers of the same height the fuller one goes lower, so the full layers stand one on
+// another and the emptiest goes on top (user 22/12/2026: a 3-carton layer of 68.9 % sat between two 91.8 % layers). Taller layers first and the layers that
+// are not full on top, as before. Only the order changes (the same layers, the same height): it is applied to the finished packing, after the Models are given
+// to the cartons; splitting a tall group into pallets (autoSplitMixGroups) keeps the packer's order (packStack), so the number of pallets does not change
+// (sorting inside the packer, or splitting by the sorted order, moved Models between pallets: 9 Dec order 41 -> 42 pallets).
+function mixFillOrder(stack){const full=stack.filter(x=>!x.partial),top=stack.filter(x=>x.partial);
+  full.sort((a,b)=>(Math.abs(b.h-a.h)>0.5?b.h-a.h:0)||tolF(b.layer.fillPercent-a.layer.fillPercent)||b.h-a.h);
+  stack.splice(0,stack.length,...full,...top);return stack}
 function calculateMixPalletLayouts(){
   const grouped=new Map();
   allocations.forEach((a,i)=>{
@@ -1478,6 +1490,7 @@ function calculateMixPalletLayouts(){
   return [...grouped.values()].map(g=>{
     const types=[...g.types.values()],totalCartons=types.reduce((s,t)=>s+t.count,0);
     const pk=mixPackGroup(types,g.over),{heightGroups,unplaced,stack}=pk;
+    const packStack=stack.slice();mixFillOrder(stack);   // packStack = the packer's own order (splitting a tall group into pallets keeps using it)
     stack.forEach((x,i)=>{if(i%2===1&&!x.partial)x.layer=mixInterlockLayer(x.layer)});   // v3.15: every second full layer is turned (interlock)
     let acc=MIX_BASE_H;stack.forEach((x,i)=>{acc+=x.h;x.level=i+1;x.cum=acc});
     const totalLayers=stack.length,stackHeight=stack.reduce((t,x)=>t+x.h,0);
@@ -1486,7 +1499,7 @@ function calculateMixPalletLayouts(){
     const totalHeight=MIX_BASE_H+stackHeight;
     const valid=!g.invalid.length&&!unplaced.length;
     const inRange=g.topFree||(totalHeight>=120&&totalHeight<=130);
-    return {group:g.group,cartons:totalCartons,layers:totalLayers,stackHeight,totalHeight,valid,inRange,stack,flat,flatOk,wideOver:pk.wideOver||0,topFree:!!g.topFree,locked:!!g.locked,merged:pk.merged,classMix:!!pk.classMix,status:!valid?'ตรวจสอบขนาด/การจัดวาง':(g.locked&&totalHeight>MIX_MAX_H)?'Manual · 1 Physical Pallet ไม่แตกอัตโนมัติ · สูงเกิน 130 cm (ตรวจสอบความสูงตู้ / การวางซ้อน)':g.topFree?'Layer 2 · วางซ้อนบน ไม่ต้องปรับเรียบ (สูงรวมกับตัวล่างต้องไม่เกินความสูงตู้)':inRange?'อยู่ในช่วง 125±5 cm':totalHeight<120?'ต่ำกว่าเกณฑ์ (125±5)':'สูงกว่าเกณฑ์ (125±5)',heightGroups,invalid:g.invalid,unplaced};
+    return {group:g.group,cartons:totalCartons,layers:totalLayers,stackHeight,totalHeight,valid,inRange,stack,packStack,flat,flatOk,wideOver:pk.wideOver||0,topFree:!!g.topFree,locked:!!g.locked,merged:pk.merged,classMix:!!pk.classMix,status:!valid?'ตรวจสอบขนาด/การจัดวาง':(g.locked&&totalHeight>MIX_MAX_H)?'Manual · 1 Physical Pallet ไม่แตกอัตโนมัติ · สูงเกิน 130 cm (ตรวจสอบความสูงตู้ / การวางซ้อน)':g.topFree?'Layer 2 · วางซ้อนบน ไม่ต้องปรับเรียบ (สูงรวมกับตัวล่างต้องไม่เกินความสูงตู้)':inRange?'อยู่ในช่วง 125±5 cm':totalHeight<120?'ต่ำกว่าเกณฑ์ (125±5)':'สูงกว่าเกณฑ์ (125±5)',heightGroups,invalid:g.invalid,unplaced};
   });
 }
 function applyMixPalletDimensions(){
@@ -2294,7 +2307,7 @@ function manualConfirm(){
 }
 // v3.81 · the calculator version is stored in every saved plan (calcVersion); a plan saved by an older version shows a note until it is recalculated
 // CLC_CALC_VERSION changes ONLY when the calculation (layout / heights / weights) changes, not with every app version
-const CLC_CALC_VERSION='3.94.0';
+const CLC_CALC_VERSION='3.106.0';   // v3.106: Mix layer choice (MIX_AREA_TOL) changed
 function calcVerNote(p){const e=$('calcVerNote');if(!e)return;const v=p&&p.planId?String(p.calcVersion||''):CLC_CALC_VERSION;if(v===CLC_CALC_VERSION){e.style.display='none';e.innerHTML='';return}
   e.innerHTML='<b>ℹ แผนนี้คำนวณด้วย'+(v?'เวอร์ชัน '+esc(v):'เวอร์ชันก่อน 3.81')+'</b> · ปัจจุบัน '+CLC_CALC_VERSION+' · กด ↻ Recalculate from Master แล้ว Save เพื่อใช้สูตรล่าสุด';e.style.display=''}
 function recalculateAll(){generateAllocations();renderCalc();calcVerNote(null)}   // v3.21 hand-set (Manual) pallets keep their quantity

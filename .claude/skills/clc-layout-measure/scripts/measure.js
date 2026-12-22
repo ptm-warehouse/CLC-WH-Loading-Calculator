@@ -57,6 +57,12 @@ function rnd(seed) { return () => { seed = (seed * 1103515245 + 12345) % 2147483
     const b = w.makePlanBase(), fo = w.floorOver(), st = w.planStacking();
     const posH = st.positions.map(ps => ps.reduce((h, pl) => h + (+pl.h || 0), 0));
     const mixRows = b.allocations.filter(a => a.mixGroup && a.mixGroup !== 'N'), mixH = mixRows.map(a => +a.palletH || 0);
+    // layer quality of the Mix pallets: layers that mix Models, and how far cartons stand over the pallet edge (cm, X + Y)
+    const mixL = w.calculateMixPalletLayouts().flatMap(g => g.stack || []);
+    const mixedLayers = mixL.filter(x => (x.layer.byModel || []).length > 1).length;
+    // a layer more than 1 % fuller standing on a layer of the same height (the emptier layer should be higher)
+    const fillInv = w.calculateMixPalletLayouts().reduce((t, g) => t + (g.stack || []).reduce((u, x, i, a) => u + (i && !x.partial && !a[i - 1].partial && Math.abs(x.h - a[i - 1].h) <= 0.5 && x.layer.fillPercent > a[i - 1].layer.fillPercent + 1 ? 1 : 0), 0), 0);
+    const overSum = Math.round(mixL.reduce((t, x) => t + (+x.layer.overX || 0) + (+x.layer.overY || 0), 0) * 10) / 10;
     const want = {}, got = {};
     o.models.forEach(m => { want[m.model] = (want[m.model] || 0) + (+(m.actualQty ?? m.planQty) || 0); });  // actualQty overrides planQty, as in the app
     b.allocations.forEach(a => { got[a.shipmentModel] = (got[a.shipmentModel] || 0) + (+a.qtyPallet || 0); });
@@ -67,6 +73,7 @@ function rnd(seed) { return () => { seed = (seed * 1103515245 + 12345) % 2147483
       gross: Math.round(b.summary.gross * 10) / 10, net: Math.round(b.summary.net * 10) / 10,
       maxStackH: Math.max(0, ...posH), maxMixH: Math.max(0, ...mixH), mixOver130: mixH.filter(h => h > MAX_H).length,
       mixOverRows: mixRows.filter(a => +a.palletH > MAX_H).map(a => `${a.mixGroup} ${a.shipmentModel} ${Math.round(a.palletH * 10) / 10}cm`),
+      mixLayers: mixL.length, mixedLayers, overSum, fillInv,
       over: !!fo.over, overMsg: fo.over ? String(fo.msg).split('\n')[0] : '', qtyMissing,
       errors: errs.slice(before).filter(e => !/^alert/.test(e))
     });
