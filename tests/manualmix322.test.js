@@ -76,7 +76,11 @@ setTimeout(async()=>{
   addManual([[0,8],[1,40],[2,64],[3,40]],'mix');
   ok(groups().length===1,'(manual Mix is one group)');
   w.clearManualPallets();
-  ok(w.allocations.every(a=>!a.mixLock&&a.manual!==true)&&groups().length===2,'Clear Manual Pallets → automatic arrangement again (same-size Models together, FH alone: '+groups().join(', ')+')');
+  // v3.109: this order has 3 pallets in a 40HC with nothing stacked, so the automatic arrangement may go up to MIX_SOLO_H (150 cm): the 4 remainders make
+  // ONE Mix of 133.9 cm (2 pallets, even, nothing stacked). With the 130 cm rule it was 2 groups (same-size Models together, FH alone).
+  ok(w.allocations.every(a=>!a.mixLock&&a.manual!==true)&&groups().length===1&&w.calculateMixPalletLayouts().every(g=>g.soloFree&&Math.abs(g.totalHeight-133.9)<0.05)&&w.physicalPalletCount()===2,'Clear Manual Pallets → automatic arrangement again (v3.109 nothing stacked: one Mix of 133.9 cm ≤ 150: '+groups().join(', ')+')');
+  w.applyRuleParams([{key:'MIX_SOLO_H',value:130}]);w.allocations=[];w.generateAllocations();
+  ok(groups().length===2,'with MIX_SOLO_H = 130 the automatic arrangement is the old one (same-size Models together, FH alone: '+groups().join(', ')+')');w.applyRuleParams([]);
 
   // ---------- 6. another automatic remainder group never takes the Manual Mix name
   setup([['S4250',200],['S5250',40],['X7850',64],['FH',40],['S4250B',30]],PARTS().concat([part('S4250B',{qtyPallet:200})]));

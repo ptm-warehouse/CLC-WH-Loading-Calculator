@@ -5,11 +5,14 @@ const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'h
 const w=dom.window,d=w.document,errs=[];w.addEventListener('error',e=>errs.push(e.message));
 let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
 w.alert=()=>{};w.confirm=()=>true;w.scrollTo=()=>{};w.toast=()=>{};
+// v3.109: these small 40HC orders have nothing stacked, where the program may now go up to MIX_SOLO_H (150 cm, tests/solo3109). This file tests the
+// size-grouping rules under the 130 cm limit, so the no-stacking height is held at 130 here (set after the page has loaded, below).
 const $=id=>d.getElementById(id);
 // carton "A" 28.2 x 46.4 x 43.3 (8 pcs) · "B" 29 x 50.8 x 34.3 (4 pcs) · "S" small 20 x 15 x 12 (20 pcs)
 const part=(model,o)=>Object.assign({model,description:model,qtyCarton:8,cartonD:46.4,cartonW:28.2,cartonH:43.3,qtyPallet:200,palletD:110,palletW:110,palletH:129,netPC:1.25,grossCarton:11,grossPallet:235,palletStack:'N'},o||{});
 const B_={qtyCarton:4,cartonD:50.8,cartonW:29,cartonH:34.3},S_={qtyCarton:20,cartonD:20,cartonW:15,cartonH:12,qtyPallet:400};
 function setup(list,parts){
+  w.eval('MIX_SOLO_H=MIX_MAX_H');
   w.fillSelect('shipType',['20FT','40HC','Air','LCL']);
   w.parts=parts;w.models=list.map(([m,q])=>({model:m,planQty:q,actualQty:null,packingModel:m}));
   $('shipType').value='40HC';w.syncContFromShipType();w.allocations=[];w.generateAllocations();w.renderCalc();
