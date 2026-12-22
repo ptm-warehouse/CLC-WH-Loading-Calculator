@@ -426,6 +426,20 @@ td.r,th.r,td[class*="r "],.right{font-variant-numeric:tabular-nums}
 .modalbox.pd-dim>#pdCardSum{order:6}.modalbox.pd-dim>#pdCardOrder{order:7}.modalbox.pd-dim>#pdTools{order:8}
 .pd-dimact{border:2px solid var(--brand,#A90533)}
 .pd-dimrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pd-dimrow .btn{min-height:42px;padding:8px 20px}
+/* ---------- v3.99 Shipment list: tabs by step, the 5-step bar, where each Shipment is now ---------- */
+.seg-view{display:inline-flex;background:#eceef1;border-radius:9px;padding:3px;gap:2px}
+.seg-view button{border:0;background:transparent;padding:6px 14px;border-radius:7px;font:inherit;font-weight:500;color:var(--muted,#5f6673);cursor:pointer}
+.seg-view button.on{background:#fff;color:var(--ink,#1f2328);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sl-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.sl-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.sl-tabs button{border:1px solid var(--line2,#d0d5dc);background:#fff;border-radius:18px;padding:5px 12px;font:inherit;font-size:13px;color:var(--muted,#5f6673);cursor:pointer}
+.sl-tabs button b{margin-left:4px;color:var(--ink,#1f2328)}
+.sl-tabs button.on{border-color:var(--brand,#A90533);background:var(--brandbg,#fdf1f4);color:var(--brand,#A90533);font-weight:600}
+#slSearch{min-height:38px;width:300px;max-width:100%;border:1px solid var(--line2,#d0d5dc);border-radius:var(--rs,8px);padding:0 12px;font:inherit}
+.sl-table td{vertical-align:middle}.sl-table .plink{font-weight:700}
+.sl-pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:11px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.sl-pill.red{background:#fdecea;color:#b42318}.sl-pill.amb{background:#fff4e0;color:#a15c00}.sl-pill.grn{background:#e8f5ee;color:#1a7f4b}.sl-pill.gry{background:#eef0f3;color:#5f6673}
+.sl-empty{color:var(--muted,#5f6673);text-align:center;padding:18px}
 
 /* ---------- v3.101 จองเรือ · ยืนยันวันส่ง panel in Plan Detail ---------- */
 .modalbox.pd-sched{display:flex;flex-direction:column}
@@ -447,7 +461,7 @@ td.r,th.r,td[class*="r "],.right{font-variant-numeric:tabular-nums}
 <div class="toolbar" id="pdTools" style="margin-top:12px"><button class="btn secondary" id="pdLabel" onclick="printPalletLabelsPlan(PD.id)" title="Tag ติดหน้า Mix Pallet (Model + จำนวน) · 2 ใบต่อ A4">🏷 Mix Pallet Tag</button><button class="btn secondary" id="pdSketch" onclick="printSlipSketchPlan(PD.id)" title="พิมพ์ Shipment Slip (A4 แนวตั้ง) และ Sketch เตรียมงาน (A4 แนวนอน) ในหน้าต่างพิมพ์เดียว">▤ Print Slip & Sketch</button><button class="btn secondary" id="pdCalc" onclick="planDetailToCalc()" title="เปิดแผนนี้ในหน้า Shipment Order Record (ใช้แทนข้อมูลที่ค้างอยู่ในหน้านั้น)">เปิดใน Shipment Order Record</button><span style="flex:1"></span><button class="btn" onclick="planDetailClose()">Close</button></div></div></div><div class="layout"><main>
 <section id="mywork" class="page active"><div id="myWork"></div></section>
 <section id="andon" class="page"><div class="heading"><div><h2>Andon · จอคลัง</h2><div class="sub" id="andonSub">เที่ยวส่งวันนี้ + งานค้าง · สีแดงขึ้นก่อนเสมอ · อัปเดตเองทุก 1 นาที</div></div><button class="btn secondary" onclick="andonFull()">⛶ เต็มจอ</button></div><div id="andonView"></div></section>
-<section id="dashboard" class="page"><div class="heading"><div><h2>Loading Overview</h2><div class="sub">Overview of Shipment and Warehouse loading plans</div></div><button class="btn" onclick="newPlan()">＋ New Shipment</button></div><div id="deliveryBoard"></div></section>
+<section id="dashboard" class="page"><div class="heading"><div><h2>Shipment</h2><div class="sub">ทุก Shipment เดินตาม 5 ขั้นเดียวกัน · รายการ หรือ กระดานรายวัน (Delivery Board เดิม)</div></div><div class="seg-view" role="tablist" aria-label="มุมมอง"><button type="button" id="slViewList" class="on" onclick="shipView('list')">รายการ Shipment</button><button type="button" id="slViewBoard" onclick="shipView('board')">กระดานรายวัน</button></div></div><div id="shipList"></div><div id="deliveryBoard" style="display:none"></div></section>
 <section id="mgmt" class="page"><div class="heading"><div><h2>Management Overview</h2><div class="sub">Plan Overview · By Month / Week / Day · สำหรับผู้บริหาร (Delivery Performance On plan, Air / Sea, Slide / Cancel)</div></div></div><div class="card"><div class="section" style="margin-top:0">Plan Overview · By Month / Week / Day</div><div class="row" id="dashControls"></div></div><div class="grid" style="margin-top:12px" id="dashKpis"></div><div id="mgmtPerf"></div><div id="mgmtFwd"></div><div id="mgmtReason"></div><div class="card" style="margin-top:12px"><div class="section" id="dashChartTitle" style="margin-top:0">Chart</div><div id="dashChart" class="dash-chart"></div></div><div id="dashShipType"></div><div class="section" id="dashTableTitle">Daily Delivery Plan</div><div id="recentPlans" class="tablewrap"></div><div class="card" id="logoCardBox" style="margin-top:14px;display:none"><div class="section" style="margin-top:0">Print Logo · โลโก้บนใบพิมพ์ (Slip / ใบส่งงาน)</div><div id="logoCard" class="logocard"></div><input type="file" id="logoFile" accept="image/*" hidden onchange="onLogoFile(event)"></div></section>
 <section id="calculate" class="page"><div class="heading"><div><h2>Shipment Order Record</h2><div class="sub">Logistics enters Shipment Information · Warehouse controls pallet allocation</div></div><div class="toolbar"><button class="btn secondary" onclick="newPlan()">New</button><button class="btn green" id="savePlanBtn" onclick="savePlan()">Save Loading Plan</button></div></div>
 <div class="sorpipe" id="sorPipe"><a data-t="sorInfo"><i>1</i>Shipment Info<small>Logistics</small></a><a data-t="sorModels"><i>2</i>Models<small>Logistics</small></a><a data-t="sorAlloc"><i>3</i>Pallet Allocation<small>Warehouse</small></a><a data-t="sorSummary"><i>4</i>Container Summary</a><a data-t="sorSim"><i>5</i>Simulate Layout</a></div>
@@ -527,7 +541,7 @@ function fillSelect(id,vals){let s=$(id),old=s.value;s.innerHTML='<option value=
 function fillSelects(){for(const [id,cat] of [['orderType','Order Type'],['shipBy','SHIP BY'],['shipType','Type Shipment']])fillSelect(id,options.filter(x=>x.category===cat).map(x=>x.value));fillSelect('destination',[...new Set(destinations.map(x=>x.destination))]);syncPorts();}
 function syncPorts(){let d=$('destination').value;fillSelect('port',destinations.filter(x=>x.destination===d).map(x=>x.port));}
 function refreshData(){if(!googleConnected){renderAll();return}google.script.run.withSuccessHandler(data=>{parts=data.parts||parts;options=data.options||options;destinations=data.destinations||destinations;plans=data.plans||[];fillSelects();$('modelList').innerHTML=parts.map(p=>`<option value="${esc(p.model)}">${esc(p.description)}</option>`).join('');renderAll();$('connectionStatus').textContent='Connected to Google Sheets';}).withFailureHandler(e=>alert('Load error: '+e.message)).getInitialData();}
-function renderAll(opt){renderMyWork();renderAndon();renderDashboard();renderDeliveryBoard();renderParts();renderDest();renderHistory();renderBooking();renderDimPage();renderSchedPage();navCounts();if(!opt||opt.calc!==false)renderSummary();}   // v3.39 {calc:false}: a cloud refresh of plans / options / ports leaves the calculator and its 3D view alone
+function renderAll(opt){renderMyWork();renderAndon();renderDashboard();renderDeliveryBoard();renderShipList();renderParts();renderDest();renderHistory();renderBooking();renderDimPage();renderSchedPage();navCounts();if(!opt||opt.calc!==false)renderSummary();}   // v3.39 {calc:false}: a cloud refresh of plans / options / ports leaves the calculator and its 3D view alone
 const DASH={g:'dd',y:new Date().getFullYear(),m:new Date().getMonth()+1,w:'',metric:'pallets',basis:'requestDate'};
 const MONTHS_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const pad2=v=>String(v).padStart(2,'0');
@@ -2534,6 +2548,32 @@ const STG_LBL=['Firm Dimension','Firm Booking','Status Prepare','Delivered Compl
 const STG_SHORT=['Dim','Booking','Prepare','Delivered'];
 function stageHtml(p){if(p.cancel)return '<span class="stgx">✕ Cancel</span>';const a=stageSteps(p);return '<span class="stg">'+a.map((v,i)=>'<b class="'+(v?'on':'')+'" title="'+STG_LBL[i]+(v?' ✓':' – ยังไม่เสร็จ')+'">'+(v?'✓ ':'')+STG_SHORT[i]+'</b>').join('')+'</span>'}
 function boardTotals(rows){const live=rows.filter(r=>!r.p.cancel),sz={};live.forEach(r=>{const k=(r.p.summary&&r.p.summary.containerType)||'-';sz[k]=(sz[k]||0)+1});const ot={};live.forEach(r=>{const k=r.p.orderType||'-';ot[k]=(ot[k]||0)+1});return {trips:live.length,pallets:live.reduce((a,r)=>a+n(r.p.summary&&r.p.summary.pallets),0),qty:live.reduce((a,r)=>a+n(r.p.summary&&r.p.summary.qty),0),sz,ot}}
+// v3.99 · Shipment list (design approved 22/12/2026): one list, tabs by step with counts, search, the 5-step bar and where each Shipment is now.
+// The daily Delivery Board stays one click away ("กระดานรายวัน"); the choice is remembered in this browser.
+const SL={tab:'open',q:''};
+const SL_TABS=[['open','ทั้งหมดที่ยังไม่ส่ง'],['saved','2 รอตรวจ Dimension'],['dim_ok','3 รอยืนยันวันส่ง'],['firm','4 รอเตรียมของ'],['ready','5 รอโหลดตู้'],['delivered','ส่งแล้ว'],['cancelled','ยกเลิก']];
+const SL_NOW={saved:['ขั้น 2 · ตรวจ Dimension','WH FG'],dim_ok:['ขั้น 3 · จองเรือ · ยืนยันวันส่ง','Logistics'],firm:['ขั้น 4 · เตรียมของ','คลังสินค้า'],ready:['ขั้น 5 · โหลดตู้ · ปิดงาน','คลังสินค้า'],delivered:['ส่งแล้ว',''],cancelled:['ยกเลิก','']};
+function shipView(v){const b=v==='board';try{localStorage.setItem('clcShipView',v)}catch(e){}
+  if($('shipList'))$('shipList').style.display=b?'none':'';if($('deliveryBoard'))$('deliveryBoard').style.display=b?'':'none';
+  if($('slViewList'))$('slViewList').classList.toggle('on',!b);if($('slViewBoard'))$('slViewBoard').classList.toggle('on',b);if(b)renderDeliveryBoard();else renderShipList()}
+function slTab(k){SL.tab=k;renderShipList()}
+function slSearch(v){SL.q=v;renderShipList(true)}
+function renderShipList(keepFocus){const el=$('shipList');if(!el)return;const now=new Date();
+  const st=p=>shipStatus(p),inTab=(p,k)=>k==='open'?!['delivered','cancelled'].includes(st(p)):st(p)===k;
+  const q=SL.q.trim().toLowerCase(),hit=p=>!q||[p.planId,p.destination,p.port,p.shipmentType,p.booking&&p.booking.containerNo,...(p.models||[]).map(m=>m.model)].join(' ').toLowerCase().includes(q);
+  const base=plans.filter(hit),cnt={};SL_TABS.forEach(([k])=>cnt[k]=base.filter(p=>inTab(p,k)).length);
+  const done=SL.tab==='delivered'||SL.tab==='cancelled',rows=base.filter(p=>inTab(p,SL.tab)).sort((a,b)=>done?planWhen(b).localeCompare(planWhen(a)):planWhen(a).localeCompare(planWhen(b))||String(a.planId).localeCompare(String(b.planId)));
+  const pill=p=>{const a=andonOf(p,now);if(a.k==='stop')return '<span class="sl-pill red">'+esc(a.why)+'</span>';if(a.k==='warn')return '<span class="sl-pill amb">'+esc(a.why)+'</span>';if(a.k==='done')return '<span class="sl-pill '+(p.cancel?'gry':delivInfo(p,now).delay?'red':'grn')+'">'+esc(p.cancel?'ยกเลิก':delivInfo(p,now).delay?'ส่งช้า':'ตรงเวลา')+'</span>';return ''};
+  const MAX=200,pal=p=>n((p.summary||{}).pallets);
+  const tr=p=>{const k=st(p),N=SL_NOW[k]||['',''],w=planWhen(p),tm=effTime(p);
+    return '<tr class="pdrow sl-'+k+'"><td><button type="button" class="plink" onclick="planDetailOpen('+jsq(p.planId)+')">'+esc(p.planId)+'</button></td><td>'+esc([p.destination,p.port].filter(Boolean).join(' · ')||'-')+'</td><td>'+esc(p.shipmentType||'-')+(pal(p)?' · '+fmt(pal(p))+' Pallet':'')+'</td><td>'+(w?esc(dmy(w))+(tm?' '+esc(tm):''):'-')+'</td><td>'+mwProg(p)+'</td><td>'+esc(N[0])+(N[1]?'<div class="sub">'+esc(N[1])+'</div>':'')+'</td><td>'+pill(p)+'</td></tr>'};
+  el.innerHTML='<div class="sl-bar"><div class="sl-tabs" role="tablist">'+SL_TABS.map(([k,t])=>'<button type="button" role="tab" data-k="'+k+'" class="'+(SL.tab===k?'on':'')+'" onclick="slTab('+jsq(k)+')">'+esc(t)+' <b>'+fmt(cnt[k])+'</b></button>').join('')+'</div>'
+    +'<input id="slSearch" type="search" placeholder="ค้นหา Plan ID, ปลายทาง, เลขตู้, Model" value="'+esc(SL.q)+'" oninput="slSearch(this.value)"></div>'
+    +(rows.length?'<div class="tablewrap"><table class="sl-table"><thead><tr><th>Plan ID</th><th>ปลายทาง</th><th>ตู้</th><th>วันส่ง</th><th>ความคืบหน้า</th><th>ตอนนี้อยู่ที่</th><th></th></tr></thead><tbody>'+rows.slice(0,MAX).map(tr).join('')+'</tbody></table></div>'
+      +(rows.length>MAX?'<div class="sub" style="margin-top:6px">แสดง '+fmt(MAX)+' จาก '+fmt(rows.length)+' · พิมพ์ค้นหาเพื่อหาแผนที่เหลือ</div>':'')
+      :'<div class="card sl-empty">ไม่มี Shipment ในส่วนนี้'+(q?' ที่ตรงกับ "'+esc(SL.q)+'"':'')+'</div>');
+  if(keepFocus){const i=$('slSearch');if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}}}}
+(()=>{const init=()=>{let v='list';try{v=localStorage.getItem('clcShipView')||'list'}catch(e){}if(v==='board')shipView('board')};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
 function renderDeliveryBoard(){
   const el=$('deliveryBoard');if(!el)return;
   if(!BOARD.day)BOARD.day=localDay();
