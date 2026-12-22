@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.102 · แก้หัวข้อใน Plan Detail ถูกบีบจนขาดครึ่ง (ตรวจ Dimension / จองเรือ)
+
+- Plan Detail ที่เปิดจากหน้า ตรวจ Dimension / จองเรือ · ยืนยันวันส่ง: กล่องถูกจัดเป็น flex แนวตั้งในหน้าต่างที่สูงไม่เกิน 90% ของจอ ทำให้แต่ละส่วนถูกบีบ หัวข้อขาดครึ่ง (ภาพจากผู้ใช้ 22/12/2026) · แก้ให้ทุกส่วนคงความสูงเต็มแล้วเลื่อนดูแทน
+- วัดใน Chrome กับแผน PTM-270108-S-001: ก่อนแก้การ์ดสูง 46–109 px (เนื้อหาจริง 224–676 px) · หลังแก้ = ความสูงเต็ม · ไม่มี migration · ผลคำนวณไม่เปลี่ยน · `tests/pdsquash3102.test.js`
+
 ### v3.101 · หน้าจองเรือ · ยืนยันวันส่งตามดีไซน์ใหม่
 
 - หน้าจองเรือ · ยืนยันวันส่ง (ขั้น 3) ตามดีไซน์ที่อนุมัติ 22/12/2026: เปิด Plan Detail จากหน้า Logistics · Schedule (หรือปุ่ม "ยืนยันวันส่ง" ในงานของฉัน) จะเห็น ตัวเลขตู้ 4 ช่อง → กล่องขั้น 3: 1. ส่งคำขอจองถึง Forwarder (✉ สร้างข้อความจอง) · 2. ใส่ผลการจอง (ETD PTM Date/Time, Carrier, Booking No., Invoice No., Ref No.) → ปุ่ม ยืนยันวันส่ง ปุ่มเดียว · ใช้ draft และ fwdCommit ตัวเดียวกับตาราง (schedSave อ่านจากกล่องนี้แทนแถวในตาราง) ด่าน G4 จึงเหมือนเดิม · ผู้ไม่มีสิทธิ์เห็นแบบอ่านอย่างเดียว · เปิดจากหน้าอื่น Plan Detail เหมือนเดิม · ไม่แตะการคำนวณ ไม่มี migration · `tests/sched3101.test.js` (ปรับ `dimcheck398`, `mywork397`)

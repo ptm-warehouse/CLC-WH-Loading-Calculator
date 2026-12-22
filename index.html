@@ -443,6 +443,8 @@ td.r,th.r,td[class*="r "],.right{font-variant-numeric:tabular-nums}
 
 /* ---------- v3.101 จองเรือ · ยืนยันวันส่ง panel in Plan Detail ---------- */
 .modalbox.pd-sched{display:flex;flex-direction:column}
+/* v3.102 · the dialog scrolls (max-height 90vh): its sections must keep their full height instead of being squeezed into the box (headers were cut in half) */
+.modalbox.pd-dim>*,.modalbox.pd-sched>*{flex-shrink:0}
 .modalbox.pd-sched>.modalhead{order:0}.modalbox.pd-sched>#pdHead{order:1}.modalbox.pd-sched>#pdKpis{order:2}.modalbox.pd-sched>#pdSched{order:3}
 .modalbox.pd-sched>#pdCardAlloc{order:4}.modalbox.pd-sched>#pdCardSim{order:5}.modalbox.pd-sched>#pdCardSum{order:6}.modalbox.pd-sched>#pdCardOrder{order:7}.modalbox.pd-sched>#pdTools{order:8}
 .pd-schednow{margin-bottom:10px}
