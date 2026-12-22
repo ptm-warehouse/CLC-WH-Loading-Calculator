@@ -134,7 +134,7 @@ gantt
 
 | ลำดับ | งาน | เหตุผลที่วางไว้ตรงนี้ |
 |---|---|---|
-| 1 | 3.5 Property test + coverage ใน CI | ต้องมีตาข่ายก่อนรื้อโครงสร้าง |
+| 1 ✅ | 3.5 Property test + coverage ใน CI (`tests/property394.test.js` 60 Order สุ่มตรวจกติกาทุกข้อ · job `coverage` ใน CI ใช้ V8 coverage ของ Node ไม่ต้องติดตั้งเพิ่ม · ครั้งแรก 22/12: โค้ดหลัก index.html ถูกรัน ~88 % · supabase.js ~75 %) | ต้องมีตาข่ายก่อนรื้อโครงสร้าง |
 | 2 | 3.1 แยก ES modules + เครื่องคำนวณ pure function | งานใหญ่สุด ทำหลังเทสต์ครบ |
 | 3 | 3.2 Web Worker | ทำได้ง่ายหลังแยก module |
 | 4 | 3.3 QR ป้าย Pallet + หน้าโหลดตู้มือถือ | ใช้สถานะ 5 ขั้นและ `shipment_events` จาก S3 |

@@ -22,3 +22,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+  # Phase 3 · 3.5: how much of the app code the tests run, with Node's own V8 coverage (no extra package). A separate job, so it never slows
+  # down or blocks npm-test; the numbers and the largest functions no test runs are on the run's Summary page.
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+        env:
+          NODE_V8_COVERAGE: .coverage
+      - if: always()
+        run: node tests/tools/coverage-report.js .coverage --md coverage.md && cat coverage.md >> "$GITHUB_STEP_SUMMARY"
