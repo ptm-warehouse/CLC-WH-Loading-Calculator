@@ -194,6 +194,10 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.100 · หน้ารายการ Shipment ตามดีไซน์ใหม่
+
+- หน้า Shipment (เมนู ทั้งหมด) ตามดีไซน์ที่อนุมัติ 22/12/2026: เปิดมาเป็นรายการ Shipment · แท็บตามขั้นพร้อมจำนวน (ทั้งหมดที่ยังไม่ส่ง · 2 รอตรวจ Dimension · 3 รอยืนยันวันส่ง · 4 รอเตรียมของ · 5 รอโหลดตู้ · ส่งแล้ว · ยกเลิก) · ช่องค้นหา Plan ID / ปลายทาง / เลขตู้ / Model · ตาราง Plan ID · ปลายทาง · ตู้ · วันส่ง · แถบ 5 ขั้น · ตอนนี้อยู่ที่ (ขั้น + ฝ่าย) · สถานะ (Andon แดง/เหลือง · ตรงเวลา/ส่งช้า · ยกเลิก) · กด Plan ID เปิด Plan Detail · Delivery Board เดิมอยู่ที่ปุ่ม "กระดานรายวัน" ครบทุกอย่าง เครื่องจำว่าเลือกมุมมองไหน · ไม่แตะการคำนวณ ด่านตรวจ และข้อมูล ไม่มี migration · `tests/shiplist399.test.js`
+
 ### v3.99 · Mix Pallet Tag 2 ใบต่อ A4 (+ ใน Print Slip & Sketch)
 
 - ปุ่ม **🏷 Mix Pallet Tag** ในหน้า Shipment Order Record และ Plan Detail (แสดงเฉพาะแผนที่มี Mix Pallet) · ทำ Tag **เฉพาะ Mix Pallet** (ผู้ใช้กำหนด 22/12/2026) · ใบละ 210 × 148.5 mm (ครึ่ง A4) · 2 ใบต่อ A4 แนวตั้ง ตัดตามเส้นประ
