@@ -194,7 +194,7 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
-### v3.97 · Mix Pallet Tag 2 ใบต่อ A4 (+ ใน Print Slip & Sketch)
+### v3.98 · Mix Pallet Tag 2 ใบต่อ A4 (+ ใน Print Slip & Sketch)
 
 - ปุ่ม **🏷 Mix Pallet Tag** ในหน้า Shipment Order Record และ Plan Detail (แสดงเฉพาะแผนที่มี Mix Pallet) · ทำ Tag **เฉพาะ Mix Pallet** (ผู้ใช้กำหนด 22/12/2026) · ใบละ 210 × 148.5 mm (ครึ่ง A4) · 2 ใบต่อ A4 แนวตั้ง ตัดตามเส้นประ
 - แบบทางการ: หัวโลโก้ Pioneer + เส้นแดง · แถบเหลือง **MIX PALLET n · จำนวน Model** · แต่ละ Model ตัวใหญ่ + คำอธิบายบรรทัดเล็ก + จำนวน (PCS) ตัวใหญ่ · ขนาดตัวอักษรปรับตามจำนวน Model และความยาวชื่อ · ไม่มีรายละเอียดแผน / น้ำหนัก / ช่องเซ็น
@@ -202,6 +202,10 @@ No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.te
 - แผนที่ไม่มี Mix Pallet: แจ้งว่าไม่มี · แผนที่ยังไม่บันทึกพิมพ์ติด DRAFT
 - แผนจริง PTM-261210-X-001: 4 Mix Pallet = 8 Tag (4 หน้า) · Print Slip & Sketch 4 → 8 หน้า · ยอดทุก Model ในแผนตรงกับ Allocation
 - ไม่มี migration · ผลคำนวณไม่เปลี่ยน · `tests/label395.test.js`
+
+### v3.97 · หน้างานของฉันตามดีไซน์ใหม่
+
+- หน้าแรก "งานของฉัน" ตามดีไซน์ที่อนุมัติ 22/12/2026: หัวข้อ งานของคุณวันนี้ + จำนวนงานที่รอ · Andon วันนี้ย่อไว้มุมขวา · ปุ่มเลือกดูทีละขั้น (2 ตรวจ Dimension · 3 จองเรือ · ยืนยันวันส่ง · 4 เตรียมของ · 5 โหลดตู้ · ปิดงาน) พร้อมจำนวน · งานแบ่ง 2 ส่วน: ต้องทำก่อน (Andon แดง หรือถึงกำหนดวันนี้/เลยแล้ว) และงานถัดไป · แต่ละงานบอก Plan ID · ปลายทาง · ตู้ · จำนวน Pallet · ขั้น · กำหนดส่ง · แถบ 5 ขั้น และมีปุ่มหลักปุ่มเดียวตามขั้น (ตรวจ Dimension / ยืนยันวันส่ง → เปิดหน้านั้นกรองเฉพาะแผนนั้น · เตรียมของ / โหลดตู้ → เปิด Delivery Booking ของแผนนั้น) · รายการงานยังมาจาก myWorkLists เหมือนเดิม ไม่แตะการคำนวณ ด่านตรวจ และข้อมูล ไม่มี migration · `tests/mywork397.test.js` (ปรับ `mywork386` ตามหน้าใหม่)
 
 ### v3.96 · ธีมใหม่ + เมนูแถบซ้ายตาม 5 ขั้น ซ่อน/แสดงได้
 

@@ -1,4 +1,4 @@
-// v3.97 · Mix Pallet Tag (user 22/12/2026): tags for Mix pallets only, 2 per A4, formal header + yellow band, Model + quantity in large type
+// v3.98 · Mix Pallet Tag (user 22/12/2026): tags for Mix pallets only, 2 per A4, formal header + yellow band, Model + quantity in large type
 const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
