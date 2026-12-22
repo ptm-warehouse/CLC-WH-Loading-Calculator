@@ -9,7 +9,7 @@ const A = JSON.parse(fs.readFileSync(a)).out, B = JSON.parse(fs.readFileSync(b))
 const byId = Object.fromEntries(A.map(x => [x.id, x]));
 if (A.length !== B.length || B.some(x => !byId[x.id])) { console.error('order sets differ: same data, seed and --random are required'); process.exit(2); }
 
-const KEYS = ['floor', 'physical', 'pallets', 'gross', 'maxStackH', 'maxMixH', 'mixLayers', 'mixedLayers', 'overSum'];
+const KEYS = ['floor', 'physical', 'pallets', 'gross', 'maxStackH', 'maxMixH', 'mixLayers', 'mixedLayers', 'overSum', 'fillInv'];
 const rows = [], regress = [];
 let better = 0, same = 0;
 for (const y of B) {
@@ -28,7 +28,7 @@ for (const y of B) {
 }
 const head = `| Order | ${KEYS.join(' | ')} | ผล |\n|---|${KEYS.map(() => '---').join('|')}|---|`;
 const tot = (L, k) => Math.round(L.reduce((t, o) => t + (+o[k] || 0), 0) * 10) / 10;
-const summary = `orders ${B.length} (real ${B.filter(x => x.real).length}) · ไม่เปลี่ยน ${same} · เปลี่ยนโดยไม่แย่ลง ${better} · แย่ลง/ผิดกฎ ${regress.length} · ชั้นที่ผสม Model ${tot(A, 'mixedLayers')}→${tot(B, 'mixedLayers')} · ล้นขอบรวม ${tot(A, 'overSum')}→${tot(B, 'overSum')} cm`;
+const summary = `orders ${B.length} (real ${B.filter(x => x.real).length}) · ไม่เปลี่ยน ${same} · เปลี่ยนโดยไม่แย่ลง ${better} · แย่ลง/ผิดกฎ ${regress.length} · ชั้นที่ผสม Model ${tot(A, 'mixedLayers')}→${tot(B, 'mixedLayers')} · ล้นขอบรวม ${tot(A, 'overSum')}→${tot(B, 'overSum')} cm · ชั้นเต็มกว่าวางบนชั้นที่ว่างกว่า ${tot(A, 'fillInv')}→${tot(B, 'fillInv')}`;
 const md = `${summary}\n\n${rows.length ? head + '\n' + rows.join('\n') : 'ไม่มี Order ที่ผลเปลี่ยน'}\n`;
 if (flag === '--md' && mdPath) fs.writeFileSync(mdPath, md);
 console.log(summary);
