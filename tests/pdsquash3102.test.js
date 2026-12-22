@@ -1,4 +1,4 @@
-// v3.102 · Plan Detail opened from ตรวจ Dimension / จองเรือ: the dialog is a scrolling flex column (max-height 90vh).
+// v3.104 · Plan Detail opened from ตรวจ Dimension / จองเรือ: the dialog is a scrolling flex column (max-height 90vh).
 // Its sections must not shrink to fit the box: in Chrome every card was squeezed to ~50 px and its header cut in half
 // (measured with Chrome on plan PTM-270108-S-001: card heights 46-109 px for 224-676 px of content; after the fix = full height).
 const fs=require('fs');const path=require('path');
