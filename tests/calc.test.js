@@ -156,7 +156,8 @@ setTimeout(()=>{
    ok(odd?(s30.pairs.length===1&&s30.floorUsed%2===0):(d.getElementById('simLayout').querySelectorAll('table.stk tr.pair').length===0&&/ไม่มีการซ้อน Pallet/.test(d.getElementById('simLayout').textContent)),'no stacking needed: the page says so, or only one pair for an odd number of pallets ('+s30.physical+' pallets, '+s30.pairs.length+' pairs)')}
    lay(20,true);}
   // ---- Stack = Y = two pallets of the SAME Model stacked, counted as ONE (one Seq, one floor position); the sketch draws both pallets
-  {const ZY=part('ZY',{qtyCarton:8,qtyPallet:64,palletH:107,cartonH:25,palletStack:'Y'}),B=part('B',{palletStack:'N'});w.parts=[ZY,B];
+  // v3.94: B gets another carton size, so no Mix can take the top cartons of the ZY stack (with the same size they now fill B's pallet, which saves a pallet)
+  {const ZY=part('ZY',{qtyCarton:8,qtyPallet:64,palletH:107,cartonH:25,palletStack:'Y'}),B=part('B',{palletStack:'N',qtyCarton:6,cartonD:55,cartonW:36,cartonH:30});w.parts=[ZY,B];
    const run=q=>{w.allocations=[];w.models=[{model:'ZY',planQty:q,actualQty:null,packingModel:'ZY'},{model:'B',planQty:60,actualQty:null,packingModel:'B'}];lay(40,false);w.generateAllocations();w.renderCalc();return w.simPallets().find(p=>p.rows.some(a=>a.shipmentModel==='ZY'&&!w.isMixAllocation(a)))};
    function lay(cap,on){d.getElementById('floorCap').value=cap;d.getElementById('stackPallet').checked=on}
    const skids=()=>w.eval("s3items(SIM3.scene,[0,-1,.5]).filter(i=>i.k==='skid').length");
