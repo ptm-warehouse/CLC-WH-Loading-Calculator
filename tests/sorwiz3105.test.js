@@ -1,6 +1,6 @@
-// v3.104 · Shipment Order Record as 3 steps (design approved 22/12/2026): 1 ข้อมูลการส่ง → 2 รุ่นและจำนวน → 3 ตรวจผลจัดตู้ (figures + checks,
+// v3.105 · Shipment Order Record as 3 steps (design approved 22/12/2026): 1 ข้อมูลการส่ง → 2 รุ่นและจำนวน → 3 ตรวจผลจัดตู้ (figures + checks,
 // then layout, Pallet Allocation, Container Summary). Only which cards show changes; "แสดงทั้งหมดในหน้าเดียว" brings the long page back.
-// Run: node tests/sorwiz3104.test.js
+// Run: node tests/sorwiz3105.test.js
 const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
