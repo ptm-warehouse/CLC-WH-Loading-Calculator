@@ -523,7 +523,7 @@ function generateAllocations(){
     out.push(...auto,...mine);
   }
   allocations=out;regroupAutoMix();   // remainder pallets: same / similar carton size first (v3.23)
-  recalcDerived();autoStackOnOverflow();groupStackPairs();
+  recalcDerived();autoStackOnOverflow();fillSmallMix();groupStackPairs();
   if(over.length&&typeof toast==='function')toast('⚠ Manual Pallet เกินยอด Shipment Qty — ตรวจยอดอีกครั้ง: '+over.map(o=>o.model+' '+fmt(o.held)+' / '+fmt(o.eff)).join(', '));
 }
 function makeAlloc(m,p,idx,qtyBefore,qty,stack,group,total){const baseCap=n(p.qtyPallet)||qty;const rem=qty<(baseCap*(stack==='Y'?2:1));return {shipmentModel:m.model,packingModel:p.model,name:p.description,packStd:n(p.qtyCarton),netKgCtn:n(p.netPC)*n(p.qtyCarton),grossKgCtn:n(p.grossCarton),cartonD:n(p.cartonD),cartonW:n(p.cartonW),cartonH:n(p.cartonH),stack,mixGroup:group,ctnNo:n(p.qtyCarton)?Math.ceil(qty/n(p.qtyCarton)):0,skidTotal:total,skidNo:idx,qtyBefore,qtyPallet:qty,blDiff:Math.max(0,qtyBefore-qty),netKg:n(p.netPC)*qty,grossKgPallet:n(p.qtyPallet)?n(p.grossPallet)/n(p.qtyPallet)*qty:0,grossLine:0,palletD:n(p.palletD),palletW:n(p.palletW),palletH:n(p.palletH)*(stack==='Y'?2:1),remark:'',isRemainder:rem,...(invOf(m)?{inv:invOf(m)}:{})};}
@@ -2009,7 +2009,7 @@ function manualConfirm(){
 }
 // v3.81 · the calculator version is stored in every saved plan (calcVersion); a plan saved by an older version shows a note until it is recalculated
 // CLC_CALC_VERSION changes ONLY when the calculation (layout / heights / weights) changes, not with every app version
-const CLC_CALC_VERSION='3.93.0';
+const CLC_CALC_VERSION='3.94.0';
 function calcVerNote(p){const e=$('calcVerNote');if(!e)return;const v=p&&p.planId?String(p.calcVersion||''):CLC_CALC_VERSION;if(v===CLC_CALC_VERSION){e.style.display='none';e.innerHTML='';return}
   e.innerHTML='<b>ℹ แผนนี้คำนวณด้วย'+(v?'เวอร์ชัน '+esc(v):'เวอร์ชันก่อน 3.81')+'</b> · ปัจจุบัน '+CLC_CALC_VERSION+' · กด ↻ Recalculate from Master แล้ว Save เพื่อใช้สูตรล่าสุด';e.style.display=''}
 function recalculateAll(){generateAllocations();renderCalc();calcVerNote(null)}   // v3.21 hand-set (Manual) pallets keep their quantity
@@ -3613,7 +3613,7 @@ function renderFloorStatus(){
   if(ltype()==='carton'){renderCartonStatus();return}
   const st=planStacking(),fo=floorOver(),sb=$('savePlanBtn');paintStackLabels(st);if(sb){sb.disabled=fo.over||!planEditable();sb.title=fo.over?fo.msg:(planEditable()?'':planClosed()?'แผนปิดงานแล้ว ('+planClosed()+') · Re-open ก่อน':'สิทธิ์ของคุณแก้ไขแผนที่บันทึกแล้วไม่ได้ (Slide / Cancel ได้ที่ Delivery Board)')}
   const type=$('containerType').value,over=Math.max(0,st.floorUsed-st.cap),pk=st.pairs.length?' · '+stackCountText(st)+(st.tiers>2?' (กองที่ซ้อน = 1 ตำแหน่งพื้น)':' (คู่ที่ซ้อน = 1 ตำแหน่งพื้น)'):'';
-  const ai=autoStackInfo&&(autoStackInfo.on||autoStackInfo.models.length||(autoStackInfo.fill||[]).length||(autoStackInfo.wide||[]).length)?'<div class="success" style="margin-top:10px">⚙ ล้นพื้นตู้ → ระบบตั้งให้อัตโนมัติ: '+(autoStackInfo.on?'เปิดซ้อน Pallet 2 ชั้น · ':'')+(autoStackInfo.models.length?'ตั้ง Stack = Y ให้ Model: '+autoStackInfo.models.map(esc).join(', ')+' · ':'')+((autoStackInfo.fill||[]).length?'ย้ายกล่องเศษไปเติม Pallet เศษ: '+autoStackInfo.fill.map(x=>esc(x.model)+' '+fmt(x.qty)+' pcs').join(', ')+' · ':'')+((autoStackInfo.wide||[]).length?'ยอมให้ 1 ชั้นยื่นเกิน Pallet ≤ '+MIX_OVER_WIDE+' cm (ปกติ ≤ '+MIX_OVER_STD+' cm): '+autoStackInfo.wide.map(x=>esc(x.group)+' ยื่น '+fmt(x.over)+' cm').join(', ')+' · ตรวจหน้างาน · ':'')+'ใช้พื้น '+autoStackInfo.before+' → '+autoStackInfo.after+' / '+st.cap+' ตำแหน่ง'+(autoStackInfo.fits?'':' · ยังไม่พอ ต้องแยกตู้')+'</div>':'';
+  const ai=autoStackInfo&&(autoStackInfo.on||autoStackInfo.models.length||(autoStackInfo.fill||[]).length||(autoStackInfo.wide||[]).length||(autoStackInfo.mixFill||[]).length)?'<div class="success" style="margin-top:10px">⚙ ล้นพื้นตู้ → ระบบตั้งให้อัตโนมัติ: '+(autoStackInfo.on?'เปิดซ้อน Pallet 2 ชั้น · ':'')+(autoStackInfo.models.length?'ตั้ง Stack = Y ให้ Model: '+autoStackInfo.models.map(esc).join(', ')+' · ':'')+((autoStackInfo.fill||[]).length?'ย้ายกล่องเศษไปเติม Pallet เศษ: '+autoStackInfo.fill.map(x=>esc(x.model)+' '+fmt(x.qty)+' pcs').join(', ')+' · ':'')+((autoStackInfo.mixFill||[]).length?'ย้ายกล่องบนของ Stack ×2 ไปเติม Mix ให้เต็ม (ลด Pallet '+autoStackInfo.mixFill.length+' ใบ): '+autoStackInfo.mixFill.map(x=>esc(x.model)+' '+fmt(x.qty)+' pcs').join(', ')+' · ':'')+((autoStackInfo.wide||[]).length?'ยอมให้ 1 ชั้นยื่นเกิน Pallet ≤ '+MIX_OVER_WIDE+' cm (ปกติ ≤ '+MIX_OVER_STD+' cm): '+autoStackInfo.wide.map(x=>esc(x.group)+' ยื่น '+fmt(x.over)+' cm').join(', ')+' · ตรวจหน้างาน · ':'')+'ใช้พื้น '+autoStackInfo.before+' → '+autoStackInfo.after+' / '+st.cap+' ตำแหน่ง'+(autoStackInfo.fits?'':' · ยังไม่พอ ต้องแยกตู้')+'</div>':'';
   const fit=layoutFitIssues(st),fitNote=(fit.wide.length||fit.len)?'<div class="note" style="margin-top:10px"><b>กล่องที่ล้นขอบ Pallet อาจไม่พอดีตู้:</b> '+fit.wide.map(x=>'แถว '+x.row+' กว้างรวม '+fmtI(x.w)+' cm > ความกว้างตู้ '+fmtI(x.W)+' cm').join(' · ')+(fit.wide.length&&fit.len?' · ':'')+(fit.len?'ความยาวแถวรวมล้นขอบ '+fmtI(fit.len.need)+' cm > ความยาวตู้ '+fmtI(fit.len.L)+' cm':'')+' · เลือกชั้นที่ไม่ล้นขอบ หรือเว้นระยะ/แยก Pallet ออกจากกัน</div>':'';
   $('floorStatus').innerHTML=splitBarHtml(fo.over||over>0)+ai+fitNote+partWarnNote()+(fo.over&&!over?'<div class="note" style="margin-top:10px"><b>ปุ่ม Save ถูก Block:</b> '+esc(fo.msg.split('\n')[0].replace('ไม่สามารถบันทึกได้: ',''))+'</div>':'')+(over?'<div class="note" style="margin-top:10px"><b>เกินความจุพื้นตู้ Layer 1 · ปุ่ม Save ถูก Block:</b> Physical Pallet '+st.physical+pk+' → ใช้พื้น '+st.floorUsed+' / '+st.cap+' ตำแหน่ง ('+esc(type)+') เกิน '+over+' ตำแหน่ง · ต้องแยกตู้ (อย่างน้อย '+Math.ceil(st.physical/(st.cap*(st.on?2:1)))+' ตู้)'+(st.on&&st.pairs.length<st.needed?' · ซ้อนได้ไม่พอ: ตัวล่าง (Layer 1) ต้องผิวหน้าเรียบ/หนักกว่าและสูง ≤ '+MIX_MAX_H+' cm · ตัวบนไม่ต้องปรับเรียบ แต่สูงรวมต้อง ≤ '+st.H+' cm':'')+'</div>':'<div class="success" style="margin-top:10px">Floor Layer 1: ใช้พื้น '+st.floorUsed+' / '+st.cap+' ตำแหน่ง ('+esc(type)+') · เหลือ '+(st.cap-st.floorUsed)+' ตำแหน่ง · Physical Pallet '+st.physical+pk+'</div>');
 }
@@ -3804,6 +3804,32 @@ function fillRemainderOnOverflow(){
   allocations=JSON.parse(snap0);
   return moved;
 }
+// v3.94 · Stefan 22/12/2026 (PTM-261222-S-001): the cartons on the top of a Stack = Y remainder (2 pallets in one position) go into a Mix / Pallet เศษ
+// of the same carton size when that saves a whole pallet: the remainder becomes ONE full pallet and the Mix is filled up (NVF-0139ZS07 90 = 48 + 42, and
+// the 2-carton Mix of AVH-0429ZS02 + AVH-0149ZS05 becomes a full 16-carton Mix: 39 -> 38 pallets, same 20 positions). Whether the floor is full or not.
+// Kept only when it saves a physical pallet without using more floor, without going over the container and with every Mix within MIX_MAX_H.
+function fillSmallMix(){
+  const moved=[];if(ltype()==='carton'||allocations.length<2)return moved;
+  const isCand=a=>a.isRemainder&&!isManualRow(a)&&!a.mixLock&&isDoubled(a)&&qpOf(a)>0&&n(a.qtyPallet)>qpOf(a)+1e-9;
+  if(!allocations.some(isCand)||!allocations.some(a=>isMixAllocation(a)&&!isManualRow(a)))return moved;
+  const score=()=>{const st=planStacking();return {over:Math.max(0,st.floorUsed-st.cap),floor:st.floorUsed,phys:physicalPalletCount(),tall:allocations.some(a=>isMixAllocation(a)&&!a.topFree&&n(a.palletH)>MIX_MAX_H+1e-6)}};
+  const ok=(x,b)=>!x.tall&&x.over<=b.over&&x.floor<=b.floor&&x.phys<b.phys;
+  const base=score(),snap0=JSON.stringify(allocations),keyOf=a=>aKey(a)+'\u0001'+a.packingModel;
+  const keys=allocations.filter(isCand).sort((x,y)=>(n(x.qtyPallet)-qpOf(x))-(n(y.qtyPallet)-qpOf(y))).map(keyOf).filter((k,i,l)=>l.indexOf(k)===i);
+  let best=null;
+  for(const key of keys){   // one remainder at a time, the smallest top first; a saving is kept and the next one is tried on top of it
+    const snap=JSON.stringify(allocations),a=allocations.find(x=>keyOf(x)===key&&isCand(x));if(!a)continue;
+    const p=partFor(a.packingModel)||partFor(a.shipmentModel),m=modelOf(a),qp=qpOf(a),tot=n(a.qtyPallet),i=allocations.indexOf(a);if(!p||!m)continue;
+    const full=makeAlloc(m,p,1,tot,qp,'Y','N',1),rest=makeAlloc(m,p,2,tot-qp,tot-qp,'Y','N',2);full.isRemainder=false;rest.isRemainder=true;
+    allocations.splice(i,1,full,rest);regroupAutoMix();recalcDerived();
+    // only into a Mix that already holds a carton of the SAME size (W x D within 1 cm, either way round), as the warehouse does it
+    const g=allocations.find(x=>x.shipmentModel===a.shipmentModel&&x.packingModel===a.packingModel&&isMixAllocation(x)),fp=x=>[n(x.cartonW),n(x.cartonD)].sort((u,v)=>u-v);
+    const same=!!g&&allocations.some(x=>x!==g&&isMixAllocation(x)&&mixKey(x)===mixKey(g)&&x.shipmentModel!==a.shipmentModel&&fp(x).every((v,k)=>Math.abs(v-fp(g)[k])<=1));
+    const sc=score();if(same&&ok(sc,best?best.sc:base)){best={sc};moved.push({model:a.shipmentModel,qty:tot-qp})}else allocations=JSON.parse(snap);
+  }
+  if(!moved.length){allocations=JSON.parse(snap0);return moved}
+  autoStackInfo=autoStackInfo||{on:false,models:[],fill:[],wide:[]};autoStackInfo.mixFill=moved;return moved;
+}
 // v3.74 · Overflow -> step 4. The warehouse loads 3 cartons of AVH-0149ZS95 (72.7 x 48.4) side by side on the top of a pallet, 11 cm over the edge, and fits the 17 Dec order
 // in 20 positions; with 6 cm the cartons need two layers, the pallet goes above 130 cm and one more pallet is needed (21). Only while the floor is still over capacity, the
 // automatic Pallet เศษ may use up to 12 cm for ONE layer, standing on full layers (mixPackGroup), and that pallet is never a bottom pallet. Kept only when the floor use is
@@ -3851,7 +3877,7 @@ function manualLayoutSet(k,ref){
 }
 function manualLayoutClear(){manualLayout=[];renderCalc()}
 
-function recalcContainer(){autoStackOnOverflow();groupStackPairs();renderCalc()}
+function recalcContainer(){autoStackOnOverflow();fillSmallMix();groupStackPairs();renderCalc()}
 function onAutoStackToggle(){if($('autoStackY').checked)autoStackOnOverflow();groupStackPairs();renderCalc()}
 // v3.93 · a stack can have more than 2 tiers: the floor position (bottom first) that holds this pallet with others on it, or null
 function stackChainOf(st,pl){return st.positions.find(ps=>ps.length>1&&ps.includes(pl))||null}
