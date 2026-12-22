@@ -8,10 +8,10 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
   w.alert=()=>{};await new Promise(r=>setTimeout(r,250));
   const CODE=JSON.parse(w.eval('JSON.stringify(RULE_CODE)')),vals=()=>JSON.parse(w.eval('JSON.stringify(ruleValues())'));
   ok(CODE.MIX_SOLO_H===150&&CODE.MIX_MAX_H===130&&CODE.MIX_TARGET_H===125&&CODE.MIX_BASE_H===13&&CODE.MIX_OVER_STD===6&&CODE.MIX_OVER_WIDE===12&&CODE.PALLET_TARE_KG===7&&CODE.MIX_SIM_CM===3&&CODE.MIX_SIM_PCT===0.08,'code values unchanged');
-  ok(w.eval('CLC_RULES.source')==='code'&&d.querySelectorAll('#ruleParams tr.rulerow').length===9&&/ค่าในโปรแกรม/.test($('ruleParams').textContent),'before sign-in: code values, Users page lists the 9 rules (v3.109: + MIX_SOLO_H)');
+  ok(w.eval('CLC_RULES.source')==='code'&&d.querySelectorAll('#ruleParams tr.rulerow').length===11&&/ค่าในโปรแกรม/.test($('ruleParams').textContent),'before sign-in: code values, Master Config lists the 11 rules (v3.110: + STACK_CLEAR_CM, DOOR_CHECK)');
   // seeds in the migration = code values (no plan changes when the table is used)
   const seed={};for(const m of mig.matchAll(/\('([A-Z_]+)', ([0-9.]+), /g))seed[m[1]]=Number(m[2]);
-  ok(Object.keys(CODE).length===9&&Object.keys(CODE).every(k=>seed[k]===CODE[k]),'migration seeds = the code values for all 9 rules '+JSON.stringify(seed));
+  ok(Object.keys(CODE).length===11&&CODE.STACK_CLEAR_CM===0&&CODE.DOOR_CHECK===0&&Object.keys(CODE).filter(k=>k!=='STACK_CLEAR_CM'&&k!=='DOOR_CHECK').every(k=>seed[k]===CODE[k]),'migration seeds = the code values for the 9 seeded rules; the 2 new ones default to 0 without a row '+JSON.stringify(seed));
   ok(/enable row level security/.test(mig)&&/revoke insert, update, delete, truncate on public\.rule_params from anon, authenticated/.test(mig)&&!/for (insert|update|delete)/.test(mig),'read-only through the API: RLS, writes revoked, no write policy');
   ok(/from\('rule_params'\)\.select\('key,value,unit,label,version'\)[\s\S]{0,120}applyRuleParams\(rp\.data/.test(sb),'supabase.js reads rule_params after sign-in and applies it');
   // same values from the table

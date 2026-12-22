@@ -14,7 +14,7 @@ const open=async(store)=>{const dom=new JSDOM(html,{runScripts:'dangerously',pre
   ok(steps.map(b=>b.dataset.page).join()==='calculate,dimension,schedule,booking,history','Shipment steps in order: 1 calculate · 2 dimension · 3 schedule · 4-5 booking · ส่งแล้ว history');
   ok(steps.map(b=>b.querySelector('i').textContent).join()==='1,2,3,4-5,✓','each step shows its number');
   ok(/Shipment Order Record/.test(steps[0].textContent)&&/WH FG/.test(steps[1].textContent)&&/Logistics · Schedule/.test(steps[2].textContent)&&/Delivery Booking/.test(steps[3].textContent)&&/Loading History/.test(steps[4].textContent),'the old page name stays under each step, so people still find their page');
-  ok(d.querySelectorAll('nav .navbtn').length===12,'all 12 pages still in the menu');
+  ok(d.querySelectorAll('nav .navbtn').length===14,'all 14 pages still in the menu (v3.110: + Master Config, คู่มือการใช้งาน)');
   // ---- 2. clicking a step opens the existing page (supabase.js init() wires every .navbtn the same way)
   d.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>w.showPage(b.dataset.page));
   for(const b of steps){b.click();ok($(b.dataset.page).classList.contains('active')&&b.classList.contains('active'),'menu step "'+b.querySelector('i').textContent+'" opens #'+b.dataset.page)}
