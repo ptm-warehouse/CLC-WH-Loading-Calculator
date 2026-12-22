@@ -62,7 +62,8 @@ const USER_QTY=[192,448,192,64,1216,448];
   ok(/\d+\/\d+/.test(skid),'the No./Total text is still there next to the tag ('+skid.trim()+')');
   // the tags follow the container: bigger floor -> no pair left, the tags disappear
   d.getElementById('containerType').value='40GP';d.getElementById('floorCap').disabled=false;d.getElementById('floorCap').value=40;w.renderSummary();
-  ok(![...d.querySelectorAll('#allocations .stkpair')].some(e=>/^Stack \d+-\d+$/.test(e.textContent.trim())),'floor capacity raised: pair tags disappear (tags follow the stacking plan)');
+  {const sB=w.planStacking(),tg=[...d.querySelectorAll('#allocations .stkpair')].filter(e=>/^Stack \d+-\d+$/.test(e.textContent.trim()));   // v3.93: an odd number of pallets keeps one pair (pallets always left and right)
+  ok(sB.physical%2===1?(sB.pairs.length===1&&new Set(tg.map(e=>e.textContent.trim())).size<=1):!tg.length,'floor capacity raised: pair tags disappear, or one pair stays for an odd number of pallets (tags follow the stacking plan; '+sB.physical+' pallets)')}
   d.getElementById('floorCap').value=20;w.renderSummary();
   ok([...d.querySelectorAll('#allocations .stkpair')].some(e=>/^Stack \d+-\d+$/.test(e.textContent.trim())),'floor capacity lowered: pair tags come back');
   d.getElementById('containerType').value='40HC';w.setContainerType();

@@ -94,10 +94,11 @@ setTimeout(()=>{
    lay(20,true);}
   const FM=w.eval('fmt');
   // ---- Skid Pallet No. = "No./Total" in one cell
+  d.getElementById('stackPallet').checked=false;   // v3.93: 3 pallets with stacking on = one pallet goes up (pallets always left and right); this check is about the numbering only
   setup([['A',500]],[part('A')]);
   ok([...d.querySelectorAll('#allocations td.skidcell')].map(x=>x.textContent).join()==='1/3,2/3,3/3','Skid Pallet No. shows No./Total in one cell: 1/3, 2/3, 3/3 (the remainder Mix pallet is the 3rd)');
   setup([['A',500],['B',300]],[part('A'),part('B',{qtyCarton:6,cartonD:55,cartonW:36,cartonH:30})]);
-  ok(w.allocations.filter(a=>a.shipmentModel==='B').every(a=>w.skidLabel(a).split('/')[1]===String(a.skidTotal))&&[...d.querySelectorAll('#allocations td.skidcell')].every(x=>/^\d+\/\d+$/.test(x.textContent)),'every row shows No./Total, numbered per model');
+  ok(w.allocations.filter(a=>a.shipmentModel==='B').every(a=>w.skidLabel(a).split('/')[1]===String(a.skidTotal))&&[...d.querySelectorAll('#allocations td.skidcell')].every(x=>/^\d+\/\d+$/.test(x.textContent)),'every row shows No./Total, numbered per model');d.getElementById('stackPallet').checked=true;
   // ---- Mix Pallets run on as 1, 2, 3 (split pieces included, custom names kept)
   {const C=part('C',{cartonH:28,qtyPallet:300,palletH:125}),D=part('D',{cartonH:20,qtyCarton:10,qtyPallet:200,palletH:60}),E=part('E',{cartonH:20,qtyCarton:10,qtyPallet:200,palletH:60});
    w.parts=[C,D,E];w.allocations=[];w.models=[{model:'C',planQty:600,actualQty:null,packingModel:'C'},{model:'D',planQty:100,actualQty:null,packingModel:'D'},{model:'E',planQty:100,actualQty:null,packingModel:'E'}];w.generateAllocations();
@@ -151,7 +152,8 @@ setTimeout(()=>{
    if(mixPair){const mk=(mixPair.top.mix?mixPair.top:mixPair.bottom),other=mk===mixPair.top?mixPair.bottom:mixPair.top,card=[...d.querySelectorAll('#mixCalcPanel .mix-group-card')].find(c=>c.querySelector('.chip').textContent==='Pallet Seq #'+mk.seq);
      ok(card&&card.textContent.includes('Pallet Seq #'+mk.seq)&&card.textContent.includes('#'+other.seq)&&card.textContent.includes(mk===mixPair.top?'ซ้อนบน Pallet #':'รับ Pallet #'),'Mix card shows its Pallet No. and which pallet it is stacked with ('+mk.mixName+' ↔ #'+other.seq+')')}
    w.manualStack=[];lay(30,true);w.renderCalc();
-   ok(d.getElementById('simLayout').querySelectorAll('table.stk tr.pair').length===0&&/ไม่มีการซ้อน Pallet/.test(d.getElementById('simLayout').textContent),'no stacking needed: the page says so');
+   {const s30=w.planStacking(),odd=s30.physical%2===1;   // v3.93: an odd number of pallets gets one stacked pair, so every row has a left and a right
+   ok(odd?(s30.pairs.length===1&&s30.floorUsed%2===0):(d.getElementById('simLayout').querySelectorAll('table.stk tr.pair').length===0&&/ไม่มีการซ้อน Pallet/.test(d.getElementById('simLayout').textContent)),'no stacking needed: the page says so, or only one pair for an odd number of pallets ('+s30.physical+' pallets, '+s30.pairs.length+' pairs)')}
    lay(20,true);}
   // ---- Stack = Y = two pallets of the SAME Model stacked, counted as ONE (one Seq, one floor position); the sketch draws both pallets
   {const ZY=part('ZY',{qtyCarton:8,qtyPallet:64,palletH:107,cartonH:25,palletStack:'Y'}),B=part('B',{palletStack:'N'});w.parts=[ZY,B];

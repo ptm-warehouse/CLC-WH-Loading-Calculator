@@ -15,7 +15,7 @@ setTimeout(async()=>{
   w.fillSelect('shipType',['20FT','40HC','Air','LCL']);
   w.parts=[part('A'),part('B'),part('C'),part('D')];
   w.models=[['A',450],['B',120],['C',90],['D',200]].map(([m,q])=>({model:m,planQty:q,actualQty:null,packingModel:m}));
-  $('shipType').value='40HC';w.syncContFromShipType();w.generateAllocations();
+  $('shipType').value='40HC';w.syncContFromShipType();$('stackPallet').checked=false;w.generateAllocations();   // v3.93: 5 pallets with stacking on = one pair (pallets always left and right); this test is about the Remark column
   // rows: A full, A full, D full, A 50 + B 120 + C 90 on "Mix Pallet 1" -> take A's 50 off the Mix Pallet: it becomes a Pallet เศษ of ONE Model
   const ia=w.allocations.findIndex(a=>a.shipmentModel==='A'&&Number(a.qtyPallet)===50);w.allocations[ia].mixGroup='';w.allocations[ia].skidNo='';
   w.allocations[ia].remark='';const full=w.allocations.findIndex(a=>a.shipmentModel==='D');w.allocations[full].remark='Fragile';
