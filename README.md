@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.111 · คู่มือการใช้งาน: วิธีเพิ่ม Manual Pallet
+
+- หน้า **คู่มือการใช้งาน** มีหัวข้อใหม่ **เพิ่ม Manual Pallet (จัด Pallet เอง)**: ใครทำได้ · 6 ขั้นตามชื่อปุ่มบนหน้าจอ · สิ่งที่ควรรู้ 7 ข้อ (ล็อกยอด, หักจากแถวเดิม, ความสูง, คนละ Invoice, ลบ / ล้าง) · มีลิงก์จากภาพ Flow
+- แก้แต่ข้อความ การคำนวณไม่เปลี่ยน ไม่มี migration · `tests/guidemanual3111.test.js`
+
 ### v3.110 · หน้า Master Config & Rule Parameters (เฉพาะ admin)
 
 - **เมนู ⚙ Master Config** (เฉพาะ admin): แก้ค่ากฎ Mix / ซ้อน / น้ำหนักได้ทีละหลายค่า มีช่วงที่ใส่ได้ ต้องใส่เหตุผล เก็บประวัติและย้อนค่าได้ · ทุกค่ามีคำอธิบายภาษาไทย · ตารางค่ากฎย้ายออกจากหน้า Users

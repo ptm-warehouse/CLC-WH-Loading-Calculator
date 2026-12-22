@@ -2411,7 +2411,7 @@ function manualConfirm(){
     const row=makeAlloc(it.m,it.p,allocations.length+1,0,it.qty,stk,grp,1);if(mix){row.mixGroup=grp;row.skidNo=grp;row.mixLock=true}row.remark='Manual';row.manual=true;allocations.push(row)});   // v3.22 mixLock: the user chose ONE physical pallet - never split it automatically, even above 130 cm
   recalcDerived();renderCalc();closeModal('manualModal');
   toast('เพิ่ม Manual Pallet แล้ว: '+pl.items.map(it=>it.m.model+' × '+fmt(it.qty)).join(', ')+(mix?' ('+grp+')':''));
-  if(mix){const lay=calculateMixPalletLayouts().find(g=>g.group.toLowerCase()===grp.toLowerCase());if(lay&&lay.valid&&lay.totalHeight>MIX_MAX_H)setTimeout(()=>toast('⚠ '+grp+' · สูงเกิน 130 cm — คงเป็น 1 Pallet ตามที่เลือก · ตรวจสอบความสูงตู้ ('+fmtI(lay.totalHeight)+' cm)'),50)}
+  if(mix){const lay=calculateMixPalletLayouts().find(g=>g.group.toLowerCase()===grp.toLowerCase());if(lay&&lay.valid&&lay.totalHeight>MIX_MAX_H)setTimeout(()=>toast('⚠ '+grp+' · สูงเกิน '+fmtI(MIX_MAX_H)+' cm — คงเป็น 1 Pallet ตามที่เลือก · ตรวจสอบความสูงตู้ ('+fmtI(lay.totalHeight)+' cm)'),50)}
 }
 // v3.81 · the calculator version is stored in every saved plan (calcVersion); a plan saved by an older version shows a note until it is recalculated
 // CLC_CALC_VERSION changes ONLY when the calculation (layout / heights / weights) changes, not with every app version
@@ -3589,6 +3589,24 @@ function guideSteps(){return [
   {no:'5',t:'โหลดตู้ · ปิดงาน',who:'คลัง',k:'wh',pg:'booking',st:SHIP_STEPS[4][1].slice(2),
     do:['กรอก '+REQ_BK.map(k=>BK_NAMES[k]).join(', '),'ถ้า Customer ต้องการรูป: ถ่ายให้ครบ '+PHOTO_SLOTS.length+' รูป ('+PHOTO_SLOTS.map(x=>x.t).join(' · ')+')','กด ปิดงาน · ส่งแล้ว (Delivered Complete)','กด 🖨 Print ใบส่งงาน'],
     check:'ตู้ 20 / 40 ฟุต: เลข Container ต้องถูกต้องตาม ISO 6346 · แผนที่ต้องการรูป ต้องมีรูปครบ'}]}
+// v3.111 · Manual Pallet (user 23/12/2026): button, column and option names are the ones on the screen
+function guideManualHtml(){return '<div class="sub">ใช้เมื่อต้องการกำหนดเองว่า Pallet ใบหนึ่งมี Model อะไร กี่ชิ้น เช่น แยก Model ให้ชัด หรือรวมเศษเป็นใบเดียว</div>'
+  +'<div class="note"><b>ใครทำได้:</b> Logistics ตอนสร้างแผนใหม่ (ก่อนบันทึก) · แผนที่บันทึกแล้ว ต้องเป็นคลังหรือ admin · แผนที่ส่งแล้วหรือ Cancel แก้ไม่ได้</div>'
+  +'<ol class="gman">'+[
+    'เปิดแผน: แผนใหม่ ไปที่ขั้น ตรวจผลจัดตู้ · แผนเดิม คลิกแผนที่ ▦ ทั้งหมด แล้วกด เปิดใน Shipment Order Record',
+    'ในส่วน Pallet Allocation กด ＋ Add Manual Pallet Row',
+    'ใส่จำนวนในช่อง Qty บน Pallet นี้ ของ Model ที่ต้องการ หน่วยเป็นชิ้น (PCS) ไม่ใช่กล่อง · ปุ่ม เหลือ ใส่ยอดที่ยังไม่ได้จัดให้',
+    'ใส่ตั้งแต่ 2 Model: เลือก รวมเป็น Mix Pallet เดียว หรือ แยกเป็น Pallet ละ 1 Model',
+    'อ่านสรุปด้านล่าง (ประมาณกี่ CTN และหักจาก Pallet เดิมเท่าไร) แล้วกด เพิ่ม Pallet',
+    'ตรวจความสูง Pallet, ช่อง BL diff และพื้นตู้ แล้วกด บันทึกแผน'].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'
+  +'<div class="section">สิ่งที่ควรรู้</div>'+guideTable(['เรื่อง','ระบบทำอย่างไร'],[
+    ['จำนวน','ในหน้าต่างนี้ใส่เกิน Shipment Qty ไม่ได้ · ถ้าไม่มียอดเหลือ ระบบหักจากแถวท้ายของ Model นั้น ยอดรวมจึงเท่าเดิม'],
+    ['ล็อกยอด','แถว Manual ไม่เปลี่ยนเมื่อกด ↻ Recalculate from Master ระบบจัดเฉพาะยอดที่เหลือ'],
+    ['ความสูง','Mix Pallet ที่เลือกรวมเอง คงเป็น 1 ใบ แม้สูงเกิน '+fmtI(MIX_MAX_H)+' cm (มีคำเตือน ให้ตรวจความสูงตู้)'],
+    ['คนละ Invoice','รวมใน Mix Pallet เดียวกันไม่ได้'],
+    ['แก้จำนวน','พิมพ์ในช่อง Qty/Pallet ของตารางได้เลย แถวนั้นจะเป็น Manual · ถ้ารวมเกินยอด BL diff ขึ้นสีแดง'],
+    ['ลบทีละแถว','กด × ท้ายแถว แล้วกด ↻ Recalculate from Master เพื่อให้ยอดกลับเข้า Pallet'],
+    ['ล้างทั้งหมด','กด ↺ Clear Manual Pallets แล้วระบบจัดอัตโนมัติใหม่']])}
 const GUIDE_CASES=[
   ['Dimension ไม่ตรง (NG)','กด ไม่ตรง · ส่งกลับแก้ + เหตุผล → คลังแก้ Pallet แล้วบันทึก · ระบบถือว่าตรวจแล้ว ไม่ต้องตรวจซ้ำ','คลัง'],
   ['ของไม่พอ','กด ของไม่พอ + เหตุผล → แล้ว Slide หรือ Cancel ตามจริง','คลัง'],
@@ -3604,13 +3622,15 @@ function renderGuide(){const el=$('guideView');if(!el)return;const S=guideSteps(
   const sec=(t,body)=>'<div class="card gcard"><div class="section" style="margin-top:0">'+esc(t)+'</div>'+body+'</div>';
   el.innerHTML=sec('ภาพรวม Flow',
       '<div class="gflow">'+S.map(s=>'<div class="gbox"><i>'+s.no+'</i><b>'+esc(s.t)+'</b><span class="gwho '+s.k+'">'+esc(s.who)+'</span><span class="sub">ได้สถานะ: '+esc(s.st)+'</span><a href="#gstep'+s.no+'" onclick="guideJump('+s.no+');return false">วิธีทำ</a></div>').join('<div class="garrow" aria-hidden="true">→</div>')+'</div>'
-      +'<div class="sub" style="margin-top:8px">ทางแยกระหว่างทาง: Dimension NG · ของไม่พอ · Slide · Cancel (ดู กรณีพิเศษ ด้านล่าง) · เริ่มงานแต่ละวันที่ <b>★ งานของฉัน</b> จะเห็นงานที่รอคุณ</div>')
+      +'<div class="sub" style="margin-top:8px">ทางแยกระหว่างทาง: Dimension NG · ของไม่พอ · Slide · Cancel (ดู กรณีพิเศษ ด้านล่าง) · จัด Pallet เอง: <a href="#gmanual" onclick="guideManual();return false">เพิ่ม Manual Pallet</a> · เริ่มงานแต่ละวันที่ <b>★ งานของฉัน</b> จะเห็นงานที่รอคุณ</div>')
     +S.map(s=>sec('ขั้น '+s.no+' · '+s.t,'<div id="gstep'+s.no+'" class="gstepd"><div><span class="gwho '+s.k+'">ผู้ทำ: '+esc(s.who)+'</span></div><ol>'+s.do.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><div class="note"><b>ระบบตรวจ:</b> '+esc(s.check)+'</div>'+(open(s)?'<button type="button" class="btn secondary small" onclick="showPage('+jsq(s.pg)+')">เปิดหน้านี้</button>':'')+'</div>')).join('')
+    +sec('เพิ่ม Manual Pallet (จัด Pallet เอง)','<div id="gmanual">'+guideManualHtml()+'</div>')
     +sec('ด่านตรวจขั้น 2-5 และสิทธิ์ตามขั้น','<div class="sub">'+(gateMode()==='warn'?'ช่วงทดลองถึงก่อน '+esc(dmy(GATE_BLOCK_FROM))+': ไม่ผ่านเงื่อนไข ระบบเตือน บันทึกต่อได้และเก็บประวัติ · ตั้งแต่ '+esc(dmy(GATE_BLOCK_FROM))+' จะบันทึกไม่ได้':'ไม่ผ่านเงื่อนไขหรือไม่ใช่ขั้นของคุณ จะบันทึกไม่ได้')+' · ช่องบังคับและความจุตู้ในขั้น 1 ห้ามบันทึกเสมอ</div>')
     +sec('กรณีพิเศษ',guideTable(['เหตุการณ์','ทำอย่างไร','ใครทำ'],GUIDE_CASES))
     +sec('สีบนจอคลัง (🚦 Andon)',guideTable(['สี','ความหมาย'],GUIDE_LAMPS))
     +sec('ข้อมูลหลัก',guideTable(['เมนู','ใช้ทำอะไร','ใครแก้'],GUIDE_DATA))
     +sec('ถ้าหน้าจอไม่อัปเดต','<ol><li>มีปุ่ม ⟳ อัปเดตเวอร์ชัน ให้กด หรือกด Ctrl+Shift+R</li><li>เปิดแผนเก่าที่คำนวณด้วยเวอร์ชันก่อน: กด ↻ Recalculate from Master แล้วบันทึก</li><li>แถบ ออฟไลน์ ขึ้น: ดูข้อมูลได้ แต่บันทึกไม่ได้จนกว่าจะต่ออินเทอร์เน็ต</li></ol>')}
+function guideManual(){const e=$('gmanual');if(e&&e.scrollIntoView)e.closest('.gcard').scrollIntoView({behavior:'smooth',block:'start'})}
 function guideJump(no){const e=$('gstep'+no);if(e&&e.scrollIntoView)e.closest('.gcard').scrollIntoView({behavior:'smooth',block:'start'})}
 
 // v3.85 · who does which step (roadmap 2.4). Same warn-then-block switch as the gates; the database blocks from the same day (trigger shipment_plans_step_guard).
