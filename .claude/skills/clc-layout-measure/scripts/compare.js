@@ -26,6 +26,10 @@ for (const y of B) {
   const saved = y.floor < x.floor || y.physical < x.physical || y.pallets < x.pallets;
   if ((y.mixLayers || 0) > (x.mixLayers || 0) && !saved) why.push(`ชั้น Mix ${x.mixLayers}→${y.mixLayers}`);
   if (y.over && !x.over) why.push('เกินตู้ ' + y.overMsg);
+  // hand-arranged plans (manual.json): the program must not fall further behind the warehouse
+  const RANK = { better: 0, same: 1, 'manual-over-rule': 1, worse: 2 };
+  if (y.vsManual && x.vsManual && (RANK[y.vsManual] > RANK[x.vsManual] || (y.vsManual === 'worse' && x.vsManual === 'worse' && y.gapPallets > x.gapPallets)))
+    why.push(`แพ้แผนคลังมากขึ้น (${x.vsManual} → ${y.vsManual}, Pallet ${y.pallets} vs คลัง ${y.manual.pallets})`);
   if (why.length) regress.push({ id: y.id, why });
   else if (diff.length) better++; else same++;
   if (diff.length || why.length) rows.push(`| ${y.id} | ${KEYS.map(k => x[k] === y[k] ? x[k] : `${x[k]}→**${y[k]}**`).join(' | ')} | ${why.join('; ') || 'ok'} |`);
@@ -36,5 +40,10 @@ const summary = `orders ${B.length} (real ${B.filter(x => x.real).length}) · �
 const md = `${summary}\n\n${rows.length ? head + '\n' + rows.join('\n') : 'ไม่มี Order ที่ผลเปลี่ยน'}\n`;
 if (flag === '--md' && mdPath) fs.writeFileSync(mdPath, md);
 console.log(summary);
+const hand = B.filter(y => y.vsManual);
+if (hand.length) {
+  const TH = { better: 'ดีกว่าคลัง', same: 'เท่าคลัง', worse: 'แพ้คลัง', 'manual-over-rule': 'คลังเกินกฎความสูง' };
+  console.log('แผนที่คลังจัดเอง ' + hand.length + ': ' + hand.map(y => `${y.id} ${TH[y.vsManual]} (โปรแกรม ${y.pallets} / คลัง ${y.manual.pallets} Pallet)`).join(' · '));
+}
 regress.slice(0, 20).forEach(r => console.log('  REGRESSION', r.id, '-', r.why.join('; ')));
 process.exit(regress.length ? 1 : 0);

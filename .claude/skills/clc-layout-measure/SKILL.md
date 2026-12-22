@@ -34,6 +34,20 @@ description: >-
    node $S/extract.js <saved parts file> $D/parts.json
    ```
    For a Part Master fix, export parts twice (before and after the fix) into two folders.
+   **Hand-arranged plans** (the warehouse's own lessons, since v3.108): export them too, into the same
+   folder as `manual.json`:
+   ```sql
+   select json_agg(json_build_object('planId',plan_id,'models',models,'allocations',allocations,'summary',summary,
+     'manualStack',coalesce(payload->'manualStack','[]'::jsonb),'manualLayout',coalesce(payload->'manualLayout','[]'::jsonb),
+     'calcVersion',payload->>'calcVersion') order by plan_id) as data
+   from shipment_plans p where deleted_at is null and (
+     jsonb_array_length(coalesce(payload->'manualStack','[]'))>0 or jsonb_array_length(coalesce(payload->'manualLayout','[]'))>0 or
+     exists(select 1 from jsonb_array_elements(coalesce(p.allocations,'[]')) a where a->>'manual'='true'
+       or lower(coalesce(a->>'remark',''))='manual' or a->>'mixLock'='true' or a ? 'hManual'));
+   ```
+   `node $S/extract.js <saved file> $D/manual.json`. measure.js then sets each saved hand plan next to the
+   program's plan for the same order: `better` / `same` / `worse` / `manual-over-rule` (the hand plan
+   breaks a height rule the program has to keep, so it is not counted as a loss).
 2. **Old app**: `git show origin/main:index.html > /tmp/before.html`.
 3. **Measure both** (about 2 minutes each; run them together in the background if needed):
    ```bash
@@ -78,6 +92,13 @@ saved, the cartons of that pallet now sit in a Mix, so the Mix layer count may r
   every before/after measurement carried that noise. Measurements of v3.106 and older are only
   comparable when taken on an idle machine.
 
+## Hand-arranged plans
+
+The order of what counts: fits the container > fewer pallets > fewer pallets stacked (pallets -
+positions) > fewer floor positions. `compare.js` fails when a plan falls further behind the warehouse
+(`same` → `worse`, or a wider pallet gap). A plan that is `worse` is a lesson the program has not
+learned yet: say so in the report, with what the warehouse did differently.
+
 ## Report format (Thai)
 
 ```
@@ -85,4 +106,5 @@ saved, the cartons of that pallet now sit in a Mix, so the Mix layer count may r
 ไม่เปลี่ยน <a> · เปลี่ยนโดยไม่แย่ลง <b> · แย่ลง/ผิดกฎ <c>
 Order จริงที่เปลี่ยน: <id: ค่าเดิม→ค่าใหม่>
 Mix Pallet เกิน 130 cm: ก่อน <x> → หลัง <y> · ยอดทุก Model ครบ: ใช่/ไม่
+แผนที่คลังจัดเอง: เท่าคลัง <a> · ดีกว่าคลัง <b> · แพ้คลัง <c> · คลังเกินกฎ <d>
 ```

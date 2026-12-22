@@ -497,7 +497,7 @@ td.r,th.r,td[class*="r "],.right{font-variant-numeric:tabular-nums}
 <section id="mywork" class="page active"><div id="myWork"></div></section>
 <section id="andon" class="page"><div class="heading"><div><h2>Andon · จอคลัง</h2><div class="sub" id="andonSub">เที่ยวส่งวันนี้ + งานค้าง · สีแดงขึ้นก่อนเสมอ · อัปเดตเองทุก 1 นาที</div></div><button class="btn secondary" onclick="andonFull()">⛶ เต็มจอ</button></div><div id="andonView"></div></section>
 <section id="dashboard" class="page"><div class="heading"><div><h2>Shipment</h2><div class="sub">ทุก Shipment เดินตาม 5 ขั้นเดียวกัน · รายการ หรือ กระดานรายวัน (Delivery Board เดิม)</div></div><div class="seg-view" role="tablist" aria-label="มุมมอง"><button type="button" id="slViewList" class="on" onclick="shipView('list')">รายการ Shipment</button><button type="button" id="slViewBoard" onclick="shipView('board')">กระดานรายวัน</button></div></div><div id="shipList"></div><div id="deliveryBoard" style="display:none"></div></section>
-<section id="mgmt" class="page"><div class="heading"><div><h2>Management Overview</h2><div class="sub">Plan Overview · By Month / Week / Day · สำหรับผู้บริหาร (Delivery Performance On plan, Air / Sea, Slide / Cancel)</div></div></div><div class="card"><div class="section" style="margin-top:0">Plan Overview · By Month / Week / Day</div><div class="row" id="dashControls"></div></div><div class="grid" style="margin-top:12px" id="dashKpis"></div><div id="mgmtPerf"></div><div id="mgmtFwd"></div><div id="mgmtReason"></div><div class="card" style="margin-top:12px"><div class="section" id="dashChartTitle" style="margin-top:0">Chart</div><div id="dashChart" class="dash-chart"></div></div><div id="dashShipType"></div><div class="section" id="dashTableTitle">Daily Delivery Plan</div><div id="recentPlans" class="tablewrap"></div><div class="card" id="logoCardBox" style="margin-top:14px;display:none"><div class="section" style="margin-top:0">Print Logo · โลโก้บนใบพิมพ์ (Slip / ใบส่งงาน)</div><div id="logoCard" class="logocard"></div><input type="file" id="logoFile" accept="image/*" hidden onchange="onLogoFile(event)"></div></section>
+<section id="mgmt" class="page"><div class="heading"><div><h2>Management Overview</h2><div class="sub">Plan Overview · By Month / Week / Day · สำหรับผู้บริหาร (Delivery Performance On plan, Air / Sea, Slide / Cancel)</div></div></div><div class="card"><div class="section" style="margin-top:0">Plan Overview · By Month / Week / Day</div><div class="row" id="dashControls"></div></div><div class="grid" style="margin-top:12px" id="dashKpis"></div><div id="mgmtPerf"></div><div id="mgmtFwd"></div><div id="mgmtReason"></div><div id="mgmtLessons"></div><div class="card" style="margin-top:12px"><div class="section" id="dashChartTitle" style="margin-top:0">Chart</div><div id="dashChart" class="dash-chart"></div></div><div id="dashShipType"></div><div class="section" id="dashTableTitle">Daily Delivery Plan</div><div id="recentPlans" class="tablewrap"></div><div class="card" id="logoCardBox" style="margin-top:14px;display:none"><div class="section" style="margin-top:0">Print Logo · โลโก้บนใบพิมพ์ (Slip / ใบส่งงาน)</div><div id="logoCard" class="logocard"></div><input type="file" id="logoFile" accept="image/*" hidden onchange="onLogoFile(event)"></div></section>
 <section id="calculate" class="page"><div class="heading"><div><h2>Shipment Order Record</h2><div class="sub">Logistics enters Shipment Information · Warehouse controls pallet allocation</div></div><div class="toolbar"><button class="btn secondary" onclick="newPlan()">New</button><button class="btn green" id="savePlanBtn" onclick="savePlan()">Save Loading Plan</button></div></div>
 <div class="sor-wiz" id="sorWiz"><div class="sor-wzsteps" id="sorWizSteps"><button type="button" data-s="1" onclick="sorWizGo(1)"><i>1</i>ข้อมูลการส่ง</button><button type="button" data-s="2" onclick="sorWizGo(2)"><i>2</i>รุ่นและจำนวน</button><button type="button" data-s="3" onclick="sorWizGo(3)"><i>3</i>ตรวจผลจัดตู้</button></div><span class="grow"></span><button type="button" class="btn secondary small" id="sorWizAllBtn" onclick="sorWizAll()">แสดงทั้งหมดในหน้าเดียว</button></div><div class="sorpipe" id="sorPipe"><a data-t="sorInfo"><i>1</i>Shipment Info<small>Logistics</small></a><a data-t="sorModels"><i>2</i>Models<small>Logistics</small></a><a data-t="sorAlloc"><i>3</i>Pallet Allocation<small>Warehouse</small></a><a data-t="sorSummary"><i>4</i>Container Summary</a><a data-t="sorSim"><i>5</i>Simulate Layout</a></div>
 <div class="note" id="calcVerNote" style="display:none;margin-top:10px"></div><div class="note" id="planLockNote" style="display:none;margin-top:10px"><b>🔒 ดูอย่างเดียว:</b> สิทธิ์ของคุณแก้ <b>1. Shipment Information · 2. Shipment Model · 3. Pallet Allocation</b> ของแผนที่บันทึกแล้วไม่ได้ · ยังทำ <b>Slide / Cancel</b> ได้ที่ Loading Overview (คลิกแถวใน Delivery Board) หรือหน้า Delivery Booking · สร้างแผนใหม่กด New</div>
@@ -2326,6 +2326,65 @@ const CLC_CALC_VERSION='3.107.0';   // v3.107: search budgets are counts (the pl
 function calcVerNote(p){const e=$('calcVerNote');if(!e)return;const v=p&&p.planId?String(p.calcVersion||''):CLC_CALC_VERSION;if(v===CLC_CALC_VERSION){e.style.display='none';e.innerHTML='';return}
   e.innerHTML='<b>ℹ แผนนี้คำนวณด้วย'+(v?'เวอร์ชัน '+esc(v):'เวอร์ชันก่อน 3.81')+'</b> · ปัจจุบัน '+CLC_CALC_VERSION+' · กด ↻ Recalculate from Master แล้ว Save เพื่อใช้สูตรล่าสุด';e.style.display=''}
 function recalculateAll(){generateAllocations();renderCalc();calcVerNote(null)}   // v3.21 hand-set (Manual) pallets keep their quantity
+// v3.108 · LESSONS FROM HAND-ARRANGED PLANS. Every improvement of the loading logic so far came from a plan the warehouse arranged better by hand
+// (Excel 9 Dec -> v3.32, Order 17 Dec -> v3.74, PTM-261222-S-001 -> v3.94, Mix photos -> v3.106), but the program kept no record of what it had proposed
+// before a person changed it. Now a plan saved with anything set by hand (Manual Pallet, a Manual Mix kept as 1 physical pallet, a typed height, hand-picked
+// stacking or floor layout) also keeps manualMarks (what was set by hand), manualRef (the plan as saved) and autoRef (the program's own plan for the same
+// order, worked out on a copy). Management Overview -> "บทเรียนจากแผนที่คลังจัดเอง" lists them, checks each against today's program and lists Part Master
+// rows the warehouse packs differently. Nothing is changed automatically (Part Master included).
+function planManualMarks(al,ms,ml){
+  al=al||allocations;ms=ms||manualStack||[];ml=ml||manualLayout||[];
+  const m={rows:al.filter(isManualRow).length,mixLock:new Set(al.filter(a=>a.mixLock&&isMixAllocation(a)).map(mixKey)).size,hManual:al.filter(a=>a.hManual).length,stack:ms.length,layout:ml.length};
+  return m.rows||m.mixLock||m.hManual||m.stack||m.layout?m:null;
+}
+function planShape(){   // the plan on the screen as it is: pallets, floor positions, pallets stacked, tallest single pallet on the floor, over the container
+  const st=planStacking(),pallets=physicalPalletCount();
+  const floorH=st.pls.filter(pl=>!pl.doubled&&!st.pairs.some(x=>x.top===pl)).map(pl=>n(pl.h));
+  return {pallets,floor:st.floorUsed,stacked:Math.max(0,pallets-st.floorUsed),maxH:Math.round(Math.max(0,...floorH)*10)/10,over:!!floorOver().over};
+}
+function planAutoShape(){   // the program's own plan for the same order (no hand settings), on a copy: nothing on the screen changes
+  const sv={a:allocations,ms:manualStack,ml:manualLayout,ai:autoStackInfo};
+  try{allocations=[];manualStack=[];manualLayout=[];generateAllocations();return planShape()}
+  finally{allocations=sv.a;manualStack=sv.ms;manualLayout=sv.ml;autoStackInfo=sv.ai}
+}
+function lessonFields(){   // added to the plan when it is saved (both save paths); never blocks a save
+  try{const marks=planManualMarks();if(!marks||ltype()==='carton')return {};
+    return {manualMarks:marks,manualRef:planShape(),autoRef:Object.assign(planAutoShape(),{calcVersion:CLC_CALC_VERSION,at:new Date().toISOString()})}}
+  catch(e){return {}}
+}
+// The program against the warehouse. What counts, in this order: fits the container > fewer pallets > fewer pallets stacked > fewer floor positions.
+// 'over' = the hand plan has a single pallet taller than the rule the program keeps, so it is not counted as a loss.
+function lessonHandLimit(man){return MIX_MAX_H}
+function lessonVerdict(auto,man){
+  if(!auto||!man)return '';if(n(man.maxH)>lessonHandLimit(man)+1e-6)return 'over';
+  const k=x=>[x.over?1:0,n(x.pallets),n(x.stacked),n(x.floor)],a=k(auto),b=k(man);
+  for(let i=0;i<4;i++)if(a[i]!==b[i])return a[i]<b[i]?'better':'worse';
+  return 'same';
+}
+// What the warehouse did by hand in a saved plan, in words (overfilled pallets, a Mix kept whole, a typed height, stacking / layout by hand)
+function lessonNotes(p){
+  const out=[],al=p.allocations||[];
+  al.forEach(a=>{if(!isManualRow(a)||isMixAllocation(a)||String(a.stack).toUpperCase()==='Y')return;const pt=partFor(a.packingModel)||partFor(a.shipmentModel);if(!pt||!(n(pt.qtyPallet)>0))return;
+    if(n(a.qtyPallet)>n(pt.qtyPallet)+1e-9)out.push(a.shipmentModel+' '+fmt(a.qtyPallet)+' pcs บน Pallet เดียว (Master '+fmt(pt.qtyPallet)+') สูง '+fmt(Math.round(n(a.palletH)*10)/10)+' cm')});
+  const locks=new Map();al.forEach(a=>{if(a.mixLock&&isMixAllocation(a)){const k=mixKey(a);if(!locks.has(k))locks.set(k,{g:a.mixGroup,h:n(a.palletH),m:[]});locks.get(k).m.push(a.shipmentModel)}});
+  locks.forEach(x=>out.push('Mix 1 Pallet: '+x.m.join(' + ')+(x.h?' สูง '+fmt(Math.round(x.h*10)/10)+' cm':'')));
+  const mk=p.manualMarks||planManualMarks(al,p.manualStack||[],p.manualLayout||[])||{};
+  if(mk.hManual)out.push('พิมพ์ความสูงเอง '+mk.hManual+' แถว');if(mk.stack)out.push('จับคู่ซ้อนเอง '+mk.stack+' คู่');if(mk.layout)out.push('วางตำแหน่งในตู้เอง');
+  if(!out.length&&mk.rows)out.push('Manual Pallet '+mk.rows+' แถว');
+  return out;
+}
+// Part Master rows the warehouse packs MORE per pallet than the Master says (a Manual one-Model pallet above Qty/Pallet), with any sibling Packing Model
+// that already holds that quantity (CD-1767ZH/XNWL 3,840 by hand, CD-1767ZH/XNWL1 = 3,840 in the Master). A list for the warehouse to check, never an edit.
+function lessonPartHints(list){
+  const by=new Map();
+  (list||[]).forEach(p=>(p.allocations||[]).forEach(a=>{if(!isManualRow(a)||isMixAllocation(a)||String(a.stack).toUpperCase()==='Y')return;
+    const code=a.packingModel||a.shipmentModel,pt=partFor(code);if(!pt||!(n(pt.qtyPallet)>0)||!(n(a.qtyPallet)>n(pt.qtyPallet)+1e-9))return;
+    if(!by.has(code))by.set(code,{code,pt,seen:new Map(),plans:new Set()});const x=by.get(code);x.plans.add(p.planId);
+    const k=n(a.qtyPallet);if(!x.seen.has(k))x.seen.set(k,{qty:k,ctn:n(a.ctnNo),h:Math.round(n(a.palletH)*10)/10});}));
+  return [...by.values()].map(x=>{const base=String(x.code).split('/')[0].toUpperCase(),qs=[...x.seen.keys()];
+    const sib=parts.filter(q=>q&&q.model!==x.code&&String(q.model).toUpperCase().startsWith(base+'/')&&qs.includes(n(q.qtyPallet))).map(q=>q.model);
+    return {code:x.code,master:{qty:n(x.pt.qtyPallet),ctn:n(x.pt.qtyCarton)>0?Math.round(n(x.pt.qtyPallet)/n(x.pt.qtyCarton)):0,h:n(x.pt.palletH)},seen:[...x.seen.values()],plans:[...x.plans],siblings:sib}});
+}
 function clearManualPallets(){const k=allocations.filter(isManualRow).length;if(!k)return;if(!confirm('ล้าง Manual Pallet '+k+' แถว แล้วจัด Pallet อัตโนมัติจาก Master ใหม่?'))return;allocations=allocations.filter(a=>!isManualRow(a));generateAllocations();renderCalc();toast('ล้าง Manual Pallet แล้ว: '+k)}
 function calculateTotalCBM(){let cbm=0;const seen=new Set();allocations.forEach((a,i)=>{const g=String(a.mixGroup||'').trim();const key=(g&&!['n','no'].includes(g.toLowerCase()))?'mix:'+g:'row:'+i;if(seen.has(key))return;seen.add(key);const members=allocations.filter((x,j)=>{const gg=String(x.mixGroup||'').trim();const kk=(gg&&!['n','no'].includes(gg.toLowerCase()))?'mix:'+gg:'row:'+j;return kk===key;});const vols=members.map(x=>{const p=partFor(x.packingModel)||{};return (n(x.palletD)*n(x.palletW)*n(x.palletH))/1e6||n(p.palletCBM);});cbm+=Math.max(0,...vols);});return cbm;}
 function renderSummary(){if(ltype()==='carton'){renderCartonSummary();return}const totalQty=allocations.reduce((s,a)=>s+n(a.qtyPallet),0),net=allocations.reduce((s,a)=>s+n(a.netKg),0),grossGoods=allocations.reduce((s,a)=>s+n(a.grossKgPallet),0),pallets=physicalPalletCount(),tare=pallets*PALLET_TARE_KG,gross=grossGoods+tare,ctn=allocations.reduce((s,a)=>s+n(a.ctnNo),0),cbm=calculateTotalCBM();[['sModels',models.length],['sCtn',ctn],['sPallet',pallets],['sQty',totalQty],['sNet',fmtI(net)+' kg'],['sGross',fmtI(gross)+' kg'],['sCbm',fmt(cbm)+' m³'],['sTare',fmtI(tare)+' kg']].forEach(([id,v])=>$(id).textContent=v);renderFloorStatus();renderSimLayout();}
@@ -2353,7 +2412,7 @@ function planSaveBlock(){
   if(bad.length)return 'Part Master ไม่พร้อมคำนวณ: '+bad.join(' · ');
   if(ltype()!=='carton'&&!(allocations.reduce((s,a)=>s+n(a.qtyPallet),0)>0))return 'แผนนี้ไม่มีจำนวนชิ้นงาน (Plan / Actual Qty = 0)';
   return ''}
-function savePlan(){if(!models.length)return alert('Please add Shipment Model');{const fo=floorOver();if(fo.over)return alert(fo.msg)}{const b=planSaveBlock();if(b)return alert(b)}let p=makePlan();p.planId=p.planId||nextPlanId(p,plans.map(x=>x.planId));$('planId').value=p.planId;let idx=plans.findIndex(x=>x.planId===p.planId);if(idx>=0)plans[idx]=p;else plans.push(p);localStorage.setItem('clcPlansV2',JSON.stringify(plans));if(googleConnected){google.script.run.withSuccessHandler(()=>{alert('Saved to Google Sheets');refreshData()}).withFailureHandler(e=>alert('Google Sheets save failed: '+e.message)).saveLoadingPlan(p)}else alert('Saved in this browser only. Deploy through Apps Script to sync Google Sheets.');renderAll();clcAfterPlanSaved(p);newPlan();}
+function savePlan(){if(!models.length)return alert('Please add Shipment Model');{const fo=floorOver();if(fo.over)return alert(fo.msg)}{const b=planSaveBlock();if(b)return alert(b)}let p=Object.assign(makePlan(),lessonFields());p.planId=p.planId||nextPlanId(p,plans.map(x=>x.planId));$('planId').value=p.planId;let idx=plans.findIndex(x=>x.planId===p.planId);if(idx>=0)plans[idx]=p;else plans.push(p);localStorage.setItem('clcPlansV2',JSON.stringify(plans));if(googleConnected){google.script.run.withSuccessHandler(()=>{alert('Saved to Google Sheets');refreshData()}).withFailureHandler(e=>alert('Google Sheets save failed: '+e.message)).saveLoadingPlan(p)}else alert('Saved in this browser only. Deploy through Apps Script to sync Google Sheets.');renderAll();clcAfterPlanSaved(p);newPlan();}
 function loadPlan(id){let p=plans.find(x=>x.planId===id);if(!p)return;window.clcLoadedAt=Object.assign(window.clcLoadedAt||{},{[p.planId]:p.updatedAt||''});combineUI=false; $('planId').value=p.planId;$('reqDate').value=p.requestDate||'';$('orderType').value=p.orderType||'';$('shipBy').value=p.shipBy||'';$('shipType').value=p.shipmentType||'';$('destination').value=p.destination||'';syncPorts();$('port').value=p.port||'';$('shipRemark').value=p.remark||'';models=JSON.parse(JSON.stringify(p.models||[]));allocations=JSON.parse(JSON.stringify(p.allocations||[]));manualStack=JSON.parse(JSON.stringify(p.manualStack||[]));manualLayout=JSON.parse(JSON.stringify(p.manualLayout||[]));autoStackInfo=null;$('autoStackY').checked=p.summary?.autoStackY!==false;{const cf=contFieldsOf(p.shipmentType,p.summary);$('containerType').value=cf.ct;$('floorCap').value=cf.cap;$('contH').value=cf.h;$('floorCap').disabled=cf.fixed;$('contH').disabled=cf.fixed}$('stackPallet').checked=p.summary?.stackOn!==false;$('loadingType').value=ltFromPlan(p);$('cartonLayers').value=p.cartonMaxLayers>0?p.cartonMaxLayers:'';CLIM=climFromPlan(p);renderCalc();calcVerNote(p);showPage('calculate')}
 /* ---------- v3.10 sortable table headers: click a header to sort, click again to reverse; default = Plan ID high → low ---------- */
 const TSORT={};
@@ -5022,7 +5081,7 @@ function renderMgmtPerf(){
     return {l,tot:mm.length,dl,ot,dy:inf.filter(x=>x.delay&&x.key!=='cancelled').length,sl:mm.filter(p=>(p.slides||[]).length).length,cn:mm.filter(p=>p.cancel).length,out:mm.filter(p=>!p.cancel&&!bkComplete(p)).length}});
   const T=k=>rows.reduce((s,r)=>s+r[k],0),pc=(a,b)=>b?Math.round(a/b*100)+'%':'-';
   el.innerHTML='<div class="card" style="margin-top:12px"><div class="section" style="margin-top:0">Delivery Performance · On plan (นับตามวันที่ Booking เดิม) · '+y+'</div><div class="tablewrap" style="max-height:none"><table><thead><tr><th>Month</th><th>Trip ตามแผน</th><th>Delivered Complete</th><th>On time</th><th>Delay</th><th>Slide</th><th>Cancel</th><th>ค้างส่ง</th><th>On plan %</th><th>Delivered %</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+r.l+'</td><td>'+r.tot+'</td><td>'+r.dl+'</td><td>'+r.ot+'</td><td>'+r.dy+'</td><td>'+r.sl+'</td><td>'+r.cn+'</td><td>'+r.out+'</td><td><b>'+pc(r.ot,r.tot)+'</b></td><td>'+pc(r.dl,r.tot)+'</td></tr>').join('')+'<tr style="font-weight:700;background:var(--blue2)"><td>Total</td><td>'+T('tot')+'</td><td>'+T('dl')+'</td><td>'+T('ot')+'</td><td>'+T('dy')+'</td><td>'+T('sl')+'</td><td>'+T('cn')+'</td><td>'+T('out')+'</td><td>'+pc(T('ot'),T('tot'))+'</td><td>'+pc(T('dl'),T('tot'))+'</td></tr></tbody></table></div><div class="sub" style="margin-top:6px">On plan % = ส่งครบ (Delivered Complete) ตรงเวลาแผนเดิม ÷ Trip ตามแผน · Slide / Cancel / ส่งล่าช้า นับเป็นไม่ On plan</div></div>';
-  renderFwdPerf();renderReasonPareto();
+  renderFwdPerf();renderReasonPareto();renderLessons();
 }
 
 /* Forwarder performance (v3.7): Trips / Delivered / On time / Delay by the Forwarder of the latest booking round; Slide by the Forwarder booked in the round that was slid;
@@ -5039,6 +5098,37 @@ function renderReasonPareto(){const el=$('mgmtReason');if(!el)return;const y=Str
   const box=k=>{const e=ev.filter(x=>x.k===k),rows=paretoRows(e),mx=rows.length?rows[0].n:1;
     return '<div class="card" style="flex:1 1 300px;margin:0"><b>'+esc(REASON_TXT[k])+'</b> <span class="sub">'+fmt(e.length)+' ครั้ง</span>'+(rows.length?'<table class="pareto"><tbody>'+rows.map(r=>'<tr><td>'+esc(r.c)+'</td><td class="r">'+fmt(r.n)+'</td><td style="width:45%"><div style="background:var(--navy);height:10px;border-radius:3px;width:'+Math.max(4,Math.round(r.n/mx*100))+'%"></div></td><td class="r sub">'+r.cum+'%</td></tr>').join('')+'</tbody></table>':'<div class="sub">ยังไม่มี</div>')+'</div>'};
   el.innerHTML='<div class="card" style="margin-top:12px"><div class="section" style="margin-top:0">Pareto เหตุผล · '+esc(y)+' <span class="sub">นับตามวันที่บันทึกเหตุการณ์ · % สะสม · แก้รายการรหัสได้ที่ Destination-Port &amp; Options</span></div><div style="display:flex;gap:10px;flex-wrap:wrap">'+['slide','cancel','ng','short'].map(box).join('')+'</div></div>'}
+// v3.108 · Management Overview card: plans the warehouse arranged by hand, against the program (at save time = autoRef, and today on request)
+const LESSON_TODAY=new Map();   // planId|updatedAt|calc version -> {auto, man} (worked out once per version of the plan and of the calculation)
+function lessonPlans(){return plans.filter(p=>!p.cancel&&(p.manualMarks||planManualMarks(p.allocations||[],p.manualStack||[],p.manualLayout||[]))&&String(p.loadingType||'').toLowerCase()!=='carton')}
+function lessonKey(p){return p.planId+'|'+(p.updatedAt||'')+'|'+CLC_CALC_VERSION}
+function lessonCheckToday(){
+  lessonPlans().forEach(p=>{const k=lessonKey(p);if(LESSON_TODAY.has(k))return;
+    try{LESSON_TODAY.set(k,{auto:withPlanCtx(p,planAutoShape),man:p.manualRef||withPlanCtx(p,planShape)})}catch(e){LESSON_TODAY.set(k,{err:String(e&&e.message||e)})}});
+  renderLessons();
+}
+function renderLessons(){
+  const el=$('mgmtLessons');if(!el)return;const list=lessonPlans().slice().sort((a,b)=>String(b.planId).localeCompare(String(a.planId)));
+  const shp=x=>x?fmt(x.pallets)+' Pallet · '+fmt(x.floor)+' ตำแหน่ง'+(x.stacked?' · ซ้อน '+fmt(x.stacked):'')+(n(x.maxH)?' · สูงสุด '+fmt(x.maxH)+' cm':''):'<span class="sub">-</span>';
+  const COL={better:'#15803d',same:'#15803d',worse:'#b91c1c',over:'#b45309'};
+  const word=(v,a,m)=>v==='better'?'✅ โปรแกรมดีกว่าคลัง':v==='same'?'✅ เท่าคลัง · เรียนแล้ว':v==='worse'?'⚠ ยังแพ้คลัง'+(a&&m&&n(a.pallets)>n(m.pallets)?' '+fmt(n(a.pallets)-n(m.pallets))+' Pallet':''):v==='over'?'คลังจัดสูง '+fmt(m.maxH)+' cm เกินกฎ '+fmt(lessonHandLimit(m))+' cm (ไม่นับ)':'';
+  const cnt={better:0,same:0,worse:0,over:0,wait:0};
+  const rows=list.map(p=>{const t=LESSON_TODAY.get(lessonKey(p)),man=(t&&t.man)||p.manualRef||null,ar=p.autoRef||null,today=t&&t.auto||null;
+    const v=today?lessonVerdict(today,man):ar&&man?lessonVerdict(ar,man):'';if(v)cnt[v==='better'?'better':v]++;else cnt.wait++;
+    return '<tr><td><a href="javascript:void 0" onclick="planDetailOpen('+jsq(p.planId)+')">'+esc(p.planId)+'</a><div class="sub">'+esc(dmy(planDay(p)||String(p.createdAt||'').slice(0,10)))+'</div></td>'+
+      '<td>'+lessonNotes(p).map(esc).join('<br>')+'</td><td>'+shp(man)+'</td>'+
+      '<td>'+(ar?shp(ar)+'<div class="sub">v'+esc(ar.calcVersion||'')+'</div>':'<span class="sub">บันทึกก่อน v3.108</span>')+'</td>'+
+      '<td>'+(t&&t.err?'<span style="color:#b91c1c">'+esc(t.err)+'</span>':today?shp(today):'<span class="sub">ยังไม่ได้ตรวจ</span>')+'</td>'+
+      '<td style="color:'+(COL[v]||'inherit')+';font-weight:600">'+esc(word(v,today||ar,man))+'</td></tr>'});
+  const hints=lessonPartHints(list);
+  el.innerHTML='<div class="card" style="margin-top:12px"><div class="section" style="margin-top:0">บทเรียนจากแผนที่คลังจัดเอง (Manual เทียบโปรแกรม) <span class="sub">แผนที่มี Manual Pallet · Mix 1 Pallet · พิมพ์ความสูงเอง · ซ้อนหรือวางตำแหน่งเอง · เทียบกับที่โปรแกรมจัด Order เดียวกัน (Pallet น้อยกว่า → ซ้อนน้อยกว่า → ใช้พื้นน้อยกว่า)</span></div>'+
+    (list.length?'<div class="row" style="align-items:center;gap:10px;margin-bottom:8px"><button class="btn secondary" id="lessonBtn" onclick="lessonCheckToday()">▶ เทียบกับโปรแกรมวันนี้</button><span class="sub" id="lessonSum">แผนที่คลังจัดเอง '+list.length+' · เรียนแล้ว '+(cnt.same+cnt.better)+' · ยังแพ้คลัง '+cnt.worse+' · คลังเกินกฎ '+cnt.over+(cnt.wait?' · ยังไม่ได้ตรวจ '+cnt.wait:'')+'</span></div>'+
+      '<div class="tablewrap" style="max-height:none"><table id="lessonTable"><thead><tr><th>Plan ID</th><th>สิ่งที่คลังทำเอง</th><th>คลังจัด</th><th>โปรแกรมตอนบันทึก</th><th>โปรแกรมวันนี้</th><th>ผล</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'
+     :'<div class="sub">ยังไม่มีแผนที่คลังจัดเอง</div>')+
+    (hints.length?'<div class="section">Part Master ที่คลังจัดจำนวนต่อ Pallet ต่างจาก Master <span class="sub">ให้คลังตรวจ · ระบบไม่แก้ Part Master เอง</span></div><div class="tablewrap" style="max-height:none"><table id="lessonParts"><thead><tr><th>Packing Model</th><th>Master</th><th>คลังจัดจริง</th><th>แผน</th><th>Packing Model ที่มีจำนวนนี้แล้ว</th></tr></thead><tbody>'+
+      hints.map(h=>'<tr><td>'+esc(h.code)+'</td><td>'+fmt(h.master.qty)+' pcs'+(h.master.ctn?' · '+fmt(h.master.ctn)+' ลัง':'')+' · สูง '+fmt(h.master.h)+' cm</td><td>'+h.seen.map(x=>fmt(x.qty)+' pcs'+(x.ctn?' · '+fmt(x.ctn)+' ลัง':'')+' · สูง '+fmt(x.h)+' cm').join('<br>')+'</td><td>'+h.plans.map(esc).join(', ')+'</td><td>'+(h.siblings.length?h.siblings.map(esc).join(', '):'<span class="sub">ไม่มี</span>')+'</td></tr>').join('')+'</tbody></table></div>':'')+
+    '</div>';
+}
 function renderFwdPerf(){
   const el=$('mgmtFwd');if(!el)return;
   const now=new Date(),y=String(DASH.y),mm=plans.filter(p=>planDay(p).slice(0,4)===y),by=new Map(),NONE='(ไม่ระบุชื่อ Forwarder)',log=[];

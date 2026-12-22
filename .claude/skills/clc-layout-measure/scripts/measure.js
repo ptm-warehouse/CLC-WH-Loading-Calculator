@@ -2,6 +2,8 @@
 // Measures every plan of an order set with one index.html and writes one JSON result.
 // Usage:
 //   node measure.js --html <index.html> --data <dir> --out <result.json> [--random 40] [--seed 20261221] [--container 40HC] [--only RND-13,RND-21]
+// <dir>/manual.json (optional): plans the warehouse arranged BY HAND, as saved ([{planId, models, allocations, summary, manualStack, manualLayout}]).
+// Each is measured as saved and set next to the program's own plan for the same order (fields manual / vsManual): the lessons the program has not learned yet.
 // <dir> must hold plans.json (app format: [{planId, models:[{model,planQty,...}]}]) and parts.json (app format, fromPart()).
 // Real order data stays outside the repo (see SKILL.md, step 1).
 const fs = require('fs');
@@ -85,7 +87,29 @@ function rnd(seed) { return () => { seed = (seed * 1103515245 + 12345) % 2147483
       errors: errs.slice(before).filter(e => !/^alert/.test(e))
     });
   }
+  // Hand-arranged plans: the saved plan measured as it is (withPlanCtx = the app's own read-only view of a saved plan) against the program's plan above.
+  // Order of what counts: fits the container > fewer pallets > fewer pallets stacked (pallets - positions) > fewer floor positions. A hand plan that breaks the height rule the
+  // program must keep (130 cm; v3.109+: MIX_SOLO_H when nothing is stacked) is not counted as a loss: it is listed as "manual-over-rule".
+  const manualF = path.join(args.data, 'manual.json');
+  const manual = fs.existsSync(manualF) ? JSON.parse(fs.readFileSync(manualF)) : [];
+  const SOLO_H = w.eval('typeof MIX_SOLO_H!=="undefined"?MIX_SOLO_H:MIX_MAX_H');
+  for (const mp of manual) {
+    const o = out.find(x => x.id === mp.planId); if (!o) continue;
+    const m = w.withPlanCtx({ models: mp.models, allocations: mp.allocations, manualStack: mp.manualStack, manualLayout: mp.manualLayout, summary: mp.summary, shipmentType: (mp.summary || {}).containerType }, () => {
+      const st = w.planStacking(), posH = st.positions.map(ps => ps.reduce((h, pl) => h + (+pl.h || 0), 0));
+      const floorH = st.pls.filter(pl => !pl.doubled && !st.pairs.some(x => x.top === pl)).map(pl => +pl.h || 0);   // single pallets standing on the floor (a Stack = Y row is 2 Part Master pallets)
+      const pallets = w.physicalPalletCount();
+      return { pallets, floor: st.floorUsed, stacked: Math.max(0, pallets - st.floorUsed), maxH: Math.round(Math.max(0, ...floorH) * 10) / 10,
+        over: !!w.floorOver().over, tooHigh: posH.filter(h => h > w.contHeight() + 1e-6).length };
+    });
+    const limit = m.stacked ? MAX_H : SOLO_H, key = x => [x.over ? 1 : 0, x.pallets, x.stacked, x.floor];
+    const a = { over: o.over, pallets: o.pallets, stacked: Math.max(0, o.pallets - o.floor), floor: o.floor }, ka = key(a), km = key(m);
+    const cmp = ka.findIndex((v, i) => v !== km[i]), sign = cmp < 0 ? 0 : Math.sign(ka[cmp] - km[cmp]);
+    o.manual = m; o.gapPallets = o.pallets - m.pallets;
+    o.vsManual = m.maxH > limit + 1e-6 || m.tooHigh ? 'manual-over-rule' : sign < 0 ? 'better' : sign > 0 ? 'worse' : 'same';
+  }
   fs.writeFileSync(args.out, JSON.stringify({ html: path.resolve(args.html), seed: SEED, random: RANDOM, out }, null, 1));
+  manual.forEach(mp => { const o = out.find(x => x.id === mp.planId); if (o && o.manual) console.log(`  hand plan ${o.id}: program ${o.pallets} pallets / ${o.floor} positions / ${Math.max(0, o.pallets - o.floor)} stacked · warehouse ${o.manual.pallets} / ${o.manual.floor} / ${o.manual.stacked} (max ${o.manual.maxH} cm) -> ${o.vsManual}`); });
   const bad = out.filter(x => x.qtyMissing.length || x.mixOver130 || x.tooHigh || x.errors.length);
   console.log(`measured ${out.length} orders (${plans.length} real + ${RANDOM} random) -> ${args.out}; problem orders: ${bad.length}`);
 })();
