@@ -1,6 +1,6 @@
-// v3.102 · เตรียมของ · โหลดตู้ (design approved 22/12/2026): the Booking dialog reads as step 4 (a tick list of the plan's pallets → ของไม่พอ / เตรียมครบ)
+// v3.103 · เตรียมของ · โหลดตู้ (design approved 22/12/2026): the Booking dialog reads as step 4 (a tick list of the plan's pallets → ของไม่พอ / เตรียมครบ)
 // and step 5 (container / seal / truck / photos → ปิดงาน). Steps 2-3 and Slide / Cancel are folded. Saving goes through savePrep / saveBooking as before.
-// Run: node tests/booking3102.test.js
+// Run: node tests/booking3103.test.js
 const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
