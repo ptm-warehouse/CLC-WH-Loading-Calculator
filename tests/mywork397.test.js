@@ -39,7 +39,7 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
   // buttons open the right step
   const btn=(id,k)=>tasks().find(t=>t.dataset.k===k&&t.querySelector('.plink').textContent===id).querySelector('button.btn');
   btn('C1','dim').click();
-  ok($('dimension').classList.contains('active')&&$('dimSearch').value==='C1','"ตรวจ Dimension" opens WH FG · Dimension filtered to that plan');
+  ok($('dimension').classList.contains('active')&&$('dimSearch').value==='C1'&&$('planModal').classList.contains('open')&&$('planModal').querySelector('.modalbox').classList.contains('pd-dim'),'"ตรวจ Dimension" opens WH FG · Dimension filtered to that plan, with the Dimension check of that plan open (v3.98)');w.planDetailClose();
   w.showPage('mywork');w.renderMyWork();btn('C3','sched').click();
   ok($('schedule').classList.contains('active')&&$('schedSearch').value==='C3','"ยืนยันวันส่ง" opens Logistics · Schedule filtered to that plan');
   let opened=null;w.eval('openBooking=id=>{window.__ob=id}');w.showPage('mywork');w.renderMyWork();btn('C5','deliver').click();opened=w.__ob;
