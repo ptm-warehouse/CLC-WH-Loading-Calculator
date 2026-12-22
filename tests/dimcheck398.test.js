@@ -43,8 +43,8 @@ const NAMES=['AVH-1259ZY/XNJP','AVH-1969ZY/XNJP','AVH-2369ZY/XNJP'];
   ok(!$('pdDimOk')&&/ดูได้อย่างเดียว/.test($('pdDim').textContent),'a user who may not confirm Dimension sees the result but no buttons');
   w.planDetailClose();delete w.clcCan;
   // ---- 4. from another page Plan Detail stays as before
-  w.showPage('schedule');w.renderAll();w.planDetailOpen('PTM-261222-S-009');
-  ok(!box().classList.contains('pd-dim')&&$('pdKpis').style.display==='none'&&$('pdDim').style.display==='none'&&/^Plan Detail · PTM-261222-S-009$/.test($('pdTitle').textContent),'from Logistics · Schedule Plan Detail is unchanged');
+  w.showPage('history');w.renderAll();w.planDetailOpen('PTM-261222-S-009');
+  ok(!box().classList.contains('pd-dim')&&$('pdKpis').style.display==='none'&&$('pdDim').style.display==='none'&&/^Plan Detail · PTM-261222-S-009$/.test($('pdTitle').textContent),'from another page (Loading History) Plan Detail is unchanged (v3.101: Logistics · Schedule opens its own step panel)');
   w.planDetailClose();
   ok(errs.length===0,'no page errors'+(errs.length?': '+errs.join(' | '):''));
   console.log(fail?'\n'+fail+' FAILED':'\nALL PASSED');process.exit(fail?1:0);

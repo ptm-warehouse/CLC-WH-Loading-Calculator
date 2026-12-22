@@ -194,6 +194,10 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.101 · หน้าจองเรือ · ยืนยันวันส่งตามดีไซน์ใหม่
+
+- หน้าจองเรือ · ยืนยันวันส่ง (ขั้น 3) ตามดีไซน์ที่อนุมัติ 22/12/2026: เปิด Plan Detail จากหน้า Logistics · Schedule (หรือปุ่ม "ยืนยันวันส่ง" ในงานของฉัน) จะเห็น ตัวเลขตู้ 4 ช่อง → กล่องขั้น 3: 1. ส่งคำขอจองถึง Forwarder (✉ สร้างข้อความจอง) · 2. ใส่ผลการจอง (ETD PTM Date/Time, Carrier, Booking No., Invoice No., Ref No.) → ปุ่ม ยืนยันวันส่ง ปุ่มเดียว · ใช้ draft และ fwdCommit ตัวเดียวกับตาราง (schedSave อ่านจากกล่องนี้แทนแถวในตาราง) ด่าน G4 จึงเหมือนเดิม · ผู้ไม่มีสิทธิ์เห็นแบบอ่านอย่างเดียว · เปิดจากหน้าอื่น Plan Detail เหมือนเดิม · ไม่แตะการคำนวณ ไม่มี migration · `tests/sched3101.test.js` (ปรับ `dimcheck398`, `mywork397`)
+
 ### v3.100 · หน้ารายการ Shipment ตามดีไซน์ใหม่
 
 - หน้า Shipment (เมนู ทั้งหมด) ตามดีไซน์ที่อนุมัติ 22/12/2026: เปิดมาเป็นรายการ Shipment · แท็บตามขั้นพร้อมจำนวน (ทั้งหมดที่ยังไม่ส่ง · 2 รอตรวจ Dimension · 3 รอยืนยันวันส่ง · 4 รอเตรียมของ · 5 รอโหลดตู้ · ส่งแล้ว · ยกเลิก) · ช่องค้นหา Plan ID / ปลายทาง / เลขตู้ / Model · ตาราง Plan ID · ปลายทาง · ตู้ · วันส่ง · แถบ 5 ขั้น · ตอนนี้อยู่ที่ (ขั้น + ฝ่าย) · สถานะ (Andon แดง/เหลือง · ตรงเวลา/ส่งช้า · ยกเลิก) · กด Plan ID เปิด Plan Detail · Delivery Board เดิมอยู่ที่ปุ่ม "กระดานรายวัน" ครบทุกอย่าง เครื่องจำว่าเลือกมุมมองไหน · ไม่แตะการคำนวณ ด่านตรวจ และข้อมูล ไม่มี migration · `tests/shiplist399.test.js`
