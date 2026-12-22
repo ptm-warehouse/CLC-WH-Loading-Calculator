@@ -194,12 +194,12 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
-### v3.95 · ใบปะหน้า Pallet (Skid / Pallet Detail) 2 ใบต่อ A4
+### v3.95 · Mix Pallet Tag 2 ใบต่อ A4
 
-- ปุ่ม **🏷 Pallet Label** ในหน้า Shipment Order Record และ Plan Detail · 1 ใบต่อ Pallet จริง · ใบละ 210 × 148.5 mm (ครึ่ง A4) · 2 ใบต่อ A4 แนวตั้ง ตัดตามเส้นประ
-- ในใบมี **แค่ Model และจำนวน (PCS) ตัวใหญ่** ไม่มีรายละเอียดอื่น / ช่องเซ็น (ผู้ใช้กำหนด 22/12/2026) · ขนาดตัวอักษรปรับให้เต็มครึ่ง A4 ตามความยาวชื่อ Model · Mix Pallet = บรรทัดละ Model + จำนวน
-- Stack ×2 (Model เดียว 2 Pallet ซ้อน) พิมพ์ 2 ใบ: ใบล่างเต็ม Pallet ตาม Master · ใบบนส่วนที่เหลือ · แผนที่ยังไม่บันทึกพิมพ์ติด DRAFT
-- แผนจริง PTM-261203-S-001: 20 Pallet Seq = 35 ใบ (18 หน้า) · ยอดรวม Qty 3,183 และ Gross 4,606 kg ตรงกับแผน
+- ปุ่ม **🏷 Mix Pallet Tag** ในหน้า Shipment Order Record และ Plan Detail (แสดงเฉพาะแผนที่มี Mix Pallet) · ทำ Tag **เฉพาะ Mix Pallet** (ผู้ใช้กำหนด 22/12/2026) · ใบละ 210 × 148.5 mm (ครึ่ง A4) · 2 ใบต่อ A4 แนวตั้ง ตัดตามเส้นประ
+- แบบทางการ: หัวโลโก้ Pioneer + เส้นแดง · แถบเหลือง **MIX PALLET n · จำนวน Model** · แต่ละ Model ตัวใหญ่ + คำอธิบายบรรทัดเล็ก + จำนวน (PCS) ตัวใหญ่ · ขนาดตัวอักษรปรับตามจำนวน Model และความยาวชื่อ · ไม่มีรายละเอียดแผน / น้ำหนัก / ช่องเซ็น
+- แผนที่ไม่มี Mix Pallet: แจ้งว่าไม่มี · แผนที่ยังไม่บันทึกพิมพ์ติด DRAFT
+- แผนจริง PTM-261210-X-001: 4 Mix Pallet = 4 Tag (2 หน้า) · ยอดทุก Model ในแผนตรงกับ Allocation
 - ไม่มี migration · ผลคำนวณไม่เปลี่ยน · `tests/label395.test.js`
 
 ### v3.94 · เติมเศษ Stack ×2 เข้า Mix เล็กให้เต็ม (ลด Pallet)
