@@ -194,8 +194,9 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
-### v3.111 · คู่มือการใช้งาน: วิธีเพิ่ม Manual Pallet
+### v3.111 · คู่มือ Manual Pallet + Shipment Order Record กลับเป็นหน้าเดียว
 
+- **Shipment Order Record เปิดเป็นหน้าเดียวแบบเดิมสำหรับทุกคน** (ผู้ใช้ขอ 23/12) · กด **ทำทีละขั้น** ถ้าต้องการแบบ 3 ขั้น (จำไว้ต่อเครื่อง) · ปุ่ม ช่อง และการคำนวณเหมือนเดิม
 - หน้า **คู่มือการใช้งาน** มีหัวข้อใหม่ **เพิ่ม Manual Pallet (จัด Pallet เอง)**: ใครทำได้ · 6 ขั้นตามชื่อปุ่มบนหน้าจอ · สิ่งที่ควรรู้ 7 ข้อ (ล็อกยอด, หักจากแถวเดิม, ความสูง, คนละ Invoice, ลบ / ล้าง) · มีลิงก์จากภาพ Flow
 - ทุกขั้นมี **รูปหน้าจอจริงที่ครอปพร้อมวงแดงเลขขั้น** (`guide/manual-*.png` 8 รูป ข้อมูลสมมติ) แตะรูปเพื่อขยาย · ถ่ายใหม่เมื่อหน้าจอเปลี่ยนด้วย `node docs/guide-shots.js`
 - แก้หน้าต่าง Add Manual Pallet ที่แคบกว่าตาราง จนปุ่ม **เหลือ** ถูกตัด: ขยายจาก 860 เป็น 1020 px

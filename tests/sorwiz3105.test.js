@@ -1,5 +1,6 @@
 // v3.105 · Shipment Order Record as 3 steps (design approved 22/12/2026): 1 ข้อมูลการส่ง → 2 รุ่นและจำนวน → 3 ตรวจผลจัดตู้ (figures + checks,
-// then layout, Pallet Allocation, Container Summary). Only which cards show changes; "แสดงทั้งหมดในหน้าเดียว" brings the long page back.
+// then layout, Pallet Allocation, Container Summary). Only which cards show changes.
+// v3.111: the long single page is the default again; "ทำทีละขั้น" turns the steps on.
 // Run: node tests/sorwiz3105.test.js
 const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
@@ -13,7 +14,12 @@ const NAMES=['AVH-1259ZY/XNJP','AVH-1969ZY/XNJP','AVH-2369ZY/XNJP'];
   const $=id=>d.getElementById(id),pg=$('calculate'),css=[...d.querySelectorAll('style')].map(s=>s.textContent).join('\n');
   const steps=()=>[...d.querySelectorAll('#sorWizSteps button')].map(b=>b.classList.contains('on')?'C':b.classList.contains('done')?'D':'-').join('');
   w.showPage('calculate');w.newPlan();
-  // ---- 1. starts at step 1
+  // ---- 0. v3.111: the single page is the default, also for someone who had a choice stored under the old key
+  ok(!pg.classList.contains('wz-on')&&$('sorWizAllBtn').textContent==='ทำทีละขั้น','new plan: single page by default');
+  ok(/#calculate:not\(\.wz-on\) #sorWizSteps\{display:none\}/.test(css),'no step bar on the single page');
+  w.localStorage.setItem('clcSorAll','0');w.newPlan();ok(!pg.classList.contains('wz-on'),'an old stored choice does not bring the steps back');
+  $('sorWizAllBtn').click();ok(w.localStorage.getItem('clcSorWiz')==='1','ทำทีละขั้น is remembered on this computer');
+  // ---- 1. step mode starts at step 1
   ok(pg.classList.contains('wz-on')&&pg.classList.contains('wz-1'),'new plan: wizard on, step 1');
   ok([...d.querySelectorAll('#sorWizSteps button')].map(b=>b.textContent.replace(/^\d/,'')).join()==='ข้อมูลการส่ง,รุ่นและจำนวน,ตรวจผลจัดตู้','3 steps: ข้อมูลการส่ง · รุ่นและจำนวน · ตรวจผลจัดตู้');
   ok(/#calculate\.wz-1 #sorModels,#calculate\.wz-1 #sorAlloc,#calculate\.wz-1 #sorSummary,#calculate\.wz-1 #sorSim,#calculate\.wz-1 #sorCheck\{display:none\}/.test(css),'step 1 shows only Shipment Information');
@@ -40,9 +46,9 @@ const NAMES=['AVH-1259ZY/XNJP','AVH-1969ZY/XNJP','AVH-2369ZY/XNJP'];
   d.querySelector('#sorWizSteps button[data-s="1"]').click();ok(pg.classList.contains('wz-1')&&steps()==='C'+'D'+'-','the step bar jumps back to step 1; step 2 shows done');
   const p=w.makePlan();p.planId='PTM-261222-S-012';w.CLC_STATE.plans=[p];w.newPlan();ok(pg.classList.contains('wz-1'),'New → step 1');
   w.loadPlan('PTM-261222-S-012');ok(pg.classList.contains('wz-3'),'opening a saved plan → step 3 (ตรวจผลจัดตู้)');
-  // ---- 5. long page on demand
+  // ---- 5. back to the single page
   $('sorWizAllBtn').click();ok(!pg.classList.contains('wz-on')&&!pg.classList.contains('wz-3')&&$('sorWizAllBtn').textContent==='ทำทีละขั้น','แสดงทั้งหมดในหน้าเดียว → the long page as before');
-  ok(w.localStorage.getItem('clcSorAll')==='1'&&/#calculate:not\(\.wz-on\) #sorCheck,#calculate:not\(\.wz-on\) #sorWizFoot\{display:none\}/.test(css),'remembered on this computer; the step panels hide on the long page');
+  ok(w.localStorage.getItem('clcSorWiz')==='0'&&/#calculate:not\(\.wz-on\) #sorCheck,#calculate:not\(\.wz-on\) #sorWizFoot\{display:none\}/.test(css),'remembered on this computer; the step panels hide on the long page');
   w.newPlan();ok(!pg.classList.contains('wz-on'),'stays on the long page for the next plan');
   $('sorWizAllBtn').click();ok(pg.classList.contains('wz-on')&&pg.classList.contains('wz-1'),'ทำทีละขั้น → back to the steps');
   // ---- 6. locked plan: บันทึกแผน follows the header button
