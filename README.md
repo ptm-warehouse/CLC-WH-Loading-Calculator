@@ -194,6 +194,11 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.112 · Shipment Order Record กลับเป็นหน้าเดียว
+
+- **Shipment Order Record เปิดเป็นหน้าเดียวแบบก่อน v3.105 สำหรับทุกคน** (ผู้ใช้ขอ 23/12) · กด **ทำทีละขั้น** ถ้าต้องการแบบ 3 ขั้น (จำไว้ต่อเครื่อง) · ปุ่ม ช่อง สิทธิ์ และการคำนวณเหมือนเดิม
+- คู่มือการใช้งานและรูปประกอบปรับให้ตรงกับหน้าเดียว (ปุ่ม **Save Loading Plan**) · ไม่มี migration · `tests/singlepage3112.test.js`
+
 ### v3.111 · คู่มือการใช้งาน: วิธีเพิ่ม Manual Pallet
 
 - หน้า **คู่มือการใช้งาน** มีหัวข้อใหม่ **เพิ่ม Manual Pallet (จัด Pallet เอง)**: ใครทำได้ · 6 ขั้นตามชื่อปุ่มบนหน้าจอ · สิ่งที่ควรรู้ 7 ข้อ (ล็อกยอด, หักจากแถวเดิม, ความสูง, คนละ Invoice, ลบ / ล้าง) · มีลิงก์จากภาพ Flow
