@@ -12,8 +12,15 @@ setTimeout(()=>{
   ok(steps.length===6&&g.querySelectorAll('tbody tr').length===7,'6 steps and 7 things to know');
   ok(d.querySelector('#guideView a[href="#gmanual"]'),'the flow overview links to it');
   const t=g.textContent,screen=html.replace(g.innerHTML,'');
-  ['＋ Add Manual Pallet Row','Qty บน Pallet นี้','รวมเป็น Mix Pallet เดียว','แยกเป็น Pallet ละ 1 Model','เพิ่ม Pallet','Recalculate from Master','Clear Manual Pallets','เปิดใน Shipment Order Record','BL diff','Pallet Allocation']
+  ['＋ Add Manual Pallet Row','Qty บน Pallet นี้','รวมเป็น Mix Pallet เดียว','แยกเป็น Pallet ละ 1 Model','เพิ่ม Pallet','Recalculate from Master','Clear Manual Pallets','เปิดใน Shipment Order Record','BL Diff','Pallet Allocation']
     .forEach(x=>ok(t.includes(x)&&screen.split(x).length>2,'"'+x+'" is named in the guide and exists in the program'));
+  // the pictures: every step has at least one, every file is in the repo with the size the page reserves, and nothing is left over
+  const imgs=[...g.querySelectorAll('ol.gman img')],dir=path.join(__dirname,'..','guide');
+  ok([...g.querySelectorAll('ol.gman li')].every(li=>li.querySelector('img')),'every step has a picture');
+  ok(imgs.every(i=>{const f=path.join(__dirname,'..',i.getAttribute('src'));if(!fs.existsSync(f))return false;const h=fs.readFileSync(f);return Math.abs(h.readUInt32BE(16)/2-i.width)<=1&&Math.abs(h.readUInt32BE(20)/2-i.height)<=1&&i.alt}),imgs.length+' pictures exist, sized and captioned');
+  ok(fs.readdirSync(dir).filter(x=>/\.png$/.test(x)).length===imgs.length,'no unused picture in guide/');
+  imgs[0].click();ok(d.querySelector('#gzoom img').getAttribute('src')===imgs[0].getAttribute('src'),'tap opens the picture big');
+  d.getElementById('gzoom').click();ok(!d.getElementById('gzoom'),'tap again closes it');
   // the promises
   w.eval(`parts.length=0;['A','B'].forEach(m=>parts.push({model:m,description:m,qtyCarton:10,cartonD:55,cartonW:55,cartonH:25,qtyPallet:160,palletD:110,palletW:110,palletH:113,netPC:1,grossCarton:12,grossPallet:200}));
     models=[{model:'A',packingModel:'A',planQty:400},{model:'B',packingModel:'B',planQty:200}];allocations=[];generateAllocations();renderCalc()`);

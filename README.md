@@ -197,7 +197,9 @@ No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.te
 ### v3.111 · คู่มือการใช้งาน: วิธีเพิ่ม Manual Pallet
 
 - หน้า **คู่มือการใช้งาน** มีหัวข้อใหม่ **เพิ่ม Manual Pallet (จัด Pallet เอง)**: ใครทำได้ · 6 ขั้นตามชื่อปุ่มบนหน้าจอ · สิ่งที่ควรรู้ 7 ข้อ (ล็อกยอด, หักจากแถวเดิม, ความสูง, คนละ Invoice, ลบ / ล้าง) · มีลิงก์จากภาพ Flow
-- แก้แต่ข้อความ การคำนวณไม่เปลี่ยน ไม่มี migration · `tests/guidemanual3111.test.js`
+- ทุกขั้นมี **รูปหน้าจอจริงที่ครอปพร้อมวงแดงเลขขั้น** (`guide/manual-*.png` 8 รูป ข้อมูลสมมติ) แตะรูปเพื่อขยาย · ถ่ายใหม่เมื่อหน้าจอเปลี่ยนด้วย `node docs/guide-shots.js`
+- แก้หน้าต่าง Add Manual Pallet ที่แคบกว่าตาราง จนปุ่ม **เหลือ** ถูกตัด: ขยายจาก 860 เป็น 1020 px
+- การคำนวณไม่เปลี่ยน ไม่มี migration · `tests/guidemanual3111.test.js`
 
 ### v3.110 · หน้า Master Config & Rule Parameters (เฉพาะ admin)
 
