@@ -16,7 +16,7 @@ let pw; try { pw = require('playwright'); } catch (e) { pw = require(require('ch
     showPage('calculate');
     document.getElementById('destination').value = 'ตัวอย่าง'; document.getElementById('shipBy').value = 'Sea';
     models = [{ model: 'DEMO-A', packingModel: 'DEMO-A', planQty: 400 }, { model: 'DEMO-B', packingModel: 'DEMO-B', planQty: 200 }];
-    allocations = []; generateAllocations(); renderCalc(); sorWizGo(3);
+    allocations = []; generateAllocations(); renderCalc();
     const st = document.createElement('style'); st.textContent = '.toast,#toast,.toasts{display:none!important}'; document.head.appendChild(st);
   });
   await p.waitForTimeout(500);
@@ -41,7 +41,7 @@ let pw; try { pw = require('playwright'); } catch (e) { pw = require(require('ch
   };
   const step = async (name, no, targets, context, pad) => { await clear(); await p.evaluate(s => document.querySelector(s).scrollIntoView({ block: 'center' }), context[0]); await p.waitForTimeout(150); await ring(targets, no); await shot(name, context, pad); };
 
-  await step('manual-1a', 1, ['#sorWizSteps button[data-s="3"]'], ['#sorWizSteps']);
+  await step('manual-1a', 1, ['#modelSearch', '#planQty'], ['#sorModels'], 14);
   await step('manual-2', 2, ['#palletPane button[onclick="addManualAllocation()"]'], ['#sorAlloc .section', '#palletPane .toolbar']);
   await p.evaluate(() => addManualAllocation()); await p.waitForTimeout(300);
   await p.evaluate(() => { manSet(0, 30); manFill(1); manSet(1, 20); document.getElementById('manQ0').value = 30; document.getElementById('manQ1').value = 20; });
@@ -55,7 +55,7 @@ let pw; try { pw = require('playwright'); } catch (e) { pw = require(require('ch
   await p.evaluate(() => { const ths = [...document.querySelectorAll('#allocationWrap thead th')]; const i = ths.findIndex(t => /Pallet D/i.test(t.textContent)); ths[i].id = 'shotH'; [...document.querySelectorAll('#allocations tr')].forEach(tr => tr.children[i] && tr.children[i].classList.add('shotHc')); });
   await clear(); await p.evaluate(() => document.getElementById('allocationWrap').scrollIntoView({ block: 'center' })); await p.waitForTimeout(150);
   await ring(['#shotBL, .shotBLc'], 6); await ring(['#shotH, .shotHc'], 6); await shot('manual-6a', ['#allocationWrap'], 14);
-  await step('manual-6b', 6, ['#sorWizSave'], ['#sorWizFoot'], 20);
+  await step('manual-6b', 6, ['#savePlanBtn'], ['#calculate .heading'], 20);
   // the saved-plan way: Plan Detail -> open in Shipment Order Record
   await clear(); await p.evaluate(() => { plans.push(Object.assign(makePlan(), { planId: 'PTM-DEMO-S-001', requestDate: '2030-01-15', etdPTM: '2030-01-15' })); showPage('dashboard'); planDetailOpen('PTM-DEMO-S-001'); });
   await p.waitForTimeout(500);

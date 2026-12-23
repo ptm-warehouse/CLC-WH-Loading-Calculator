@@ -12,7 +12,7 @@ setTimeout(()=>{
   ok(steps.length===6&&g.querySelectorAll('tbody tr').length===7,'6 steps and 7 things to know');
   ok(d.querySelector('#guideView a[href="#gmanual"]'),'the flow overview links to it');
   const t=g.textContent,screen=html.replace(g.innerHTML,'');
-  ['＋ Add Manual Pallet Row','Qty บน Pallet นี้','รวมเป็น Mix Pallet เดียว','แยกเป็น Pallet ละ 1 Model','เพิ่ม Pallet','Recalculate from Master','Clear Manual Pallets','เปิดใน Shipment Order Record','BL Diff','Pallet Allocation']
+  ['＋ Add Manual Pallet Row','Qty บน Pallet นี้','รวมเป็น Mix Pallet เดียว','แยกเป็น Pallet ละ 1 Model','เพิ่ม Pallet','Recalculate from Master','Clear Manual Pallets','เปิดใน Shipment Order Record','BL Diff','Pallet Allocation','Shipment Model Input','Save Loading Plan']
     .forEach(x=>ok(t.includes(x)&&screen.split(x).length>2,'"'+x+'" is named in the guide and exists in the program'));
   // the pictures: every step has at least one, every file is in the repo with the size the page reserves, and nothing is left over
   const imgs=[...g.querySelectorAll('ol.gman img')],dir=path.join(__dirname,'..','guide');
