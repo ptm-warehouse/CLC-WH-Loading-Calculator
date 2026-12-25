@@ -20,8 +20,8 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
  const css=[...sd.querySelectorAll('style')].map(s=>s.textContent).join('');
  ok(/\.fx3\{[^}]*margin-top:auto[^}]*height:19mm/.test(css),'bottom block 19 mm (was 25 mm) and kept at the bottom of the sheet');
  ok(/\.slip\.fx table\.pat tbody tr\{height:var\(--R\)\}/.test(css)&&/\.slip\.fx\{--R:5\.6mm\}/.test(css)&&sd.querySelectorAll('table.pat tbody tr').length===20,'the table keeps its size: 20 rows of 5.6 mm');
- const one=[...sd.querySelectorAll('td.stkc.st1')];
- ok(one.length===2&&one.every(td=>td.getAttribute('rowspan')==='1'&&td.querySelectorAll('.rk.st').length===1&&/^\d[\d,]* kg · H \d+$/.test(td.querySelector('.s1').textContent.trim())),'Stack 13-21 (lines apart): chip + "431 kg · H 219" — 2 short lines in one row ('+one.map(td=>td.textContent).join(' | ')+')');
+ const one=[...sd.querySelectorAll('td.r.dsum')];
+ ok(one.length===2&&one.every(td=>td.getAttribute('rowspan')==='1'&&/^\d[\d,]*$/.test(td.textContent))&&[...sd.querySelectorAll('td.stkc .rk.st')].length>=2,'stack with lines apart: each line has the Stack tag and the stack Gross kg ('+one.map(td=>td.textContent).join(' | ')+')');
  const rk=[...sd.querySelectorAll('td.rkc')].map(td=>td.innerHTML);ok(rk.some(h=>/Pallet เศษ<\/span> <span class="rkr">▲บน/.test(h))&&!rk.some(h=>/<br>/.test(h))&&/td\.rkc\{white-space:nowrap/.test(css),'Remark on one line: "Pallet เศษ ▲บน" (no line break)');
  // Plan Detail on screen is unchanged (role with a space, line break kept)
  const pd=w.allocDetailHtml(p,p.summary);ok(/▲ บน/.test(pd)&&!/stkc st1/.test(pd),'Plan Detail on screen keeps its layout');

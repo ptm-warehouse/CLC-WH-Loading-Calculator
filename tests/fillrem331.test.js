@@ -33,7 +33,7 @@ setTimeout(()=>{
   const html1=d.getElementById('floorStatus').innerHTML;
   ok(/ย้ายกล่องเศษไปเติม Pallet เศษ/.test(html1)&&/NVF-0239ZS0A\/XNJP 4 pcs/.test(html1),'the green note says what was moved');
   const sim=d.getElementById('simLayout').textContent;
-  ok(/Pallet No\. [^(]*\(1 ตำแหน่ง\)/.test(sim),'Simulate Layout: ONE position is outside the container (was two)');
+  ok(/Skid No\. [^(]*\(1 ตำแหน่ง\)/.test(sim),'Simulate Layout: ONE position is outside the container (was two)');
 
   // ---------- 2. a plan that fits is never touched
   setup([['NVF-0139ZS07/XNEU',200],['AVH-0529ZS02/XNES',100]]);

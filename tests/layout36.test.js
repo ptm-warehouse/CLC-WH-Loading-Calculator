@@ -135,7 +135,7 @@ setTimeout(()=>{
    const old=JSON.parse(JSON.stringify(plan));old.allocations.forEach(a=>{delete a.skidSeq;delete a.skidTotal;delete a.skidNo});
    ok(w.slipHtml(old).includes('class="ctr rng"'),'Slip: an older plan without stored Skid numbers still prints the Skid No. range');
    // the Delivery Note keeps its own column
-   ok(/Pallet No\./.test(w.deliveryNoteHtml(plan,null)),'the Delivery Note is unchanged');
+   ok(/Skid No\./.test(w.deliveryNoteHtml(plan,null)),'the Delivery Note keeps its Skid No. column');
   }
 
   ok(errs.length===0,'no script errors ('+errs.join('|')+')');

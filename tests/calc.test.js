@@ -139,7 +139,7 @@ setTimeout(()=>{
    ok(st.pairs.length>=3&&sim.querySelectorAll('table.stk tr.pair').length===st.pairs.length,'stacking plan table highlights every stacked pair ('+st.pairs.length+')');
    ok(sim.querySelectorAll('table.stk tbody tr').length===st.positions.length,'one table row per floor position');
    const pp0=st.positions.find(ps=>ps.length>1),pr={bottom:pp0[0],top:pp0[1]},rowTxt=[...sim.querySelectorAll('table.stk tr.pair')][0].textContent;
-   ok(rowTxt.includes('#'+pr.top.seq)&&rowTxt.includes('#'+pr.bottom.seq)&&rowTxt.includes('ซ้อนบน'),'a pair row names the pallet on top (#'+pr.top.seq+') and the one underneath (#'+pr.bottom.seq+')');
+   ok(rowTxt.includes('#'+pr.top.skidTag)&&rowTxt.includes('#'+pr.bottom.skidTag)&&rowTxt.includes('ซ้อนบน')&&pr.top.skidNum===pr.bottom.skidNum,'a pair row names the pallet on top (#'+pr.top.skidTag+') and the one underneath (#'+pr.bottom.skidTag+') of one Skid');
    ok(rowTxt.includes('('+FM(pr.bottom.h)+' + '+FM(pr.top.h)+') = '+FM(pr.bottom.h+pr.top.h)),'stacked dimension = D × W × (H bottom + H top) = '+FM(pr.bottom.h+pr.top.h)+' cm');
    ok(/Gross kg/.test(sim.textContent)&&rowTxt.includes(FM(pr.bottom.gross+pr.top.gross)),'stacked gross weight = bottom + top');
    ok(/วิธีคำนวณ Dimension เมื่อซ้อน Pallet/.test(sim.textContent)&&/ความสูงภายในตู้ <b>269 cm|ความสูงภายในตู้ 269 cm/.test(sim.innerHTML.replace(/<\/?b>/g,'')),'the calculation rule is explained on the page, with the container height');
@@ -149,8 +149,8 @@ setTimeout(()=>{
     if(mx&&fu&&!st.pairs.some(q=>q.bottom===mx||q.top===mx)){w.manualStack=[{bottom:w.palRef(fu),top:w.palRef(mx)}];w.renderCalc()}}
    const st2=w.planStacking(),mixPair=st2.pairs.find(p=>p.top.mix||p.bottom.mix);
    ok(!!mixPair,'the scenario stacks a Mix pallet (so the Mix card partner text is exercised)');
-   if(mixPair){const mk=(mixPair.top.mix?mixPair.top:mixPair.bottom),other=mk===mixPair.top?mixPair.bottom:mixPair.top,card=[...d.querySelectorAll('#mixCalcPanel .mix-group-card')].find(c=>c.querySelector('.chip').textContent==='Pallet Seq #'+mk.seq);
-     ok(card&&card.textContent.includes('Pallet Seq #'+mk.seq)&&card.textContent.includes('#'+other.seq)&&card.textContent.includes(mk===mixPair.top?'ซ้อนบน Pallet #':'รับ Pallet #'),'Mix card shows its Pallet No. and which pallet it is stacked with ('+mk.mixName+' ↔ #'+other.seq+')')}
+   if(mixPair){const mk=(mixPair.top.mix?mixPair.top:mixPair.bottom),other=mk===mixPair.top?mixPair.bottom:mixPair.top,card=[...d.querySelectorAll('#mixCalcPanel .mix-group-card')].find(c=>c.querySelector('.chip').textContent==='Skid No. '+mk.skidTag);
+     ok(card&&card.textContent.includes('Skid No. '+mk.skidTag)&&card.textContent.includes('#'+other.skidTag)&&card.textContent.includes(mk===mixPair.top?'ซ้อนบน Pallet #':'รับ Pallet #'),'Mix card shows its Skid No. and which pallet it is stacked with ('+mk.mixName+' ↔ #'+other.skidTag+')')}
    w.manualStack=[];lay(30,true);w.renderCalc();
    {const s30=w.planStacking(),odd=s30.physical%2===1;   // v3.93: an odd number of pallets gets one stacked pair, so every row has a left and a right
    ok(odd?(s30.pairs.length===1&&s30.floorUsed%2===0):(d.getElementById('simLayout').querySelectorAll('table.stk tr.pair').length===0&&/ไม่มีการซ้อน Pallet/.test(d.getElementById('simLayout').textContent)),'no stacking needed: the page says so, or only one pair for an odd number of pallets ('+s30.physical+' pallets, '+s30.pairs.length+' pairs)')}

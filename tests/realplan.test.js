@@ -31,13 +31,14 @@ setTimeout(()=>{
   let hit=0;for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1]+a[3])hit++}
   ok(hit===0,'the bigger, longer labels never cover each other ('+rects.length+' labels)');
   // 2. floor plan
-  ok(CODE.every(c=>D.plan.includes('>'+c))&&/×2/.test(D.plan),'the floor plan names the Model in every cell');
+  ok(CODE.every(c=>new RegExp('>([▲▼] )?'+c).test(D.plan))&&/×2/.test(D.plan),'the floor plan names the Model in every cell');
   // 3. summary: Model -> Pallet No.
   // v3.73: the 3 stacked pairs are listed next to each other (18-19, 20-21, 22-23; before: 18-?/19-?… apart)
-  const want={[M[0]]:'1, 18',[M[1]]:'2–4, 19',[M[2]]:'5, 21',[M[3]]:'23',[M[4]]:'6–14, 22',[M[5]]:'15–17, 20'};
+  // v3.113: stacked pallets share one Skid No. (23 pallets, 3 stacks -> Skid 18, 19, 20)
+  const want={[M[0]]:'1, 18',[M[1]]:'2–4, 18',[M[2]]:'5, 19',[M[3]]:'20',[M[4]]:'6–14, 20',[M[5]]:'15–17, 19'};
   ok(D.st.pairs.length===3&&D.st.pairs.every(p=>Math.abs(p.bottom.seq-p.top.seq)===1),'v3.73 the saved plan prints its 3 stacked pairs on lines next to each other ('+D.st.pairs.map(p=>p.bottom.seq+'-'+p.top.seq).join(', ')+')');
-  ok(M.every(m=>T.includes(m)&&T.includes(D.models.find(x=>x.model===m).qty.toLocaleString('en-US')+' pcs · No. '+want[m])),'summary lists every Model with the Pallet No. it is on ('+M.map(m=>want[m]).join(' / ')+')');
-  ok(D.models.flatMap(m=>m.seqs).filter((s,i,a)=>a.indexOf(s)===i).length===23,'together the Models cover all 23 pallets');
+  ok(M.every(m=>T.includes(m)&&T.includes(D.models.find(x=>x.model===m).qty.toLocaleString('en-US')+' pcs · No. '+want[m])),'summary lists every Model with the Skid No. it is on ('+M.map(m=>want[m]).join(' / ')+')');
+  ok(D.models.flatMap(m=>m.seqs).filter((s,i,a)=>a.indexOf(s)===i).length===20,'together the Models cover all 20 Skids');
   // 4. cards: one per pallet type, each with its Model and layers
   ok((h.match(/class="pc"/g)||[]).length===11&&M.every(m=>(T.match(new RegExp(m.replace(/[\/]/g,'\\/')+' ×','g'))||[]).length>=1),'11 pallet cards, each names its Model');
   ok((h.match(/<main class="sheet sk">/g)||[]).length===1,'all of it on ONE A4 sheet');

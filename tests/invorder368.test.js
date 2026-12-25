@@ -31,7 +31,7 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
  const no=pr.filter(tr=>!tr.classList.contains('ivsep')&&!tr.classList.contains('pd')).map(tr=>+tr.children[0].textContent);ok(no.every((v,i)=>v===i+1),'No. runs 1…'+no.length+' without a gap (the blank row has no number)');
  ok(pr.length===20&&pr.filter(tr=>tr.classList.contains('pd')).length===20-no.length-1,'still 20 rows: '+no.length+' lines + 1 blank + '+(20-no.length-1)+' rows to write on');
  const sk=pr.filter(tr=>!tr.classList.contains('ivsep')&&!tr.classList.contains('pd')&&tr.querySelector('td.rng')).map(tr=>[tr.children[1].textContent.trim(),+tr.querySelectorAll('td.rng')[0].textContent,+tr.querySelectorAll('td.rng')[1].textContent]);
- ok(sk.every((r,i)=>i===0||r[1]===sk[i-1][2]+1)&&sk[0][1]===1,'Skid No. 1st/End run on without jumping ('+sk.map(r=>r[0]+':'+r[1]+'-'+r[2]).join(' ')+')');
+ {let mx=0;ok(sk.every(r=>{const fresh=r[1]===mx+1,again=r[1]<=mx&&r[1]===r[2];mx=Math.max(mx,r[2]);return fresh||again})&&sk[0][1]===1,'Skid No. 1st/End run on without jumping; a stack across two Invoices repeats its number ('+sk.map(r=>r[0]+':'+r[1]+'-'+r[2]).join(' ')+')')}
  const mr=[...sd.querySelectorAll('table.mt tbody tr')].map(tr=>tr.classList.contains('ivsep')?'_':tr.classList.contains('pd')?'':tr.children[1].textContent.trim()).join('');
  ok(/^A{5}_B$/.test(mr)&&sd.querySelectorAll('table.mt tbody tr').length===16,'Model Detail: 5 lines of A, one blank row, the line of B — still 16 rows ('+mr+')');
  // a plan saved BEFORE v3.68 (B rows between A rows) prints in the Invoice order too — Slip, ใบส่งงาน and Plan Detail agree

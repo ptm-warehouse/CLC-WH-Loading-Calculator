@@ -44,8 +44,8 @@ const txt=e=>e.textContent.replace(/\s+/g,' ').trim();
   await new Promise(r=>setTimeout(r,100));
   const svgs=[...el.querySelectorAll('svg.pal3d')];
   ok(svgs.length===phys&&svgs.every(s=>s.innerHTML.length>2000),'every card has its 3D picture, drawn ('+svgs.length+')');
-  ok(cards.every(c=>/Pallet Seq #\d+/.test(txt(c))&&c.querySelectorAll('tbody tr').length>=1),'every card shows its Pallet Seq and a Layer table');
-  const seqs=cards.map(c=>+/Pallet Seq #(\d+)/.exec(txt(c))[1]);
+  ok(cards.every(c=>/Skid No\. \d+/.test(txt(c))&&c.querySelectorAll('tbody tr').length>=1),'every card shows its Skid No. and a Layer table');
+  const seqs=cards.map(c=>+/Skid No\. (\d+)/.exec(txt(c))[1]);
   ok(seqs.every((x,i)=>i===0||x>=seqs[i-1]),'cards follow the Pallet Seq order ('+seqs.join(',')+')');
   // the 3D of a one-Model pallet draws every carton of the pallet
   const PAL3=w.eval('PAL3'),cardOf=Seq=>PAL3.cards.find(c=>c.pl.seq===Seq);
@@ -119,7 +119,7 @@ const txt=e=>e.textContent.replace(/\s+/g,' ').trim();
 
   // ---------- 5. Slip: Net kg
   const fmtN=w.eval('fmt'),sh=w.slipHtml(w.makePlan()),sd=new JSDOM(sh).window.document,pt=sd.querySelector('table.pat'),ph=[...pt.querySelectorAll('thead th')].map(txt);
-  ok(ph.join('|')==='No.|Type Model|Skid No.|Qty/ Pallet|Total Qty|Net kg /Pallet|Gross kg /Pallet|D × W × H (cm)|Stack รวมGross · D×W×H|Remark|Confirm Check|1st|End|Carton|Pack STD|Pallet','v3.55 Slip columns: … Skid No. 1st/End · Total Qty · Net · Gross · D×W×H · Stack รวม · Remark ('+ph.join('|')+')');
+  ok(ph.join('|')==='No.|Type Model|Skid No.|Stack|Qty/ Pallet|Total Qty|Net kg /Pallet|Gross kg /Pallet|D × W × H (cm)|Remark|Confirm Check|1st|End|Carton|Pack STD|Pallet','v3.55 Slip columns: … Skid No. 1st/End · Total Qty · Net · Gross · D×W×H · Remark ('+ph.join('|')+')');
   // v3.55: the sum of the Gross/Net the slip prints (a Mix pallet once; merged runs x count) equals the plan totals
   {const sr=[...pt.querySelectorAll('tbody tr')],num=c=>parseFloat(String(c.textContent).replace(/,/g,''))||0;let net=0,gr=0;
    sr.forEach(r=>{const tds=[...r.children],cnt=/\((\d+)×\)/.exec(r.textContent),k=cnt?+cnt[1]:1,hasG=!!r.querySelector('td.r[rowspan]');const rs=[...r.querySelectorAll('td.r')];net+=num(rs[2])*k;if(hasG)gr+=num(rs[3])*k});

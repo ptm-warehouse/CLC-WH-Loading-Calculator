@@ -122,8 +122,8 @@ function thaiLeft(root){const out=[];const wk=root.ownerDocument.createTreeWalke
   ok(/CTN-A/.test(slip)&&/2,300/.test(slip)&&/19.7/.test(slip),'…with the model rows and the gross / CBM totals');
   ok(/Pallet Allocation Detail/.test(w.slipHtml(pp))&&/PHYSICAL PALLET/.test(w.slipHtml(pp)),'Shipment Slip of a Pallet plan is unchanged');
   const note=w.deliveryNoteHtml(pc,null);
-  ok(/>Carton<\/th>/.test(note)&&/100 ctn/.test(note)&&/200 Carton/.test(note)&&!/Pallet No\./.test(note),'Delivery Note (ใบส่งงาน) of a Carton plan: Carton column with CTN per Model and "200 Carton" in the total');
-  ok(/Pallet No\./.test(w.deliveryNoteHtml(pp,null)),'Delivery Note of a Pallet plan keeps Pallet No.');
+  ok(/>Carton<\/th>/.test(note)&&/100 ctn/.test(note)&&/200 Carton/.test(note)&&!/Skid No\./.test(note),'Delivery Note (ใบส่งงาน) of a Carton plan: Carton column with CTN per Model and "200 Carton" in the total');
+  ok(/Skid No\./.test(w.deliveryNoteHtml(pp,null)),'Delivery Note of a Pallet plan has the Skid No. column');
   alerts.length=0;w.printSketchPlan('PTM-261201-S-010');ok(alerts.length===1&&/Pallet loading only/.test(alerts[0]),'Print Sketch of a Carton plan explains it is for Pallet loading only');
   mode('carton');alerts.length=0;w.printSketch();ok(alerts.length===1&&/Pallet loading only/.test(alerts[0]),'…also from the Calculate page');
   mode('pallet');
