@@ -1805,13 +1805,17 @@ table.pat td b{font-weight:800}
 table.pat th.r,table.pat td.r{text-align:right}table.pat th.ctr,table.pat td.ctr{text-align:center}
 table.pat tbody tr td.rkc{white-space:normal;word-break:break-word}
  table.pat td.rng{font-weight:800;color:#A90533}table.pat td .cnt{color:#7d6f75;font-weight:400}table.pat tbody tr.grpt td{border-top:2px solid #A90533}
-table.pat td.stkc{text-align:center;white-space:nowrap;line-height:1.3;border-left:3px solid #9fb8e8;background:#f6f9ff}table.pat td.stkc.nil{color:#b5a9ae;border-left:1px solid #ddd2d6;background:#fff}
+table.pat td.stkc{text-align:center;white-space:nowrap;line-height:1.3;border-left:3px solid #9fb8e8;background:#f6f9ff}table.pat td.stkc.nil{color:#b5a9ae;border-left:1px solid #9a9094;background:#fff}
 table.pat td.dsum{font-weight:800}
 table.pat .rk.st{display:inline-block;background:#e1ecff;color:#1f4d9a;border:1px solid #b9cdf3;margin-bottom:2px}table.pat .rkr{font-size:.9em;color:#1f4d9a;font-weight:700}table.pat .brk{color:#A90533;font-size:1.4em;line-height:.6;vertical-align:middle}table.pat th small{font-weight:400}
 /* v3.113: light border on every cell, so a line and a column are easy to follow */
-table.pat tbody tr td,table.pat tfoot tr td{border:1px solid #ddd2d6}
+table.pat tbody tr td,table.pat tfoot tr td{border:1px solid #9a9094}
 table.pat tfoot tr td{border-bottom:2px solid #A90533}
 table.pat thead th{border:1px solid rgba(255,255,255,.4)}
+table.pat tbody tr.mixr td{background:rgba(255,212,0,.3);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+table.pat tbody tr.mixr td.sh,table.pat tbody tr.mixr td.ck{background:#fff}
+table.pat tfoot tr.grpt td{border-top:2px solid #A90533}
+table.pat .rk.nost{color:#8a7d83;border:1px solid #d8ccd1;font-weight:600;white-space:nowrap}
 table.pat thead{display:table-header-group}table.pat tr{break-inside:avoid}
 .rk{display:inline-block;padding:0 7px;border-radius:9px;font-weight:700;font-size:.92em;line-height:1.25;white-space:nowrap}
 .rk.rm{background:#fde4d2;color:#9a3c00;border:1px solid #f3c29c}.rk.mx{background:#fff2b8;color:#6b4e00;border:1px solid #e6cf6a}
@@ -1918,7 +1922,7 @@ table.pat td.ck,.slip table.mt td.ck{border:1px solid #9a9094;background:#fff}ta
 .slip.fx table.t.mt{font-size:9.5px;line-height:1.15}.slip.fx table.t.mt th{padding:2px 4px;font-size:8px}.slip.fx table.t.mt td{padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid #e2d9dc}.slip.fx table.t.mt tfoot td{font-size:9px}.slip.fx table.t.mt tbody td.mc{white-space:normal;overflow-wrap:anywhere;line-height:1.05}.slip.fx table.t.mt tbody td.mc.l{font-size:8.5px;letter-spacing:-.1px}.slip.fx table.pat td.mdl.l{font-size:9px}.slip.fx table.pat td.mdl.m{font-size:9.5px}
 .slip.fx table.pat{font-size:10.5px;line-height:1.15}.slip.fx table.pat th{font-size:8.5px;padding:2px 3px}.slip.fx table.pat tbody tr td{padding:0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slip.fx table.pat tbody tr td.rkc{white-space:nowrap;word-break:normal}.slip.fx table.pat tfoot tr td{padding:1px 3px;font-size:11px}
 td.ivc{font-weight:700;color:#1d3f8a;text-align:center}.ivl{color:#1d3f8a}.ivn{color:#1d3f8a;font-weight:600}.slip tr.ivsep td{background:#fff!important;border-left:0!important;border-right:0!important;padding:0!important}.slip:not(.fx) tr.ivsep td{height:4mm}.slip.fx table.pat td.stkc{white-space:normal;line-height:1.1;font-size:8px;padding:0 2px}.slip.fx table.pat td.rkc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}.slip.fx table.pat td.rkc .rk{font-size:7.5px;padding:0 3px}.slip.fx table.pat td.rkc .rkr{font-size:8.5px}.slip.fx table.pat td.rkc .rkw{display:block;color:#b42318;font-weight:700;font-size:8.5px;overflow:hidden;text-overflow:ellipsis}.slip.fx table.pat td.rkc .rk.ov{background:#fdecea;color:#b42318;border-color:#f5b5ae}.slip.fx table.pat .rk{font-size:8.5px;padding:0 4px}.slip.fx table.pat th small{font-size:6.5px}
-.slip.fx table.pat tr.pd td{border-bottom:1px solid #e2d9dc}
+.slip.fx table.pat tr.pd td{border-bottom:1px solid #9a9094}
 .fx3{display:grid;grid-template-columns:40fr 60fr;gap:4mm;margin-top:auto;padding-top:2mm;height:19mm;box-sizing:border-box}.fx3l{display:grid;grid-template-columns:1.15fr 1fr;gap:3mm}.fx3l .cau{border:1px solid #c9bcc1;border-radius:6px;padding:2px 8px;font-size:8.5px;line-height:1.3}.fx3l .cau b{color:var(--bd)}.fx3l .cau ol{margin:1px 0 0;padding-left:14px}.fx3l .rmk{margin-top:0;min-height:0;font-size:9px;padding:2px 8px}
 .fx3r{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.sg2{border:1px solid #c9bcc1;border-radius:6px;padding:2px 8px 4px;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:8px;color:var(--mut)}.sg2 i{flex:1}.sg2 b{display:block;color:var(--ink);font-size:9.5px;border-top:1px solid #444;padding-top:2px}.sg2 span{color:var(--mut)}.sg2 em{font-style:normal;margin-top:2px;font-size:7.5px}
 .slip.fx .ft{padding-top:2px;font-size:7.5px}
@@ -1998,29 +2002,34 @@ function allocDetailHtml(p,tot,opt){
   const D=allocDetailItems(p),al=D.al,items=D.items,PI=D.PI,IV=isCombine(p.models||[]);let no=0;   // IV (v3.65): Combine plan = an Inv. column
   const remarkOf=(i,it,first,rs)=>{const g=PI.byRow.get(i),ov=first&&n(al[i].mixOverCm)>MIX_OVER_STD?'ยื่น '+fmt(al[i].mixOverCm)+' cm':'',tag=!first||!g?'':g.kind==='mix'?'<span class="rk mx">'+esc(g.label)+'</span>':g.kind==='rem'?'<span class="rk rm">Pallet เศษ</span>':'',t=String(al[i].remark||'').trim()+(ov&&!FX?(String(al[i].remark||'').trim()?' · ':'')+ov:''),role=first&&it.pair?'<span class="rkr">'+it.pair.role+(FX?'':' ')+(it.pair.role==='▼'?'ล่าง':'บน')+'</span>':'';const body=tag+(t?(tag?' ':'')+esc(t):'')+(role?(tag||t?(FX?' ':'<br>'):'')+role:'');   // v3.74: the one-page form gives the overhang its own line when the cell spans 2+ rows, else puts it first (never cut off)
     return !ov||!FX?body:(n(rs)>=2?body+'<span class="rkw">⚠ '+esc(ov)+'</span>':'<span class="rk ov">⚠ '+esc(ov)+'</span> '+body)};   // one-page form: one line, the row keeps its height
-  const stackTd=(pair,rs)=>pair?'<td class="stkc" rowspan="'+rs+'"><span class="rk st">'+esc(pair.txt)+'</span></td>':'<td class="stkc nil" rowspan="'+rs+'">–</td>';
+  const stackTd=(pair,rs,sh)=>pair?'<td class="stkc'+(sh||'')+'" rowspan="'+rs+'"><span class="rk st">'+esc(pair.txt)+'</span></td>':'<td class="stkc nil" rowspan="'+rs+'"><span class="rk nost">No Stack</span></td>';
   // v3.113: D × W × H of stacked pallets = the whole stack (base of the bottom pallet, heights added), one cell over its lines
-  const dimTd=(run,rs)=>{const pr=run[0].pair,b=al[(run.find(u=>u.pair&&u.pair.role==='▼')||run[0]).rows[0]];
-    return '<td class="ctr dim'+(pr?' dsum':'')+'" rowspan="'+rs+'">'+fmtI(b.palletD)+' × '+fmtI(b.palletW)+' × '+fmtI(pr?pr.h:b.palletH)+'</td>'};
+  const dimTd=(run,rs,sh)=>{const pr=run[0].pair,b=al[(run.find(u=>u.pair&&u.pair.role==='▼')||run[0]).rows[0]];
+    return '<td class="ctr dim'+(pr?' dsum':'')+sh+'" rowspan="'+rs+'">'+fmtI(b.palletD)+' × '+fmtI(b.palletW)+' × '+fmtI(pr?pr.h:b.palletH)+'</td>'};
   let h='',k=0;
+  // v3.114 (user 25/12): a red line above and below a Skid that holds a Mix Pallet or a stack of different Models; Mix lines are shaded yellow
+  const stackModels=new Map();items.forEach(u=>{if(u.pair){const m=stackModels.get(u.pair.tag)||new Set();u.rows.forEach(i=>m.add(String(al[i].shipmentModel||'').toLowerCase()));stackModels.set(u.pair.tag,m)}});
+  const isRed=run=>run.some(u=>u.mix||(u.pair&&stackModels.get(u.pair.tag).size>1));
+  let wasRed=false;
   const ivOf=u=>invOf(al[u.rows[0]]),sep='<tr class="ivsep"><td colspan="'+(11+(IV?1:0)+(CK?3:0))+'"></td></tr>';
   for(let x=0;x<items.length;x++){const it=items[x],run=[it];while(it.pair){const q=items[x+run.length];if(q&&q.pair&&q.pair.tag===it.pair.tag&&(!IV||ivOf(it)===ivOf(q)))run.push(q);else break}   // v3.93: every pallet of one stack (2 or more tiers) shares one Stack cell
     const joined=run.length>1;k++;
     if(IV&&x>0&&ivOf(it)!==ivOf(items[x-1]))h+=sep;
     const span=run.reduce((t,u)=>t+u.rows.length,0),units=run;
+    const red=isRed(run),line=red||wasRed,sh=joined&&run.some(u=>!u.mix)?' sh':'';wasRed=red;   // sh = a cell of the whole stack (not shaded)
     units.forEach((u,ui)=>{const n0=u.rows.length;u.rows.forEach((i,ri)=>{const a=al[i],first=ri===0;no++;
-      const tr='<tr class="g'+(k%2)+(first&&(u.mix||(u.pair&&ui===0))?' grpt':'')+'"><td class="ctr">'+no+'</td>'+(IV?'<td class="ctr ivc">'+esc(invLabel(invOf(a)))+'</td>':'')+'<td class="mdl'+(String(a.shipmentModel||'').length>19?' l':String(a.shipmentModel||'').length>15?' m':'')+'"><b>'+esc(a.shipmentModel||'-')+'</b>'+'</td>'
-        +(first&&(!joined||ui===0)?'<td class="ctr rng" rowspan="'+(joined?span:n0)+'">'+u.seqStart+'</td><td class="ctr rng" rowspan="'+(joined?span:n0)+'">'+u.seqEnd+'</td>':'')   // v3.113: one Skid No. cell for the pallets of one stack
-        +(first&&(!joined||ui===0)?stackTd(u.pair||u.x2,joined?span:n0):'')
+      const tr='<tr class="g'+(k%2)+(first&&ui===0&&line?' grpt':'')+(u.mix?' mixr':'')+'"><td class="ctr">'+no+'</td>'+(IV?'<td class="ctr ivc">'+esc(invLabel(invOf(a)))+'</td>':'')+'<td class="mdl'+(String(a.shipmentModel||'').length>19?' l':String(a.shipmentModel||'').length>15?' m':'')+'"><b>'+esc(a.shipmentModel||'-')+'</b>'+'</td>'
+        +(first&&(!joined||ui===0)?'<td class="ctr rng'+sh+'" rowspan="'+(joined?span:n0)+'">'+u.seqStart+'</td><td class="ctr rng'+sh+'" rowspan="'+(joined?span:n0)+'">'+u.seqEnd+'</td>':'')   // v3.113: one Skid No. cell for the pallets of one stack
+        +(first&&(!joined||ui===0)?stackTd(u.pair||u.x2,joined?span:n0,sh):'')
         +'<td class="r">'+fmt(a.qtyPallet)+'</td><td class="r">'+(u.mix?fmt(a.qtyPallet):'<b>'+fmt(n(a.qtyPallet)*u.count)+'</b>'+(u.count>1?' <span class="cnt">('+u.count+'×)</span>':''))+'</td><td class="r">'+fmtI(a.netKg)+'</td>'
-        +(it.pair?(first&&(!joined||ui===0)?'<td class="r dsum" rowspan="'+(joined?span:n0)+'">'+fmtI(it.pair.gross)+'</td>':''):first?'<td class="r" rowspan="'+n0+'">'+(u.mix?fmtI(u.rows.reduce((t,j)=>t+n(al[j].grossLine),0))+' <span class="brk">}</span>':fmtI(a.grossLine))+'</td>':'')+(first&&(!joined||ui===0)?dimTd(run,joined?span:n0):'')
+        +(it.pair?(first&&(!joined||ui===0)?'<td class="r dsum'+sh+'" rowspan="'+(joined?span:n0)+'">'+fmtI(it.pair.gross)+'</td>':''):first?'<td class="r" rowspan="'+n0+'">'+(u.mix?fmtI(u.rows.reduce((t,j)=>t+n(al[j].grossLine),0))+' <span class="brk">}</span>':fmtI(a.grossLine))+'</td>':'')+(first&&(!joined||ui===0)?dimTd(run,joined?span:n0,sh):'')
         +(first?'<td class="rkc" rowspan="'+n0+'">'+remarkOf(i,u,true,n0)+'</td>':'')
         +(CK&&first?('<td class="ck" rowspan="'+n0+'"></td>').repeat(3):'')+'</tr>';
       h+=tr})});
     x+=run.length-1}
-  if(PAD){const blank='<td></td>'.repeat(11+(IV?1:0))+(CK?'<td class="ck"></td>'.repeat(3):'');for(let q=0;q<PAD;q++){k++;h+='<tr class="g'+(k%2)+' pd">'+blank+'</tr>'}}
+  if(PAD){const blank='<td></td>'.repeat(11+(IV?1:0))+(CK?'<td class="ck"></td>'.repeat(3):'');for(let q=0;q<PAD;q++){k++;h+='<tr class="g'+(k%2)+' pd'+(q===0&&wasRed?' grpt':'')+'">'+blank+'</tr>'}}
   const colg=FX?'<colgroup>'+(IV?[3,3.5,16,3,3,6,4.5,9,5,5,12,10.5]:[3,18.5,3,3,6,5,9,5,5,12,11]).concat(CK?[6.5,6.5,6.5]:[]).map(v=>'<col style="width:'+v+'%">').join('')+'</colgroup>':'';
-  return '<table class="pat'+(FX?' fxt':'')+'">'+colg+'<thead><tr><th class="ctr" rowspan="2" style="width:8mm">No.</th>'+(IV?'<th class="ctr" rowspan="2" style="width:9mm">Inv.</th>':'')+'<th rowspan="2">Type Model</th><th class="ctr" colspan="2">Skid No.</th><th class="ctr" rowspan="2" style="width:17mm">Stack</th><th class="r" rowspan="2" style="width:13mm">Qty/ Pallet</th><th class="r" rowspan="2" style="width:15mm">Total Qty</th><th class="r" rowspan="2" style="width:13mm">Net kg /Pallet</th><th class="r" rowspan="2" style="width:15mm">Gross kg /Pallet</th><th class="ctr" rowspan="2" style="width:29mm">D × W × H (cm)</th><th rowspan="2" style="width:24mm">Remark</th>'+(CK?'<th class="ctr ckh ckg" colspan="3">Confirm Check</th>':'')+'</tr><tr><th class="ctr" style="width:10mm">1st</th><th class="ctr" style="width:10mm">End</th>'+(CK?'<th class="ctr ckh" style="width:19mm">Carton</th><th class="ctr ckh" style="width:19mm">Pack STD</th><th class="ctr ckh" style="width:19mm">Pallet</th>':'')+'</tr></thead><tbody>'+h+'</tbody><tfoot><tr><td colspan="'+(IV?7:6)+'">TOTAL</td><td class="r">'+fmt(tot.qty)+'</td><td class="r">'+fmtI(tot.net)+'</td><td class="r">'+fmtI(tot.gross)+'</td><td class="ctr" colspan="2">'+fmt(tot.pallets)+' plt · '+fmt(tot.cbm)+' m³</td>'+(CK?'<td colspan="3"></td>':'')+'</tr></tfoot></table>';
+  return '<table class="pat'+(FX?' fxt':'')+'">'+colg+'<thead><tr><th class="ctr" rowspan="2" style="width:8mm">No.</th>'+(IV?'<th class="ctr" rowspan="2" style="width:9mm">Inv.</th>':'')+'<th rowspan="2">Type Model</th><th class="ctr" colspan="2">Skid No.</th><th class="ctr" rowspan="2" style="width:17mm">Stack</th><th class="r" rowspan="2" style="width:13mm">Qty/ Pallet</th><th class="r" rowspan="2" style="width:15mm">Total Qty</th><th class="r" rowspan="2" style="width:13mm">Net kg /Pallet</th><th class="r" rowspan="2" style="width:15mm">Gross kg /Pallet</th><th class="ctr" rowspan="2" style="width:29mm">D × W × H (cm)</th><th rowspan="2" style="width:24mm">Remark</th>'+(CK?'<th class="ctr ckh ckg" colspan="3">Confirm Check</th>':'')+'</tr><tr><th class="ctr" style="width:10mm">1st</th><th class="ctr" style="width:10mm">End</th>'+(CK?'<th class="ctr ckh" style="width:19mm">Carton</th><th class="ctr ckh" style="width:19mm">Pack STD</th><th class="ctr ckh" style="width:19mm">Pallet</th>':'')+'</tr></thead><tbody>'+h+'</tbody><tfoot><tr'+(wasRed&&!PAD?' class="grpt"':'')+'><td colspan="'+(IV?7:6)+'">TOTAL</td><td class="r">'+fmt(tot.qty)+'</td><td class="r">'+fmtI(tot.net)+'</td><td class="r">'+fmtI(tot.gross)+'</td><td class="ctr" colspan="2">'+fmt(tot.pallets)+' plt · '+fmt(tot.cbm)+' m³</td>'+(CK?'<td colspan="3"></td>':'')+'</tr></tfoot></table>';
 }
 // v3.19 one A4 page. Step 0 = biggest type … 5 = smallest. Height of the printed page in mm = base + models x m + pallet rows x a (measured in Chrome, tests/slip319.test.js);
 // the print window re-checks with the real layout (SLIP_FIT_JS) and steps further down if a long Remark / Description wrapped.

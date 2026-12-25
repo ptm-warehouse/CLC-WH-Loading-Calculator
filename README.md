@@ -194,6 +194,13 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.114 · ไฮไลท์ Mix Pallet, No Stack และเส้นแดงคั่นบน Slip
+
+- Slip / Plan Detail: แถว Mix Pallet ไฮไลท์เหลืองอ่อน 30% (ช่อง Confirm Check เว้นขาวไว้เขียน)
+- ช่อง Stack ของ Skid ที่ไม่ได้ซ้อน เขียน "No Stack"
+- เส้นตาราง Pallet Allocation เข้มเท่าช่อง Confirm Check (#9a9094)
+- เส้นแดงคั่นบน/ล่าง เฉพาะ Skid ที่มี Mix Pallet หรือซ้อนต่าง Model (ซ้อน Model เดียวกันไม่มีเส้นแดง) · `tests/slipmix3114.test.js`
+
 ### v3.113 · Pallet ที่ซ้อนกันใช้ Skid No. เดียว
 
 - Pallet ที่ซ้อนกันนับเป็น **Skid เดียว ใช้เลขเดียวกัน** (เลขรันตามตำแหน่งพื้นตู้) ตรงกันทุกที่: Slip / Plan Detail (ช่อง 1st–End ช่องเดียวต่อกอง), ตารางคำนวณ, ใบส่งงาน (หัวคอลัมน์ "Skid No."), Sketch และภาพ 3D
