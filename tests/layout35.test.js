@@ -88,7 +88,8 @@ setTimeout(()=>{
    const sl=w.slipHtml(plan);
    ok(!/Stack Pallet/.test(sl)&&!/Layer 1 · Bottom/.test(sl)&&!/Layer 2 · Top/.test(sl)&&!/<th[^>]*>Position<\/th>/.test(sl),'v3.18 Slip: the "Stack Pallet" section (Layer 1 / Layer 2 / Position table) is NOT printed any more');
    const pairs=w.planStacking().pairs;
-   ok(pairs.every(pr=>sl.indexOf('Stack '+Math.min(pr.bottom.seq,pr.top.seq)+'-'+Math.max(pr.bottom.seq,pr.top.seq))>=0),'Slip: every pair is named in the Stack column ('+pairs.map(pr=>Math.min(pr.bottom.seq,pr.top.seq)+'-'+Math.max(pr.bottom.seq,pr.top.seq)).join(', ')+')');
+   {const sd=new (require('jsdom').JSDOM)(sl).window.document,rng=[...sd.querySelectorAll('table.pat td.rng')].map(x=>+x.textContent);
+    ok(pairs.every(pr=>pr.bottom.skidNum===pr.top.skidNum&&rng.includes(pr.top.skidNum))&&sd.querySelectorAll('table.pat .rk.st').length>=pairs.length,'Slip: every pair has one Skid No. and a Stack cell ('+pairs.map(pr=>pr.top.skidNum).join(', ')+')')}
    ok((sl.match(/▼/g)||[]).length>=pairs.length&&(sl.match(/▲/g)||[]).length>=pairs.length,'Slip: the Stack column marks which pallet is the bottom (▼) and which is the top (▲)');
    ok(!/R1 · L/.test(sl)&&!/R2 · R/.test(sl)&&!/Stack H<\/th>/.test(sl),'v3.18 Slip: no position rows (R1 · L …) and no stacked-height table are printed');
    // a plan without stacking prints no Stack section

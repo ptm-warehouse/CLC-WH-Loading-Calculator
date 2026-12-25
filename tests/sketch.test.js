@@ -50,22 +50,24 @@ const USER_QTY=[192,448,192,64,1216,448];
   const st=w.planStacking();
   ok(st.physical===23&&st.pairs.length===3,'scenario: 23 physical pallets, 3 stacked pairs (like the screenshot)');
   const cellOf=seq=>[...d.querySelectorAll('#allocations tr')].filter(tr=>tr.querySelector('.stkpair')&&Number(tr.querySelector('.stkpair').dataset.seq)===seq).map(tr=>tr.querySelector('.stkpair').textContent.trim());
-  const pairTxt=pr=>'Stack '+Math.min(pr.bottom.seq,pr.top.seq)+'-'+Math.max(pr.bottom.seq,pr.top.seq);
-  ok(st.pairs.every(pr=>cellOf(pr.bottom.seq).every(t=>t===pairTxt(pr))&&cellOf(pr.top.seq).every(t=>t===pairTxt(pr))&&cellOf(pr.top.seq).length>0),'both pallets of a stacked pair show the SAME "Stack a-b" (lower number first)');
+  const pairTxt=pr=>'Stack ×2';
+  const noOf=seq=>d.querySelector('#allocations .skno[data-seq="'+seq+'"]').textContent;
+  ok(st.pairs.every(pr=>noOf(pr.bottom.seq)===noOf(pr.top.seq)&&noOf(pr.top.seq)===String(pr.top.skidNum)),'both pallets of a stacked pair show the SAME Skid No.');
+  ok(st.pairs.every(pr=>cellOf(pr.bottom.seq).every(t=>t===pairTxt(pr))&&cellOf(pr.top.seq).every(t=>t===pairTxt(pr))&&cellOf(pr.top.seq).length>0),'both pallets of a stacked pair show "Stack ×2"');
   const inPair=new Set(st.pairs.flatMap(p=>[p.bottom.seq,p.top.seq]));
   const dbl=st.pls.filter(p=>p.units&&!inPair.has(p.seq));
   ok(dbl.length>0&&dbl.every(p=>cellOf(p.seq).every(t=>t==='Stack ×2')),'one Seq holding 2 pallets of the same Model (Stack = Y, 128) shows "Stack ×2"');
   const plain=st.pls.filter(p=>!p.units&&!inPair.has(p.seq));
   ok(plain.every(p=>cellOf(p.seq).every(t=>t==='')),'pallets that are not stacked show no Stack tag');
-  ok([...d.querySelectorAll('#allocations .stkpair .chip.stkp')].length>=6&&/title="ซ้อนกัน: ล่าง/.test(d.getElementById('allocations').innerHTML),'pair tag tooltip says which pallet is bottom / top');
+  ok([...d.querySelectorAll('#allocations .stkpair .chip.stkp')].length>=6&&/title="ซ้อนกัน = Skid No\. \d+ เดียวกัน: ล่าง/.test(d.getElementById('allocations').innerHTML),'pair tag tooltip says which pallet is bottom / top');
   const skid=[...d.querySelectorAll('#allocations tr')][0].querySelector('.skidcell').textContent;
   ok(/\d+\/\d+/.test(skid),'the No./Total text is still there next to the tag ('+skid.trim()+')');
   // the tags follow the container: bigger floor -> no pair left, the tags disappear
   d.getElementById('containerType').value='40GP';d.getElementById('floorCap').disabled=false;d.getElementById('floorCap').value=40;w.renderSummary();
-  {const sB=w.planStacking(),tg=[...d.querySelectorAll('#allocations .stkpair')].filter(e=>/^Stack \d+-\d+$/.test(e.textContent.trim()));   // v3.93: an odd number of pallets keeps one pair (pallets always left and right)
-  ok(sB.physical%2===1?(sB.pairs.length===1&&new Set(tg.map(e=>e.textContent.trim())).size<=1):!tg.length,'floor capacity raised: pair tags disappear, or one pair stays for an odd number of pallets (tags follow the stacking plan; '+sB.physical+' pallets)')}
+  {const sB=w.planStacking(),tg=[...d.querySelectorAll('#allocations .stkpair')].filter(e=>e.querySelector('.stkp'));   // v3.93: an odd number of pallets keeps one pair (pallets always left and right)
+  ok(sB.physical%2===1?(sB.pairs.length===1&&new Set(tg.map(e=>e.querySelector('.stkp').title)).size<=1):!tg.length,'floor capacity raised: pair tags disappear, or one pair stays for an odd number of pallets (tags follow the stacking plan; '+sB.physical+' pallets)')}
   d.getElementById('floorCap').value=20;w.renderSummary();
-  ok([...d.querySelectorAll('#allocations .stkpair')].some(e=>/^Stack \d+-\d+$/.test(e.textContent.trim())),'floor capacity lowered: pair tags come back');
+  ok([...d.querySelectorAll('#allocations .stkpair')].some(e=>e.querySelector('.stkp')),'floor capacity lowered: pair tags come back');
   d.getElementById('containerType').value='40HC';w.setContainerType();
 
   // ---------- Print Sketch ----------
@@ -77,11 +79,11 @@ const USER_QTY=[192,448,192,64,1216,448];
   ok(/<svg viewBox="0 0 1000 520">/.test(h)&&/class="cont"/.test(h),'container 3D picture is on the sheet');
   const D=w.sketchData(w.makePlan());
   const all=D.groups.flatMap(g=>g.seqs).sort((a,b)=>a-b);
-  ok(all.length===23&&all.every((s,i)=>s===i+1),'every one of the 23 pallets is shown exactly once ('+D.groups.length+' pallet drawings)');
+  ok(all.length===23&&[...new Set(all)].join()===Array.from({length:20},(_,i)=>i+1).join(),'all 23 pallets are drawn, on Skid No. 1–20 (3 stacks share a number) ('+D.groups.length+' pallet drawings)');
   ok(D.groups.length<23&&D.groups.some(g=>g.seqs.length>1),'pallets with the same build are merged into ONE drawing with ×count');
   ok((h.match(/class="pc"/g)||[]).length===D.groups.length&&D.groups.every(g=>g.svg.length>500),'one pallet drawing card per group (each is a real 3D picture)');
   ok(D.groups.some(g=>g.pl.units)&&D.groups.filter(g=>g.pl.units).every(g=>g.pl.units.length===2&&(g.svg.match(/<polygon/g)||[]).length>=12),'Stack = Y pallets are drawn as TWO pallets (2 skids + 2 loads)');
-  ok(D.pairs.length===3&&D.pairs.every(x=>h.includes('Stack '+x.a+'-'+x.b)),'stacked pairs are listed ("Stack 18-19" style)');
+  ok(D.pairs.length===3&&D.pairs.every(x=>h.includes('Skid '+x.no+' <small>▼'+x.bottom)),'stacked pairs are listed ("Skid 1 ▼1A ▲1B" style)');
   ok(JSON.stringify([w.models,w.allocations])===before,'printing does not change the form');
   ok(/PTM|-/.test(h)&&/Warehouse|จัดเตรียม/.test(h),'signature boxes for the warehouse are on the sheet');
   // layer-by-layer detail: every pallet card lists its Layers, and the cartons of the layers add up to the pallet's cartons

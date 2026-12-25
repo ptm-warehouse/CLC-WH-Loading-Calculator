@@ -112,9 +112,9 @@ setTimeout(()=>{
    ok(st.pairs.length===1&&st.pairs[0].manual&&st.pairs[0].bottom.rows[0].shipmentModel==='A'&&st.pairs[0].top.rows[0].shipmentModel==='B'&&st.floorUsed===3,'A (bottom) + B (top) paired by hand: 3 floor positions although nothing overflows');
    const tbl=$('simLayout').textContent;
    ok(/จับคู่เอง/.test(tbl)&&$('simLayout').querySelectorAll('table.stk tr.pair').length===1,'the stacking table shows the pair and marks it as a hand-made pair');
-   ok(/Stack 1-2/.test(d.querySelector('#allocations .stkpair')?d.querySelector('#allocations').textContent:''),'the Skid Pallet No. column shows "Stack 1-2"');
+   ok([...d.querySelectorAll('#allocations .skno')].filter(e=>e.textContent==='1').length===2&&[...d.querySelectorAll('#allocations .stkpair')].filter(e=>e.textContent==='Stack ×2').length===2,'both pallets of the pair show Skid No. 1 and "Stack ×2"');
    const sk=w.sketchData(w.makePlan());
-   ok(sk.pairs.length===1&&sk.pairs[0].bottom===1&&sk.pairs[0].top===2,'the Sketch and 3D use the same pair (bottom #1, top #2)');
+   ok(sk.pairs.length===1&&sk.pairs[0].no===1&&sk.pairs[0].bottom==='1A'&&sk.pairs[0].top==='1B','the Sketch and 3D use the same pair (Skid 1: bottom 1A, top 1B)');
    // saved in the plan and restored
    $('planId').value='T-MAN';const pm=w.makePlan();w.plans=[pm];
    ok(Array.isArray(pm.manualStack)&&pm.manualStack.length===1&&pm.manualStack[0].bottom==='solo:A#1','the pair is stored in the plan (manualStack)');

@@ -92,10 +92,10 @@ setTimeout(async()=>{
    const st=w.planStacking(),svg=d.getElementById('sim3d'),kids=[...svg.children];
    const lastPoly=Math.max(...kids.map((k,i)=>k.tagName==='polygon'?i:-1)),firstLab=kids.findIndex(k=>k.classList&&k.classList.contains('s3lab'));
    ok(firstLab>lastPoly&&lastPoly>0,'labels are drawn after every wall, rail and carton, so nothing can cover a number');
-   ok(st.pls.every(p=>d.querySelectorAll('#sim3d g.s3lab').length>0)&&st.pls.every(p=>[...d.querySelectorAll('#sim3d g.s3lab')].some(g=>new RegExp('(^|\\D)'+p.seq+'(\\D|$)').test([...g.querySelectorAll('text')].map(t=>t.textContent).join(' ')))),'every Pallet No. 1…'+st.pls.length+' appears on a label');
+   ok(st.pls.every(p=>d.querySelectorAll('#sim3d g.s3lab').length>0)&&st.pls.every(p=>[...d.querySelectorAll('#sim3d g.s3lab')].some(g=>new RegExp('(^|\\D)'+p.skidNum+'(\\D|$)').test([...g.querySelectorAll('text')].map(t=>t.textContent).join(' ')))),'every Skid No. 1…'+st.positions.length+' appears on a label');
    ok(d.querySelectorAll('#sim3d g.s3lab').length===st.positions.length,'one label per floor position ('+st.positions.length+'); a stacked pair has one label for both pallets');
-   const pr=st.pairs[0],pg=[...d.querySelectorAll('#sim3d g.s3lab')].map(g=>[...g.querySelectorAll('text')].map(t=>t.textContent)).find(a=>a[0].startsWith('▲ '+pr.top.seq));
-   ok(pg&&pg[1].startsWith('▼ '+pr.bottom.seq),'pair label: ▲ top pallet / ▼ bottom pallet ('+(pg||[]).join(' | ')+')');
+   const pr=st.pairs[0],pg=[...d.querySelectorAll('#sim3d g.s3lab')].map(g=>[...g.querySelectorAll('text')].map(t=>t.textContent)).find(a=>a[0]===String(pr.top.skidNum)&&/^▲/.test(a[1]||''));
+   ok(pg&&pg[2].startsWith('▼ '),'pair label: one Skid No., then ▲ top pallet / ▼ bottom pallet ('+(pg||[]).join(' | ')+')');
    ok([...d.querySelectorAll('#sim3d g.s3lab text')].some(t=>/Mix \d+/.test(t.textContent)),'Mix pallets carry their running Mix number on the label');
    ok(d.querySelector('#sim3d g.s3lab title').textContent.length>3,'hovering a label gives details (model, height, weight)');
    const rects=()=>[...d.querySelectorAll('#sim3d g.s3lab > rect')].map(r=>({x:+r.getAttribute('x'),y:+r.getAttribute('y'),w:+r.getAttribute('width'),h:+r.getAttribute('height')}));

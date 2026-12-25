@@ -72,7 +72,7 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
  const prow=[...sd.querySelectorAll('table.pat tbody tr:not(.pd):not(.ivsep)')];
  ok(prow.length>0&&prow.every(tr=>/^[AB]$/.test(tr.children[1].textContent.trim())),'every pallet line shows its Invoice');
  ok(sd.querySelectorAll('table.pat colgroup col').length===15&&[...sd.querySelectorAll('table.pat tbody tr.pd')].every(tr=>tr.children.length===15),'column widths and blank rows include the Inv. column (12 + 3 Confirm Check)');
- ok(sd.querySelector('table.pat tfoot td').getAttribute('colspan')==='6','TOTAL label spans the Inv. column');
+ ok(sd.querySelector('table.pat tfoot td').getAttribute('colspan')==='7','TOTAL label spans the Inv. column');
  ok(/Combine 2 Invoice · A = INV-001 · B = INV-002/.test(sd.querySelector('.ivl').textContent),'legend: Combine 2 Invoice · A = INV-001 · B = INV-002');
  const dn=w.deliveryNoteHtml(Object.assign({},p,{booking:Object.assign({containerNo:'ABCD1234567'},p.booking)}),null);
  ok(/INV INV-001/.test(dn)&&/INV INV-002/.test(dn),'ใบส่งงาน: the Invoice No. next to each Model');

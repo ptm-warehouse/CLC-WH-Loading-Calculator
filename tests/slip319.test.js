@@ -30,7 +30,7 @@ setTimeout(async()=>{
   const sl=w.slipHtml(p),sdoc=new w.DOMParser().parseFromString(sl,'text/html'),st=sdoc.querySelector('table.pat');
   ok($('pdAllocTitle').textContent==='Pallet Allocation Detail','Plan Detail: the section is called "Pallet Allocation Detail"');
   ok(!!pd&&!!st&&headOf(pd).join('|')===headOf(st).join('|'),'Plan Detail: same columns as the Slip ('+(pd?headOf(pd).join(' · '):'-')+')');
-  ok(headOf(pd).join('|')==='No.|Type Model|Skid No.|Qty/ Pallet|Total Qty|Net kg /Pallet|Gross kg /Pallet|D × W × H (cm)|Stack รวมGross · D×W×H|Remark|1st|End','v3.55 columns: No. · Type Model · Skid No. 1st/End · Qty/Pallet · Total Qty · Net · Gross · D×W×H · Stack รวม · Remark (no Plan Qty)');
+  ok(headOf(pd).join('|')==='No.|Type Model|Skid No.|Stack|Qty/ Pallet|Total Qty|Net kg /Pallet|Gross kg /Pallet|D × W × H (cm)|Remark|1st|End','v3.113 columns: No. · Type Model · Skid No. 1st/End · Stack รวม · Qty/Pallet · Total Qty · Net · Gross · D×W×H · Remark (no Plan Qty)');
   ok(JSON.stringify(rowsOf(pd))===JSON.stringify(rowsOf(st))&&rowsOf(pd).length===w.eval('allocDisplayRows')(p),'Plan Detail rows are the Slip rows (identical consecutive pallets merged) ('+rowsOf(pd).length+')');
   const tf=[...pd.querySelectorAll('tfoot td')].map(c=>c.textContent.trim());
   ok(tf[0]==='TOTAL'&&tf.join('|').includes(w.eval('fmt')(p.summary.qty))&&tf.join('|').includes(w.eval('fmt')(p.summary.pallets)+' plt')&&tf.join('|').includes(w.eval('fmt')(p.summary.gross)),'TOTAL row: qty, pallets and gross equal the saved summary ('+tf.filter(Boolean).join(' · ')+')');

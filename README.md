@@ -194,6 +194,13 @@ No database change in v3.1. Tests: `tests/lang.test.js` (new), `tests/sketch.tes
 
 No database change in v3.2. Tests: `tests/dates.test.js` (new), `tests/sketch.test.js` (layers, floor plan, pagination, camera / label consistency), `tests/delivery.test.js`, `tests/lang.test.js`.
 
+### v3.113 · Pallet ที่ซ้อนกันใช้ Skid No. เดียว
+
+- Pallet ที่ซ้อนกันนับเป็น **Skid เดียว ใช้เลขเดียวกัน** (เลขรันตามตำแหน่งพื้นตู้) ตรงกันทุกที่: Slip / Plan Detail (ช่อง 1st–End ช่องเดียวต่อกอง), ตารางคำนวณ, ใบส่งงาน (หัวคอลัมน์ "Skid No."), Sketch และภาพ 3D
+- Stack ที่พิมพ์เปลี่ยนจาก "Stack 1-2" เป็น "Stack ×2" · ใบในกองเดียวกันเรียก 1A (ล่าง) / 1B (บน)
+- ตาราง Pallet Allocation Detail: ช่อง **Stack** ย้ายมาอยู่ระหว่าง Skid No. กับ Qty · กองที่ซ้อนแสดง **Gross kg/Pallet รวม** และ **D × W × H รวม** (สูงรวม) ช่องเดียว · เพิ่มเส้นตารางสีอ่อนทุกช่อง
+- จำนวน PALLETS / Physical Pallet ยังนับใบจริง · ผลการจัดวางและน้ำหนักไม่เปลี่ยน · `tests/stackskid3113.test.js`
+
 ### v3.112 · Shipment Order Record กลับเป็นหน้าเดียว
 
 - **Shipment Order Record เปิดเป็นหน้าเดียวแบบก่อน v3.105 สำหรับทุกคน** (ผู้ใช้ขอ 23/12) · กด **ทำทีละขั้น** ถ้าต้องการแบบ 3 ขั้น (จำไว้ต่อเครื่อง) · ปุ่ม ช่อง สิทธิ์ และการคำนวณเหมือนเดิม

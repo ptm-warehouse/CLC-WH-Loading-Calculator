@@ -22,13 +22,14 @@ let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
  ok(adj(w.planStacking())&&JSON.stringify(w.allocations.map(a=>[a.shipmentModel,a.qtyPallet,a.mixGroup]))===before,'rendering again keeps the order (stable)');
  // the printed Slip: Stack a-b with b = a + 1 and the two lines next to each other
  const p=firstPlan;ok(!!p,'a plan with a stacked Pallet เศษ / Mix');
- const tagsOf=sd=>[...sd.querySelectorAll('table.pat .rk.st')].map(x=>x.textContent.trim()).filter(t=>/^Stack \d+-\d+$/.test(t));
+ const tagsOf=sd=>[...sd.querySelectorAll('table.pat td.r.dsum')];   // Gross cell of a stacked pair
+ const together=l=>l.length>0&&l.every(td=>td.rowSpan>=2);
  const sd=new JSDOM(w.slipHtml(p)).window.document,tags=tagsOf(sd);
- ok(tags.length>0&&tags.every(t=>{const m=t.match(/(\d+)-(\d+)/);return +m[2]===+m[1]+1}),'Slip: every "Stack a-b" has b = a + 1 ('+[...new Set(tags)].join(', ')+')');
+ ok(together(tags),'Slip: every stack is one cell over 2 lines next to each other ('+tags.length+')');
  // a plan saved BEFORE v3.73 (a pair apart in the saved list) prints with the pair together too, and Slip / Stack tags / Skid No. agree
  const old=JSON.parse(JSON.stringify(p));const pi=w.palletInfoOf(old.allocations);const lastG=pi.groups[pi.groups.length-1];const moved=lastG.idx.map(i=>old.allocations[i]);old.allocations=old.allocations.filter((a,i)=>!lastG.idx.includes(i));old.allocations.splice(0,0,...moved);
  const so=new JSDOM(w.slipHtml(old)).window.document,to=tagsOf(so);
- ok(to.length>0&&to.every(t=>{const m=t.match(/(\d+)-(\d+)/);return +m[2]===+m[1]+1}),'old saved order: the Slip still shows every pair as a, a+1 ('+[...new Set(to)].join(', ')+')');
+ ok(together(to),'old saved order: the Slip still shows every pair on lines next to each other ('+to.length+')');
  const rng=sd2=>[...sd2.querySelectorAll('table.pat tbody tr')].filter(tr=>tr.querySelector('td.rng')).map(tr=>+tr.querySelectorAll('td.rng')[0].textContent);
  ok(rng(so).every((v,i,a)=>i===0||v>a[i-1]),'old saved order: Skid No. still run upwards line by line');
  ok(w.deliveryNoteHtml(old,null)===w.deliveryNoteHtml(w.eval('invViewPlan')(old),null),'ใบส่งงาน uses the same order as the Slip');
